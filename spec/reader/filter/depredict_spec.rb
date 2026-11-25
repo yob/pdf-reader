@@ -116,6 +116,22 @@ describe PDF::Reader::Filter::Depredict do
           )
         end
       end
+
+      context "with a large stream" do
+        # 400k scanlines shaped like the xref stream in
+        # https://github.com/yob/pdf-reader/issues/614. The old
+        # implementation needed minutes here; linear time is seconds.
+        let(:options) { { Predictor: 12, Columns: 7 } }
+        let(:rows) { 400_000 }
+        let(:data) {
+          ("\x02".b + "\x00".b * 7) * rows
+        }
+        it "depredicts every row in linear time" do
+          Timeout::timeout(60) do
+            expect(result).to eql("\x00".b * 7 * rows)
+          end
+        end
+      end
     end
   end
 end
