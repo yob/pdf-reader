@@ -318,7 +318,7 @@ describe PDF::Reader, "integration specs" do
     # It would be nice if all the "Hello World" characters were at least visible though
     it "extracts text correctly" do
       PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).text).to eql("    r\n loo\nHe")
+        expect(reader.page(1).text).to eql("    dl\n    r\n lWo\n  o\nHl\n e")
       end
     end
   end
@@ -1113,7 +1113,7 @@ describe PDF::Reader, "integration specs" do
     it "extracts text without raising an exception" do
       PDF::Reader.open(filename) do |reader|
         page = reader.page(1)
-        expect(page.text.split("\n").map(&:strip).slice(0,2)).to eq(["0","9"])
+        expect(page.text.split("\n").map(&:strip).slice(0,2)).to eq(["°","0"])
       end
     end
   end

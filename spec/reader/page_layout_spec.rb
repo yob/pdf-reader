@@ -214,6 +214,34 @@ describe PDF::Reader::PageLayout do
           expect(subject.to_s).to eq("bold")
         end
       end
+      context "with two lines whose baselines round to the same grid row" do
+        let!(:runs) do
+          [
+            PDF::Reader::TextRun.new(30, 700, 50, 12, "Hello"),
+            PDF::Reader::TextRun.new(30, 695, 50, 12, "World"),
+          ]
+        end
+        subject { PDF::Reader::PageLayout.new(runs, mediabox)}
+
+        it "keeps both lines instead of overwriting the first" do
+          expect(subject.to_s).to eq("Hello\nWorld")
+        end
+      end
+
+      context "with two runs on one baseline that overlap on the grid" do
+        let!(:runs) do
+          [
+            PDF::Reader::TextRun.new(30, 700, 50, 12, "Hello"),
+            PDF::Reader::TextRun.new(35, 700, 50, 12, "World"),
+          ]
+        end
+        subject { PDF::Reader::PageLayout.new(runs, mediabox)}
+
+        it "keeps both runs instead of overwriting the first" do
+          expect(subject.to_s).to eq("HelloWorld")
+        end
+      end
+
       context "with one word and the mediabox is provided as a 4-element array" do
         let!(:runs) do
           [
