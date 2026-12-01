@@ -41,15 +41,15 @@ class PDF::Reader
       return "" if @runs.empty?
       return "" if row_count == 0
 
-      page = row_count.times.map { |i| " " * col_count }
+      page = row_count.times.map { |i| [[(" " * col_count), []]] }
       @runs.each do |run|
         x_pos = ((run.x - @x_offset) / col_multiplier).round
         y_pos = row_count - ((run.y - @y_offset) / row_multiplier).round
         if y_pos <= row_count && y_pos >= 0 && x_pos <= col_count && x_pos >= 0
-          local_string_insert(page[y_pos-1], run.text, x_pos)
+          place_run(page[y_pos-1], run, x_pos)
         end
       end
-      interesting_rows(page).map(&:rstrip).join("\n")
+      interesting_rows(page.flatten(1).map(&:first)).map(&:rstrip).join("\n")
     end
 
     private
@@ -123,6 +123,67 @@ class PDF::Reader
     #: (untyped, untyped, untyped) -> untyped
     def local_string_insert(haystack, needle, index)
       haystack[index, needle.length] = needle
+    end
+
+    # Write a run into one of the lines of a grid row without overwriting
+    # text that's already there.
+    #
+    # Each line is a [String, spans] pair, where spans are [x_start, x_end,
+    # baseline_y, text] tuples for the runs already written to that line.
+    #
+    # - a run identical to one already occupying the same cells is a no-op
+    #   (overprinted duplicates, eg fake bold)
+    # - a run sharing the baseline of the run it would overwrite is shifted
+    #   right to the first free column, so adjacent runs on one line keep all
+    #   their characters
+    # - a run with a different baseline colliding in every existing line gets
+    #   a new line appended to the row, so lines whose baselines round to the
+    #   same grid row are no longer lost
+    #
+    #: (untyped, PDF::Reader::TextRun, Numeric) -> void
+    def place_run(lines, run, x_pos)
+      len = run.text.length
+      lines.each do |line, spans|
+        overlaps = spans.select { |s| s[0] < x_pos + len && x_pos < s[1] }
+        return if duplicate?(overlaps, run, x_pos)
+        next unless same_line?(overlaps, run)
+        x = free_x(spans, x_pos, len)
+        next if x > line.length
+        local_string_insert(line, run.text, x)
+        return spans << [x, x + len, run.y, run.text]
+      end
+      line = " " * col_count
+      local_string_insert(line, run.text, x_pos)
+      lines << [line, [[x_pos, x_pos + len, run.y, run.text]]]
+    end
+
+    # the needle's cells already hold the same text: an overprinted duplicate
+    # (eg fake bold), nothing to do
+    #: (untyped, PDF::Reader::TextRun, Numeric) -> bool
+    def duplicate?(overlaps, run, x_pos)
+      overlaps.any? { |s| s[3] == run.text && s[0] <= x_pos && s[1] >= x_pos + run.text.length }
+    end
+
+    # every run under the needle shares its baseline, so the collision is
+    # adjacent text on one line and the run may be shifted within the line
+    #: (untyped, PDF::Reader::TextRun) -> bool
+    def same_line?(overlaps, run)
+      overlaps.all? { |s| (s[2] - run.y).abs <= baseline_tolerance }
+    end
+
+    # first column >= x where a needle of `len` chars collides with no span
+    #: (untyped, Numeric, Numeric) -> Numeric
+    def free_x(spans, x, len)
+      x += 1 while spans.any? { |s| s[0] < x + len && x < s[1] }
+      x
+    end
+
+    # two runs sit on the same text line when their baselines are closer than
+    # this; well under a grid row pitch so a distinct second line that rounds
+    # into the same row is still treated as its own line
+    #: () -> Numeric
+    def baseline_tolerance
+      row_multiplier * 0.25
     end
 
     #: (untyped) -> untyped
