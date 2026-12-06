@@ -1891,4 +1891,15 @@ describe PDF::Reader, "integration specs" do
       end
     end
   end
+
+  context "PDF with a difference table that contains notdef" do
+    let(:filename) { pdf_spec_file("differences_with_notdef") }
+
+    it "extracts text correctly, replacing the a with an accented a" do
+      PDF::Reader.open(filename) do |reader|
+        text = reader.pages.first.text
+        expect(text).to include("This file hás á Differences máp thát áccents the á")
+      end
+    end
+  end
 end

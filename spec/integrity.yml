@@ -77,6 +77,9 @@ data/difference_table_encrypted.pdf:
 data/difference_table_with_unmatched_utf16_surrogate.pdf:
   :bytes: 1333
   :md5: d5923a8eda5f1e97b57f0603782a28d9
+data/differences_with_notdef.pdf:
+  :bytes: 1109
+  :md5: dc3f16f4bb056275e6e3b226b9aec142
 data/distiller_unicode.pdf:
   :bytes: 273800
   :md5: a3c22cb58416c789dcc6dc60a1270209
