@@ -2,9 +2,6 @@
 # typed: strict
 # frozen_string_literal: true
 
-require 'pdf/reader/overlapping_runs_filter'
-require 'pdf/reader/zero_width_runs_filter'
-
 class PDF::Reader
 
   # Takes a collection of TextRun objects and renders them into a single
