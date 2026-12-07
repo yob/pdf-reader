@@ -78,25 +78,24 @@ class PDF::Reader
 
       @mediabox = process_mediabox(mediabox) #: PDF::Reader::Rectangle
       @runs = runs #: Array[PDF::Reader::TextRun]
-      @mean_font_size   = mean(@runs.map(&:font_size)) || DEFAULT_FONT_SIZE #: Numeric
+      @mean_font_size   = mean(@runs.map(&:font_size)) #: Numeric
       @mean_font_size = DEFAULT_FONT_SIZE if @mean_font_size == 0
-      @median_glyph_width = median(@runs.map { |r| r.mean_character_width.abs }) || 0 #: Numeric
-      @x_offset = @runs.map(&:x).sort.first || 0 #: Numeric
-      lowest_y = @runs.map(&:y).sort.first || 0 #: Numeric
+      @median_glyph_width = median(@runs.map { |r| r.mean_character_width.abs }) #: Numeric
+      @x_offset = @runs.map(&:x).min || 0 #: Numeric
+      lowest_y = @runs.map(&:y).min || 0 #: Numeric
       @y_offset = lowest_y > 0 ? 0 : lowest_y #: Numeric
-      @row_count = nil #: Numeric | nil
-      @col_count = nil #: Numeric | nil
-      @row_multiplier = nil #: Numeric | nil
-      @col_multiplier = nil #: Numeric | nil
+      @top = @runs.map(&:y).max || 0 #: Numeric
+      @row_height = nil #: Numeric | nil
+      @col_width = nil #: Numeric | nil
     end
 
     #: () -> String
     def to_s
       return "" if @runs.empty?
-      return "" if row_count == 0
+      # the page is too small to fit a single row of text
+      return "" if @mediabox.height < @mean_font_size
 
-      region = TextRegion.new(@runs.select { |run| on_page?(run) }, @mean_font_size / 2)
-      render(assign_rows(layout(region, 0)))
+      render(assign_rows(layout(TextRegion.new(@runs, @mean_font_size / 2), 0)))
     end
 
     private
@@ -155,7 +154,7 @@ class PDF::Reader
     #
     #: (Array[PDF::Reader::PageLayout::Line]) -> Array[Array[PDF::Reader::PageLayout::Placement]]
     def assign_rows(lines)
-      rows = Array.new(row_count) { [] } #: Array[Array[PDF::Reader::PageLayout::Placement]]
+      rows = [] #: Array[Array[PDF::Reader::PageLayout::Placement]]
       group_by_baseline(lines, &:baseline).each do |group|
         start = first_free_row(rows, row_for(group.fetch(0).baseline), group.flat_map(&:placements))
         group.each do |line|
@@ -210,33 +209,28 @@ class PDF::Reader
       placements.any? { |a| placed.any? { |b| a.overlaps?(b) } }
     end
 
+    # Build a string for each row, and join them with blank rows trimmed from
+    # the start and end
+    #
     #: (Array[Array[PDF::Reader::PageLayout::Placement]]) -> String
     def render(rows)
       page = rows.map { |placements|
-        # runs pushed right to avoid a collision can end past col_count
-        row = " " * [col_count, placements.map(&:end_col).max || 0].max
+        row = " " * (placements.map(&:end_col).max || 0)
         placements.each { |p| local_string_insert(row, p.text, p.col) }
-        row
+        row.rstrip
       }
-      interesting_rows(page).map(&:rstrip).join("\n")
-    end
-
-    #: (PDF::Reader::TextRun) -> bool
-    def on_page?(run)
-      x_pos = col_for(run.x)
-      y_pos = (row_count - ((run.y - @y_offset) / row_multiplier).round).to_i
-      (0..row_count).cover?(y_pos) && (0..col_count).cover?(x_pos)
+      page.drop_while(&:empty?).reverse.drop_while(&:empty?).reverse.join("\n")
     end
 
     #: (Numeric) -> Integer
     def col_for(x)
-      ((x - @x_offset) / col_multiplier).round.to_i
+      ((x - @x_offset) / col_width).round.to_i
     end
 
+    # rows are counted down from the top line of text
     #: (Numeric) -> Integer
     def row_for(y)
-      row = row_count - ((y - @y_offset) / row_multiplier).round - 1
-      [row.to_i, 0].max
+      (((@top - @y_offset) / row_height).round - ((y - @y_offset) / row_height).round).to_i
     end
 
     # two runs sit on the same line of text when their baselines are closer
@@ -244,58 +238,24 @@ class PDF::Reader
     # to the same row are kept apart
     #: () -> Numeric
     def baseline_tolerance
-      row_multiplier * 0.25
+      row_height * 0.25
     end
 
+    # The height of a grid row in points: about the mean font size, adjusted
+    # so a whole number of rows fit on the page
     #: () -> Numeric
-    def page_width
-      @mediabox.width
+    def row_height
+      @row_height ||= @mediabox.height / (@mediabox.height / @mean_font_size).floor.to_f
     end
 
+    # The width of a grid column in points: a little under the median glyph
+    # width, adjusted so a whole number of columns fit across the page
     #: () -> Numeric
-    def page_height
-      @mediabox.height
+    def col_width
+      @col_width ||= @mediabox.width / ((@mediabox.width / @median_glyph_width) * 1.05).floor.to_f
     end
 
-    # given an array of strings, return a new array with empty rows from the
-    # beginning and end removed.
-    #
-    #   interesting_rows([ "", "one", "two", "" ])
-    #   => [ "one", "two" ]
-    #
-    #: (untyped) -> untyped
-    def interesting_rows(rows)
-      line_lengths = rows.map { |l| l.strip.length }
-
-      return [] if line_lengths.all?(&:zero?)
-
-      first_line_with_text = line_lengths.index { |l| l > 0 }
-      last_line_with_text  = line_lengths.size - line_lengths.reverse.index { |l| l > 0 }
-      interesting_line_count = last_line_with_text - first_line_with_text
-      rows[first_line_with_text, interesting_line_count].map
-    end
-
-    #: () -> untyped
-    def row_count
-      @row_count ||= (page_height / @mean_font_size).floor
-    end
-
-    #: () -> untyped
-    def col_count
-      @col_count ||= ((page_width  / @median_glyph_width) * 1.05).floor
-    end
-
-    #: () -> untyped
-    def row_multiplier
-      @row_multiplier ||= page_height.to_f / row_count.to_f
-    end
-
-    #: () -> untyped
-    def col_multiplier
-      @col_multiplier ||= page_width.to_f / col_count.to_f
-    end
-
-    #: (untyped) -> untyped
+    #: (Array[untyped]) -> Numeric
     def mean(collection)
       if collection.size == 0
         0
@@ -304,7 +264,7 @@ class PDF::Reader
       end
     end
 
-    #: (untyped) -> untyped
+    #: (Array[untyped]) -> Numeric
     def median(collection)
       if collection.size == 0
         0
@@ -313,12 +273,12 @@ class PDF::Reader
       end
     end
 
-    #: (untyped, untyped, untyped) -> untyped
+    #: (untyped, untyped, untyped) -> void
     def local_string_insert(haystack, needle, index)
       haystack[index, needle.length] = needle
     end
 
-    #: (untyped) -> untyped
+    #: (Array[Numeric] | PDF::Reader::Rectangle) -> PDF::Reader::Rectangle
     def process_mediabox(mediabox)
       if mediabox.is_a?(Array)
         msg = "Passing the mediabox to PageLayout as an Array is deprecated," +
