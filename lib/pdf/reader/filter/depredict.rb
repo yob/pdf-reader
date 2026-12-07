@@ -38,6 +38,13 @@ class PDF::Reader
       ################################################################################
       #: (untyped) -> String
       def tiff_depredict(data)
+        if @options[:Columns].nil?
+          raise  MalformedPDFError, "TIFF predictor requires Columns to be set"
+        end
+        if @options[:Colors].nil?
+          raise  MalformedPDFError, "TIFF predictor requires Colors to be set"
+        end
+
         data        = data.unpack("C*")
         unfiltered  = ''
         bpc         = @options[:BitsPerComponent] || 8
