@@ -180,9 +180,7 @@ class PDF::Reader
 
     # Assign each run in a line to a column. A run starts at the column nearest
     # its x position (moved right by shift), or just after the previous run if
-    # that's further right, so runs in a line never overwrite each other. A run
-    # that's an overprinted duplicate of one already placed (eg fake bold) is
-    # dropped.
+    # that's further right, so runs in a line never overwrite each other.
     #
     #: (Array[PDF::Reader::TextRun], Integer) -> Array[PDF::Reader::PageLayout::Placement]
     def place_in_columns(runs, shift)
