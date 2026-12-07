@@ -232,6 +232,26 @@ describe PDF::Reader::PageLayout do
         end
       end
 
+      context "with two columns where a line in the first is too long for the grid" do
+        let!(:runs) do
+          [
+            PDF::Reader::TextRun.new(40, 700, 120, 12, "a" * 20),
+            PDF::Reader::TextRun.new(40, 686, 120, 12, "b" * 40),
+            PDF::Reader::TextRun.new(40, 672, 120, 12, "c" * 20),
+            PDF::Reader::TextRun.new(200, 698, 120, 12, "right one"),
+            PDF::Reader::TextRun.new(200, 684, 120, 12, "right two"),
+            PDF::Reader::TextRun.new(200, 670, 120, 12, "right three"),
+          ]
+        end
+        subject { PDF::Reader::PageLayout.new(runs, mediabox)}
+
+        it "starts every line of the second column in the same place" do
+          lines = subject.to_s.lines
+          expect(lines.size).to eq(3)
+          expect(lines.map { |line| line.index("right") }.uniq.size).to eq(1)
+        end
+      end
+
       context "with one word and the mediabox is provided as a 4-element array" do
         let!(:runs) do
           [

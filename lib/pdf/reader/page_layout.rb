@@ -13,19 +13,29 @@ class PDF::Reader
 
     DEFAULT_FONT_SIZE = 12 #: Numeric
 
-    # A group of runs that share a baseline, sorted left to right
+    # Columns of text that are pushed apart are kept at least this many spaces
+    # apart, so they're still easy to tell apart
+    COLUMN_GAP = 2 #: Integer
+
+    # The runs that share a baseline, placed on the grid left to right
     class Line
       #: Numeric
       attr_reader :baseline
 
-      #: Array[PDF::Reader::TextRun]
-      attr_reader :runs
+      #: Array[PDF::Reader::PageLayout::Placement]
+      attr_reader :placements
 
-      #: (Numeric, Array[PDF::Reader::TextRun]) -> void
-      def initialize(baseline, runs)
+      #: (Numeric, Array[PDF::Reader::PageLayout::Placement]) -> void
+      def initialize(baseline, placements)
         @baseline = baseline #: Numeric
-        @runs = runs.freeze #: Array[PDF::Reader::TextRun]
+        @placements = placements.freeze #: Array[PDF::Reader::PageLayout::Placement]
         freeze
+      end
+
+      #: () -> Integer
+      def end_col
+        last = @placements.last
+        last ? last.end_col : 0
       end
     end
 
@@ -85,57 +95,100 @@ class PDF::Reader
       return "" if @runs.empty?
       return "" if row_count == 0
 
-      lines = group_into_lines(@runs.select { |run| on_page?(run) })
-      render(assign_rows(lines))
+      region = TextRegion.new(@runs.select { |run| on_page?(run) }, @mean_font_size / 2)
+      render(assign_rows(layout(region, 0)))
     end
 
     private
 
-    # Group runs into lines of text. Runs whose baselines are within
-    # baseline_tolerance of the top run in a line join that line. The lines are
-    # returned top to bottom.
+    # Place the lines in a region of the page. Regions either side of a gutter,
+    # like the columns of a two column article, are placed independently so
+    # text in one can't push text in the other around. The region right of a
+    # gutter is shifted right if needed so it starts after everything on its
+    # left.
     #
-    #: (Array[PDF::Reader::TextRun]) -> Array[PDF::Reader::PageLayout::Line]
-    def group_into_lines(runs)
-      groups = [] #: Array[Array[PDF::Reader::TextRun]]
-      runs.sort_by { |run| -run.y }.each do |run|
-        group = groups.last
-        if group && group.fetch(0).y - run.y <= baseline_tolerance
-          group << run
-        else
-          groups << [run]
-        end
+    # shift is the number of columns to move every run in the region right by.
+    #
+    #: (PDF::Reader::TextRegion, Integer) -> Array[PDF::Reader::PageLayout::Line]
+    def layout(region, shift)
+      if (columns = region.columns)
+        left, right = columns
+        left_lines = layout(left, shift)
+        left_end = left_lines.map(&:end_col).max || 0
+        right_start = right.runs.map(&:x).min || 0
+        left_lines + layout(right, [shift, left_end + COLUMN_GAP - col_for(right_start)].max)
+      elsif (rows = region.rows)
+        rows.flat_map { |row| layout(row, shift) }
+      else
+        group_by_baseline(region.runs, &:y).map { |runs|
+          Line.new(runs.fetch(0).y, place_in_columns(runs.sort_by(&:x), shift))
+        }
       end
-      groups.map { |group| Line.new(group.fetch(0).y, group.sort_by(&:x)) }
     end
 
-    # Assign each line to a grid row. A line goes in the row nearest its
-    # baseline, unless it would collide with text already in that row. In that
-    # case it moves down to the first row where it fits.
+    # Group items whose baselines are within baseline_tolerance of the top item
+    # in the group, eg the runs in a line of text. The groups are returned top
+    # to bottom, with the top item in each group first.
+    #
+    #: [T] (Array[T]) { (T) -> Numeric } -> Array[Array[T]]
+    def group_by_baseline(items, &baseline)
+      groups = [] #: Array[Array[T]]
+      items.sort_by { |item| -baseline.call(item) }.each do |item|
+        group = groups.last
+        if group && baseline.call(group.fetch(0)) - baseline.call(item) <= baseline_tolerance
+          group << item
+        else
+          groups << [item]
+        end
+      end
+      groups
+    end
+
+    # Assign each line to a grid row, top to bottom. A line goes in the row
+    # nearest its baseline, unless it would collide with text already in that
+    # row. In that case it moves down to the first row where it fits.
+    #
+    # Lines from different regions that are within baseline_tolerance of each
+    # other (eg the cells in a table row) are kept together: they go in the row
+    # nearest the top one's baseline, and if any of them has to move down they
+    # all do.
     #
     #: (Array[PDF::Reader::PageLayout::Line]) -> Array[Array[PDF::Reader::PageLayout::Placement]]
     def assign_rows(lines)
       rows = Array.new(row_count) { [] } #: Array[Array[PDF::Reader::PageLayout::Placement]]
-      lines.each do |line|
-        placements = place_in_columns(line)
-        row = row_for(line.baseline)
-        row += 1 while rows[row] && collide?(rows.fetch(row), placements)
-        rows << [] while rows.size <= row
-        rows.fetch(row).concat(placements)
+      group_by_baseline(lines, &:baseline).each do |group|
+        start = first_free_row(rows, row_for(group.fetch(0).baseline), group.flat_map(&:placements))
+        group.each do |line|
+          row = first_free_row(rows, start, line.placements)
+          rows << [] while rows.size <= row
+          rows.fetch(row).concat(line.placements)
+        end
       end
       rows
     end
 
+    # the first row from row down where placements fit without colliding
+    #: (
+    #|   Array[Array[PDF::Reader::PageLayout::Placement]],
+    #|   Integer,
+    #|   Array[PDF::Reader::PageLayout::Placement]
+    #| ) -> Integer
+    def first_free_row(rows, row, placements)
+      row += 1 while rows[row] && collide?(rows.fetch(row), placements)
+      row
+    end
+
     # Assign each run in a line to a column. A run starts at the column nearest
-    # its x position, or just after the previous run if that's further right, so
-    # runs in a line never overwrite each other. A run that's an overprinted
-    # duplicate of one already placed (eg fake bold) is dropped.
+    # its x position (moved right by shift), or just after the previous run if
+    # that's further right, so runs in a line never overwrite each other. A run
+    # that's an overprinted duplicate of one already placed (eg fake bold) is
+    # dropped.
     #
-    #: (PDF::Reader::PageLayout::Line) -> Array[PDF::Reader::PageLayout::Placement]
-    def place_in_columns(line)
+    #: (Array[PDF::Reader::TextRun], Integer) -> Array[PDF::Reader::PageLayout::Placement]
+    def place_in_columns(runs, shift)
       placements = [] #: Array[PDF::Reader::PageLayout::Placement]
-      line.runs.each do |run|
-        col = col_for(run.x)
+      runs.each do |run|
+        col = col_for(run.x) + shift
         previous = placements.last
         col = [col, previous.end_col + gap_between(previous.run, run)].max if previous
         placements << Placement.new(run, col)
@@ -151,7 +204,10 @@ class PDF::Reader
       right.x - left.endx > @median_glyph_width / 2 ? 1 : 0
     end
 
-    #: (Array[PDF::Reader::PageLayout::Placement], Array[PDF::Reader::PageLayout::Placement]) -> bool
+    #: (
+    #|   Array[PDF::Reader::PageLayout::Placement],
+    #|   Array[PDF::Reader::PageLayout::Placement]
+    #| ) -> bool
     def collide?(placed, placements)
       placements.any? { |a| placed.any? { |b| a.overlaps?(b) } }
     end
