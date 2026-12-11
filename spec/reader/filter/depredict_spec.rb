@@ -121,6 +121,29 @@ describe PDF::Reader::Filter::Depredict do
         end
       end
 
+      context "with 1 bit per pixel and a width that isn't a multiple of 8" do
+        # 12 pixels pack into 2 bytes per row, with 4 bits of padding. Pixels
+        # are smaller than a byte, so "left" is the previous byte
+        let(:options) { { Predictor: 15, Colors: 1, BitsPerComponent: 1, Columns: 12 } }
+        let(:data) { [
+          1, 178, 174, # filter 1
+          2, 155, 48,  # filter 2
+          3, 202, 224, # filter 3
+          4, 76, 20,   # filter 4
+          0, 129, 16,  # filter 0
+        ].pack("C*") }
+
+        it "decodes correctly" do
+          expect(result).to eql([
+            0xB2, 0x60,
+            0x4D, 0x90,
+            0xF0, 0xA0,
+            0x3C, 0x50,
+            0x81, 0x10,
+          ].pack("C*"))
+        end
+      end
+
       context "with input that has one an invalid filter type" do
         let(:options) { { Predictor: 12,Colors: 3, Columns: 3 } }
         let(:data) { [

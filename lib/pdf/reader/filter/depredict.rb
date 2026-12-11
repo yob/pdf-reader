@@ -76,8 +76,11 @@ class PDF::Reader
 
         data = data.unpack("C*")
 
-        pixel_bytes     = positive_option!(:Colors, 1)
-        scanline_length = (pixel_bytes * positive_option!(:Columns)) + 1
+        # Rows are packed to whole bytes. Filters that look at the pixel to the
+        # left use the previous whole byte when a pixel is smaller than a byte.
+        pixel_bits      = positive_option!(:Colors, 1) * positive_option!(:BitsPerComponent, 8)
+        pixel_bytes     = (pixel_bits + 7) / 8
+        scanline_length = ((pixel_bits * positive_option!(:Columns)) + 7) / 8 + 1
         row = 0
         prev_row = data
         paeth, pa, pb, pc = 0, 0, 0, 0
