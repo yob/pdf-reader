@@ -55,15 +55,39 @@ class PDF::Reader
         nil
       end
 
-      # Feed zlib a small slice of input at a time and check the output after
-      # each one, so we can stop soon after it passes the limit. Deflate expands
-      # by at most ~1032x, so each slice adds at most ~17MB.
-      #
-      # The block form of Zlib::Inflate#inflate looks simpler, but JRuby yields
-      # the entire output as one chunk, so it can't enforce a limit there.
-      #
       #: (Integer, String) -> String
       def inflate_with_limit(window_bits, data)
+        if RUBY_ENGINE == "jruby"
+          inflate_with_limit_jruby(window_bits, data)
+        else
+          inflate_with_limit_streaming(window_bits, data)
+        end
+      end
+
+      # With a block, zlib yields the output in small chunks instead of building
+      # it all in memory, so we can stop as soon as it passes the limit
+      #
+      #: (Integer, String) -> String
+      def inflate_with_limit_streaming(window_bits, data)
+        zlib = Zlib::Inflate.new(window_bits)
+        result = "".b
+        zlib.inflate(data) do |chunk|
+          result << chunk
+          Filter.check_output_size!(result.bytesize, @max_bytes)
+        end
+        # when a truncated stream never reaches its end, zlib keeps the last
+        # partial chunk buffered instead of yielding it
+        result << zlib.flush_next_out.to_s unless zlib.finished?
+        result
+      end
+
+      # JRuby yields the entire output of a block-form inflate as one chunk, so
+      # instead feed zlib a small slice of input at a time and check the output
+      # after each one. Deflate expands by at most ~1032x, so each slice adds at
+      # most ~17MB.
+      #
+      #: (Integer, String) -> String
+      def inflate_with_limit_jruby(window_bits, data)
         zlib = Zlib::Inflate.new(window_bits)
         result = "".b
         pos = 0
