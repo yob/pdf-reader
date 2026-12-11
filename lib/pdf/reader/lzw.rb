@@ -65,6 +65,7 @@ module PDF
 
       CODE_EOD = 257 #: Integer #end of data
       CODE_CLEAR_TABLE = 256 #: Integer #clear table
+      MAX_CODE = 4095 #: Integer #largest code that fits in 12 bits
 
       # stores de pairs code => string
       class StringTable
@@ -88,8 +89,13 @@ module PDF
           end
         end
 
+        # Codes are at most 12 bits, so entries past 4095 could never be read.
+        # Valid streams clear the table before it fills; for streams that don't,
+        # storing more entries only wastes memory.
         #: (String) -> void
         def add(string)
+          return if @string_table_pos > MAX_CODE
+
           @data.store(@string_table_pos, string)
           @string_table_pos += 1
         end

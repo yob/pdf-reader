@@ -25,4 +25,15 @@ describe PDF::Reader::LZW do
       }.to raise_error(PDF::Reader::MalformedPDFError)
     end
   end
+
+  describe PDF::Reader::LZW::StringTable do
+    it "stops storing entries once every 12 bit code is used" do
+      table = PDF::Reader::LZW::StringTable.new
+      (258..5000).each { |code| table.add("entry #{code}") }
+
+      expect(table.string_table_pos).to eq(4096)
+      expect(table[4095]).to eq("entry 4095")
+      expect(table[4096]).to be_nil
+    end
+  end
 end
