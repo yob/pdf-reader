@@ -158,6 +158,9 @@ class PDF::Reader
             offset = buf.token.to_i
             generation = buf.token.to_i
             state = buf.token
+            # the subsection count comes from the file, so stop when the data
+            # runs out instead of looping over every claimed entry
+            break if state.nil?
 
             # Some PDF writers start numbering at 1 instead of 0. Fix up the number.
             # Only apply this on the first entry of the section - if entry_index > 0,
