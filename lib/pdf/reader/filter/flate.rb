@@ -12,6 +12,7 @@ class PDF::Reader
 
       ZLIB_AUTO_DETECT_ZLIB_OR_GZIP = 47 #: Integer  # Zlib::MAX_WBITS + 32
       ZLIB_RAW_DEFLATE              = -15 #: Integer # Zlib::MAX_WBITS * -1
+      INPUT_CHUNK_BYTES             = 16 * 1024 #: Integer
 
       #: (?Hash[untyped, untyped], ?Integer) -> void
       def initialize(options = {}, max_bytes = Filter::MAX_OUTPUT_BYTES)
@@ -54,11 +55,20 @@ class PDF::Reader
         nil
       end
 
+      #: (Integer, String) -> String
+      def inflate_with_limit(window_bits, data)
+        if RUBY_ENGINE == "jruby"
+          inflate_with_limit_jruby(window_bits, data)
+        else
+          inflate_with_limit_streaming(window_bits, data)
+        end
+      end
+
       # With a block, zlib yields the output in small chunks instead of building
       # it all in memory, so we can stop as soon as it passes the limit
       #
       #: (Integer, String) -> String
-      def inflate_with_limit(window_bits, data)
+      def inflate_with_limit_streaming(window_bits, data)
         zlib = Zlib::Inflate.new(window_bits)
         result = "".b
         zlib.inflate(data) do |chunk|
@@ -68,6 +78,24 @@ class PDF::Reader
         # when a truncated stream never reaches its end, zlib keeps the last
         # partial chunk buffered instead of yielding it
         result << zlib.flush_next_out.to_s unless zlib.finished?
+        result
+      end
+
+      # JRuby yields the entire output of a block-form inflate as one chunk, so
+      # instead feed zlib a small slice of input at a time and check the output
+      # after each one. Deflate expands by at most ~1032x, so each slice adds at
+      # most ~17MB.
+      #
+      #: (Integer, String) -> String
+      def inflate_with_limit_jruby(window_bits, data)
+        zlib = Zlib::Inflate.new(window_bits)
+        result = "".b
+        pos = 0
+        while pos < data.bytesize
+          result << zlib.inflate(data.byteslice(pos, INPUT_CHUNK_BYTES))
+          Filter.check_output_size!(result.bytesize, @max_bytes)
+          pos += INPUT_CHUNK_BYTES
+        end
         result
       end
     end
