@@ -49,7 +49,12 @@ class PDF::Reader
       return @offsets if @offsets.keys.size > 0
 
       size.times do
-        @offsets[buffer.token.to_i] = first + buffer.token.to_i
+        objid, offset = buffer.token, buffer.token
+        # /N comes from the file, so stop at the end of the data instead of
+        # trusting it to say how many pairs to read
+        break if objid.nil? || offset.nil?
+
+        @offsets[objid.to_i] = first + offset.to_i
       end
       @offsets
     end

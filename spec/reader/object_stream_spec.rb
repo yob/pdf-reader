@@ -27,6 +27,23 @@ describe PDF::Reader::ObjectStream do
       expect(obj_stream[1]).to be_nil
     end
 
+    context "when /N is larger than the number of objects in the stream" do
+      it "still provides access to the embedded objects" do
+        stream = PDF::Reader::Stream.new(@hash.merge(:N => 1_000_000_000_000), @data)
+        obj_stream = PDF::Reader::ObjectStream.new(stream)
+
+        expect(obj_stream[29][:Type]).to eql(:StructTreeRoot)
+        expect(obj_stream[30][:S]).to eql(:Document)
+      end
+
+      it "returns nil when the stream is empty" do
+        stream = PDF::Reader::Stream.new(@hash.merge(:N => 1_000_000_000_000), "")
+        obj_stream = PDF::Reader::ObjectStream.new(stream)
+
+        expect(obj_stream[1]).to be_nil
+      end
+    end
+
   end
 
   describe "#size" do
