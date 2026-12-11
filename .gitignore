@@ -7,3 +7,4 @@ Gemfile-legacy.lock
 *.gem
 .DS_Store
 tools/profiles
+.amp/portals/*
