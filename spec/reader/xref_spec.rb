@@ -120,6 +120,19 @@ describe PDF::Reader::XRef do
       end
     end
 
+    context "with an xref table subsection count larger than the file" do
+      let(:pdf) {
+        body = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"
+        body + "xref\n0 1000000000000\nstartxref\n#{body.bytesize}\n%%EOF\n"
+      }
+
+      it "raises an error instead of looping over every claimed entry" do
+        expect {
+          PDF::Reader::XRef.new(StringIO.new(pdf))
+        }.to raise_error(PDF::Reader::MalformedPDFError)
+      end
+    end
+
     context "with zeroed_xref_entry.pdf" do
       let!(:file) { File.new(pdf_spec_file("zeroed_xref_entry"))}
       subject     { PDF::Reader::XRef.new(file)}
