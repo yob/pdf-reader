@@ -218,7 +218,10 @@ class PDF::Reader
       index.each_slice(2) do |start_id, size|
         obj_ids = (start_id..(start_id+(size-1)))
         obj_ids.each do |objid|
-          entry = raw_data.read(entry_length) || ""
+          entry = raw_data.read(entry_length)
+          # Don't trust the number in Index or Size, it might be lying and we'll run out of objects
+          break if entry.nil? || entry.empty?
+
           f1    = unpack_bytes(entry[0,widths[0]])
           f2    = unpack_bytes(entry[widths[0],widths[1]])
           f3    = unpack_bytes(entry[widths[0]+widths[1],widths[2]])
