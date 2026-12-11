@@ -155,7 +155,8 @@ class PDF::Reader
       def positive_option!(key, default = nil)
         value = TypeCheck.cast_to_int!(@options.fetch(key, default))
         if value <= 0
-          raise MalformedPDFError, "Predictor #{key} must be a positive integer (#{@options[key].inspect})"
+          raise MalformedPDFError,
+            "Predictor #{key} must be a positive integer (#{@options[key].inspect})"
         end
         value
       end
