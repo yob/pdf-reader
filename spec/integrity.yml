@@ -182,12 +182,18 @@ data/inline_image_single_line_content_stream.pdf:
 data/invalid/broken_string.pdf:
   :bytes: 929
   :md5: f717634f2e419e496e1e93a0cb5b7d18
+data/invalid/cid_widths_huge_range.pdf:
+  :bytes: 815
+  :md5: ba73e43297aee3da316e0470b1880444
 data/invalid/content_stream_refers_to_invalid_font.pdf:
   :bytes: 598
   :md5: e4a711b9d2fbc3ebe0e16c7498563521
 data/invalid/content_stream_wrong_args.pdf:
   :bytes: 378345
   :md5: 8da6f39e6f1c557c8514f1e124ea137d
+data/invalid/flate_bomb_in_xref_stream.pdf:
+  :bytes: 3487
+  :md5: 03514bde4494d7c0ad922a232f290ac9
 data/invalid/gh-217.pdf:
   :bytes: 108807
   :md5: 3739eb2731370bd7923c3f418c0bd73e
@@ -275,12 +281,18 @@ data/invalid/no_eof.pdf:
 data/invalid/no_trailer.pdf:
   :bytes: 9599
   :md5: f67206cde8a4f97924a2c93d5b8c40ad
+data/invalid/object_stream_huge_n.pdf:
+  :bytes: 230
+  :md5: 673d0f308218206995cd8dfc63d93a0a
 data/invalid/page_reference_is_not_a_dict.pdf:
   :bytes: 108807
   :md5: 7a6da0a240b4c3dea52308502b051cb5
 data/invalid/stream_missing_endobj.pdf:
   :bytes: 998
   :md5: 624687838f3445a4bd8a1f8dafe65810
+data/invalid/tiff_predictor_zero_columns.pdf:
+  :bytes: 314
+  :md5: c99dffb2a7e99904337052fa4778f0c9
 data/invalid/trailer_is_not_a_dict.pdf:
   :bytes: 9651
   :md5: 2cf861306cb9d19e926a079f54ad4e19
@@ -290,6 +302,12 @@ data/invalid/trailer_root_is_not_a_dict.pdf:
 data/invalid/xref_offset_too_low.pdf:
   :bytes: 1054
   :md5: d3c06fd6d670b0bed3b6347b5c4561a2
+data/invalid/xref_stream_huge_size.pdf:
+  :bytes: 235
+  :md5: 4452521da63e5c10fc16a3e1041c6cc5
+data/invalid/xref_table_huge_subsection.pdf:
+  :bytes: 185
+  :md5: 8efc8fcb43901b678dd3746d7775873c
 data/invisible.pdf:
   :bytes: 14364
   :md5: 563f7ec8eb2c4d54f00fd85d807580c0

@@ -356,6 +356,87 @@ describe PDF::Reader, "integration specs with invalid PDF files" do
     end
   end
 
+  # The following files are tiny but used to exhaust memory or loop effectively forever.
+  # Each spec asserts they now finish quickly, either succeeding or raising an error.
+
+  context "cid_widths_huge_range.pdf" do
+    let(:filename) { pdf_spec_file("cid_widths_huge_range") }
+
+    # a CID font with /W [0 2000000000 500] used to allocate one hash entry per CID
+    it "extracts text without expanding the width range" do
+      Timeout::timeout(3) do
+        expect {
+          PDF::Reader.new(filename).page(1).text
+        }.not_to raise_error
+      end
+    end
+  end
+
+  context "flate_bomb_in_xref_stream.pdf" do
+    let(:filename) { pdf_spec_file("flate_bomb_in_xref_stream") }
+
+    # a 3.5KB xref stream, deflated twice, that inflates to ~2GB
+    it "stops inflating at the stream size limit" do
+      Timeout::timeout(10) do
+        expect {
+          PDF::Reader.new(filename)
+        }.to raise_error(PDF::Reader::MalformedPDFError)
+      end
+    end
+  end
+
+  context "object_stream_huge_n.pdf" do
+    let(:filename) { pdf_spec_file("object_stream_huge_n") }
+
+    # an empty object stream that claims /N 1000000000000
+    it "stops reading object offsets at the end of the data" do
+      Timeout::timeout(3) do
+        expect {
+          PDF::Reader.new(filename).page_count
+        }.to raise_error(PDF::Reader::MalformedPDFError)
+      end
+    end
+  end
+
+  context "tiff_predictor_zero_columns.pdf" do
+    let(:filename) { pdf_spec_file("tiff_predictor_zero_columns") }
+
+    # an xref stream with /DecodeParms << /Predictor 2 /Columns 0 >>
+    it "rejects the zero row length" do
+      Timeout::timeout(3) do
+        expect {
+          PDF::Reader.new(filename)
+        }.to raise_error(PDF::Reader::MalformedPDFError)
+      end
+    end
+  end
+
+  context "xref_stream_huge_size.pdf" do
+    let(:filename) { pdf_spec_file("xref_stream_huge_size") }
+
+    # an empty xref stream that claims /Size 1000000000000
+    it "stops reading xref entries at the end of the data" do
+      Timeout::timeout(3) do
+        expect {
+          PDF::Reader.new(filename).page_count
+        }.to raise_error(PDF::Reader::MalformedPDFError)
+      end
+    end
+  end
+
+  context "xref_table_huge_subsection.pdf" do
+    let(:filename) { pdf_spec_file("xref_table_huge_subsection") }
+
+    # a classic xref table with the subsection header "0 1000000000000" and no entries
+    it "stops reading xref entries at the end of the data" do
+      Timeout::timeout(3) do
+        expect {
+          PDF::Reader.new(filename)
+        }.to raise_error(PDF::Reader::MalformedPDFError)
+      end
+    end
+  end
+
   # a very basic sanity check that we can open this file and extract interesting data
   def parse_pdf(filename)
     PDF::Reader.open(filename) do |reader|
