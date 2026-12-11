@@ -58,6 +58,24 @@ describe PDF::Reader::Filter::Depredict do
         end
       end
 
+      context "with zero Columns" do
+        let(:options) { { Predictor: 2, BitsPerComponent: 8, Colors: 1, Columns: 0} }
+        let(:data) { "123" }
+
+        it "raises an error instead of looping forever" do
+          expect { result }.to raise_error(PDF::Reader::MalformedPDFError)
+        end
+      end
+
+      context "with zero Colors" do
+        let(:options) { { Predictor: 2, BitsPerComponent: 8, Colors: 0, Columns: 3} }
+        let(:data) { "123" }
+
+        it "raises an error instead of looping forever" do
+          expect { result }.to raise_error(PDF::Reader::MalformedPDFError)
+        end
+      end
+
       context "with valid inputs" do
         let(:options) { { Predictor: 2, BitsPerComponent: 8, Colors: 3, Columns: 3} }
         let(:data) { "\n\x14\x1E\x05\x05\n\xF6\xFB\xFB" }
@@ -114,6 +132,15 @@ describe PDF::Reader::Filter::Depredict do
             PDF::Reader::MalformedPDFError,
             "Invalid filter algorithm 5"
           )
+        end
+      end
+
+      context "with negative Columns" do
+        let(:options) { { Predictor: 12, Colors: 1, Columns: -2 } }
+        let(:data) { [0, 10, 20].pack("C*") }
+
+        it "raises an error" do
+          expect { result }.to raise_error(PDF::Reader::MalformedPDFError)
         end
       end
 

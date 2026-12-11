@@ -48,9 +48,9 @@ class PDF::Reader
         data        = data.unpack("C*")
         unfiltered  = String.new
         bpc         = @options[:BitsPerComponent] || 8
-        pixel_bits  = bpc * @options[:Colors]
+        pixel_bits  = bpc * positive_option!(:Colors)
         pixel_bytes = pixel_bits / 8
-        line_len    = (pixel_bytes * @options[:Columns])
+        line_len    = (pixel_bytes * positive_option!(:Columns))
         pos         = 0
 
         if bpc != 8
@@ -76,8 +76,8 @@ class PDF::Reader
 
         data = data.unpack("C*")
 
-        pixel_bytes     = @options[:Colors] || 1
-        scanline_length = (pixel_bytes * @options[:Columns]) + 1
+        pixel_bytes     = positive_option!(:Colors, 1)
+        scanline_length = (pixel_bytes * positive_option!(:Columns)) + 1
         row = 0
         prev_row = data
         paeth, pa, pb, pc = 0, 0, 0, 0
@@ -146,6 +146,18 @@ class PDF::Reader
         end
 
         unfiltered.join("")
+      end
+
+      # A row length of zero or less stops the depredict loops advancing, so
+      # reject sizes that can't describe a real row
+      #
+      #: (Symbol, ?Integer?) -> Integer
+      def positive_option!(key, default = nil)
+        value = TypeCheck.cast_to_int!(@options.fetch(key, default))
+        if value <= 0
+          raise MalformedPDFError, "Predictor #{key} must be a positive integer (#{@options[key].inspect})"
+        end
+        value
       end
     end
   end
