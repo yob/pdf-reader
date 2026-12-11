@@ -27,7 +27,7 @@ Gem::Specification.new do |spec|
     }
   end
 
-  spec.add_development_dependency("rake", "< 13.0")
+  spec.add_development_dependency("rake", "< 14.0")
   spec.add_development_dependency("rspec", "~> 3.5")
   spec.add_development_dependency("cane", "~> 3.0")
   spec.add_development_dependency("morecane", "~> 0.2")
