@@ -720,4 +720,26 @@ describe PDF::Reader::Buffer, "read method" do
       end
     end
   end
+
+  context "with spaces between stream and \\r\\n" do
+    context "with :skip_eol" do
+      it "skips the spaces and the EOL" do
+        buf = parse_string("stream  \r\nbbb")
+
+        expect(buf.token).to eql("stream")
+        expect(buf.read(3, :skip_eol => true)).to eql("bbb")
+      end
+    end
+  end
+
+  context "with spaces after stream and no EOL" do
+    context "with :skip_eol" do
+      it "keeps the spaces as data" do
+        buf = parse_string("stream  bbb")
+
+        expect(buf.token).to eql("stream")
+        expect(buf.read(5, :skip_eol => true)).to eql("  bbb")
+      end
+    end
+  end
 end
