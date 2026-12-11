@@ -151,6 +151,18 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with spaces between the stream keyword and its EOL" do
+    let(:filename) { pdf_spec_file("content_stream_spaces_before_eol") }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        page = reader.page(1)
+        expect(page.text).to start_with("This PDF has a content stream with spaces")
+        expect(page.text).to end_with("Some PDF writers do this.")
+      end
+    end
+  end
+
   context "PDF with a content stream that has trailing whitespace" do
     let(:filename) { pdf_spec_file("content_stream_trailing_whitespace") }
 

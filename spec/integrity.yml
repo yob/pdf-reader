@@ -53,6 +53,9 @@ data/content_stream_cr_only.pdf:
 data/content_stream_missing_final_operator.pdf:
   :bytes: 46799
   :md5: 8b3d2706526dcf684dad80b53bf6dc94
+data/content_stream_spaces_before_eol.pdf:
+  :bytes: 795
+  :md5: 846ef26c8ce2526b94f71a77b05d1bb5
 data/content_stream_trailing_whitespace.pdf:
   :bytes: 55688
   :md5: 5dad57e5cae55c8b305a0853c8e3d067

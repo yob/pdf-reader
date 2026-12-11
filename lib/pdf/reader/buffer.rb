@@ -52,6 +52,7 @@ class PDF::Reader
     CR = "\r" #: String
     LF = "\n" #: String
     CRLF = "\r\n" #: String
+    SPACE = " " #: String
     WHITE_SPACE = ["\n", "\r", ' '] #: Array[String]
 
     # Quite a few PDFs have trailing junk.
@@ -106,7 +107,8 @@ class PDF::Reader
     # options:
     #
     #   :skip_eol - if true, the IO stream is advanced past a CRLF, CR or LF
-    #               that is sitting under the io cursor.
+    #               that is sitting under the io cursor. Spaces before the EOL
+    #               are skipped too, as some PDF writers put them there.
     #   Note:
     #   Skipping a bare CR is not spec-compliant.
     #   This is because the data may start with LF.
@@ -117,6 +119,14 @@ class PDF::Reader
 
       if opts[:skip_eol]
         @io.seek(-1, IO::SEEK_CUR)
+        start = @io.pos
+        chr = @io.read(1) #: String?
+        chr = @io.read(1) while chr == SPACE
+        if chr == CR || chr == LF
+          @io.seek(-1, IO::SEEK_CUR)
+        else
+          @io.seek(start) # no EOL after the spaces, so they're part of the data
+        end
         str = @io.read(2)
         if str.nil?
           return nil
