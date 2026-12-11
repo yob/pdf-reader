@@ -26,6 +26,24 @@ describe PDF::Reader do
     end
   end
 
+  describe "the :max_stream_bytes option" do
+    it "applies to the xref stream decoded while opening the file" do
+      expect {
+        PDF::Reader.new(pdf_spec_file("type3_font"), :max_stream_bytes => 10)
+      }.to raise_error(PDF::Reader::MalformedPDFError)
+    end
+
+    it "applies to page content streams" do
+      at_limit = PDF::Reader.new(cairo_basic, :max_stream_bytes => 200)
+      over_limit = PDF::Reader.new(cairo_basic, :max_stream_bytes => 199)
+
+      expect(at_limit.page(1).raw_content.bytesize).to eql(200)
+      expect {
+        over_limit.page(1).raw_content
+      }.to raise_error(PDF::Reader::MalformedPDFError)
+    end
+  end
+
   describe "#page_count" do
     context "with cairo-basic" do
       it "returns the correct page_count" do

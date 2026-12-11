@@ -13,9 +13,10 @@ class PDF::Reader
       ZLIB_AUTO_DETECT_ZLIB_OR_GZIP = 47 #: Integer  # Zlib::MAX_WBITS + 32
       ZLIB_RAW_DEFLATE              = -15 #: Integer # Zlib::MAX_WBITS * -1
 
-      #: (?Hash[untyped, untyped]) -> void
-      def initialize(options = {})
+      #: (?Hash[untyped, untyped], ?Integer) -> void
+      def initialize(options = {}, max_bytes = Filter::MAX_OUTPUT_BYTES)
         @options = options
+        @max_bytes = max_bytes
       end
 
       ################################################################################
@@ -62,7 +63,7 @@ class PDF::Reader
         result = "".b
         zlib.inflate(data) do |chunk|
           result << chunk
-          Filter.check_output_size!(result)
+          Filter.check_output_size!(result.bytesize, @max_bytes)
         end
         # when a truncated stream never reaches its end, zlib keeps the last
         # partial chunk buffered instead of yielding it

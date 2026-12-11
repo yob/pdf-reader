@@ -58,11 +58,16 @@ class PDF::Reader
     # Valid options:
     #
     #   :password - the user password to decrypt the source PDF
+    #   :max_stream_bytes - raise MalformedPDFError when decoding a stream would
+    #                       produce more than this many bytes (default 200MiB)
     #
     #: (untyped, ?Hash[Symbol, untyped]) -> void
     def initialize(input, opts = {})
       @io          = extract_io_from(input) #: untyped
-      @xref        = PDF::Reader::XRef.new(@io) #: PDF::Reader::XRef[PDF::Reader::Reference]
+      @max_stream_bytes = opts[:max_stream_bytes] || Filter::MAX_OUTPUT_BYTES #: Integer
+      @xref        = PDF::Reader::XRef.new(
+        @io, @max_stream_bytes
+      ) #: PDF::Reader::XRef[PDF::Reader::Reference]
       @pdf_version = read_version #: Float
       @trailer     = @xref.trailer #: Hash[Symbol, untyped]
       @cache       = opts[:cache] || PDF::Reader::ObjectCache.new #: PDF::Reader::ObjectCache
@@ -558,7 +563,8 @@ class PDF::Reader
     def fetch_object(key)
       if xref[key].is_a?(Integer)
         buf = new_buffer(xref[key])
-        decrypt(key, Parser.new(buf, objects: self).object(key.id, key.gen))
+        parser = Parser.new(buf, objects: self, max_stream_bytes: @max_stream_bytes)
+        decrypt(key, parser.object(key.id, key.gen))
       end
     end
 
@@ -614,7 +620,7 @@ class PDF::Reader
         end
         seen[seen_key]
       when PDF::Reader::Stream
-        seen[seen_key] ||= PDF::Reader::Stream.new({}, object.data)
+        seen[seen_key] ||= PDF::Reader::Stream.new({}, object.data, object.max_bytes)
         object.hash.each do |k,value|
           seen[seen_key].hash[k] = deref_internal!(value, seen)
         end

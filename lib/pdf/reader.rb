@@ -113,6 +113,12 @@ module PDF
     #
     #   reader = PDF::Reader.new("somefile.pdf", :password => "apples")
     #
+    # Decoding a stream raises MalformedPDFError if its output would pass
+    # 200MiB, so a small hostile file can't exhaust memory. Files with larger
+    # streams, such as huge uncompressed images, can raise the limit
+    #
+    #   reader = PDF::Reader.new("somefile.pdf", :max_stream_bytes => 1024 * 1024 * 1024)
+    #
     # Using this method directly is supported, but it's more common to use
     # `PDF::Reader.open`
     #

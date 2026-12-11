@@ -36,13 +36,14 @@ class PDF::Reader
   module Filter # :nodoc:
 
     # A small hostile file can decompress to gigabytes, so filters that can
-    # expand their input stop once their output passes this size.
+    # expand their input stop once their output passes a limit. This is the
+    # default, and PDF::Reader.new accepts :max_stream_bytes to change it.
     MAX_OUTPUT_BYTES = 200 * 1024 * 1024 #: Integer
 
-    #: (String) -> void
-    def self.check_output_size!(data)
-      if data.bytesize > MAX_OUTPUT_BYTES
-        raise MalformedPDFError, "Decoded stream is larger than #{MAX_OUTPUT_BYTES} bytes"
+    #: (Integer, Integer) -> void
+    def self.check_output_size!(bytesize, max_bytes)
+      if bytesize > max_bytes
+        raise MalformedPDFError, "Decoded stream is larger than #{max_bytes} bytes"
       end
     end
 
@@ -52,18 +53,18 @@ class PDF::Reader
     # Filters that are only used to encode image data are accepted, but the data is
     # returned untouched. At this stage PDF::Reader has no need to decode images.
     #
-    #: (Symbol, ?Hash[untyped, untyped]) -> untyped
-    def self.with(name, options = {})
+    #: (Symbol, ?Hash[untyped, untyped], ?Integer) -> untyped
+    def self.with(name, options = {}, max_bytes = MAX_OUTPUT_BYTES)
       case name
-      when :ASCII85Decode, :A85   then PDF::Reader::Filter::Ascii85.new(options)
+      when :ASCII85Decode, :A85   then PDF::Reader::Filter::Ascii85.new(options, max_bytes)
       when :ASCIIHexDecode, :AHx  then PDF::Reader::Filter::AsciiHex.new(options)
       when :CCITTFaxDecode, :CCF  then PDF::Reader::Filter::Null.new(options)
       when :DCTDecode, :DCT       then PDF::Reader::Filter::Null.new(options)
-      when :FlateDecode, :Fl      then PDF::Reader::Filter::Flate.new(options)
+      when :FlateDecode, :Fl      then PDF::Reader::Filter::Flate.new(options, max_bytes)
       when :JBIG2Decode           then PDF::Reader::Filter::Null.new(options)
       when :JPXDecode             then PDF::Reader::Filter::Null.new(options)
-      when :LZWDecode, :LZW       then PDF::Reader::Filter::Lzw.new(options)
-      when :RunLengthDecode, :RL  then PDF::Reader::Filter::RunLength.new(options)
+      when :LZWDecode, :LZW       then PDF::Reader::Filter::Lzw.new(options, max_bytes)
+      when :RunLengthDecode, :RL  then PDF::Reader::Filter::RunLength.new(options, max_bytes)
       else
         raise UnsupportedFeatureError, "Unknown filter: #{name}"
       end

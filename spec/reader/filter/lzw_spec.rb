@@ -13,13 +13,11 @@ describe PDF::Reader::Filter::Lzw do
     it "raises MalformedPDFError when the output passes the limit" do
       compressed_data   = binread(File.dirname(__FILE__) + "/../../data/lzw_compressed.dat")
       decompressed_data = binread(File.dirname(__FILE__) + "/../../data/lzw_decompressed.dat")
-      filter = PDF::Reader::Filter::Lzw.new
+      at_limit   = PDF::Reader::Filter::Lzw.new({}, decompressed_data.bytesize)
+      over_limit = PDF::Reader::Filter::Lzw.new({}, decompressed_data.bytesize - 1)
 
-      stub_const("PDF::Reader::Filter::MAX_OUTPUT_BYTES", decompressed_data.bytesize)
-      expect(filter.filter(compressed_data)).to eql(decompressed_data)
-
-      stub_const("PDF::Reader::Filter::MAX_OUTPUT_BYTES", decompressed_data.bytesize - 1)
-      expect { filter.filter(compressed_data) }.to raise_error(PDF::Reader::MalformedPDFError)
+      expect(at_limit.filter(compressed_data)).to eql(decompressed_data)
+      expect { over_limit.filter(compressed_data) }.to raise_error(PDF::Reader::MalformedPDFError)
     end
   end
 end

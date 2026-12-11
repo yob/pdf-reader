@@ -10,16 +10,14 @@ describe PDF::Reader::Filter::RunLength do
     end
 
     context "with output past the limit" do
-      before { stub_const("PDF::Reader::Filter::MAX_OUTPUT_BYTES", 5) }
-
       it "decodes a stream at the limit" do
-        filter = PDF::Reader::Filter::RunLength.new
+        filter = PDF::Reader::Filter::RunLength.new({}, 5)
         encoded_data = [254, "\x01", 255, "\x02", 128].pack('Ca*Ca*C')
         expect(filter.filter(encoded_data)).to eql("\x01\x01\x01\x02\x02")
       end
 
       it "raises MalformedPDFError for a stream over the limit" do
-        filter = PDF::Reader::Filter::RunLength.new
+        filter = PDF::Reader::Filter::RunLength.new({}, 5)
         expect {
           filter.filter([254, "\x01", 254, "\x02", 128].pack('Ca*Ca*C'))
         }.to raise_error(PDF::Reader::MalformedPDFError)

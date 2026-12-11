@@ -16,15 +16,13 @@ describe PDF::Reader::Filter::Ascii85 do
     end
 
     context "with output past the limit" do
-      before { stub_const("PDF::Reader::Filter::MAX_OUTPUT_BYTES", 100) }
-
       it "decodes a stream under the limit" do
-        filter = PDF::Reader::Filter::Ascii85.new
+        filter = PDF::Reader::Filter::Ascii85.new({}, 100)
         expect(filter.filter("<~#{"z" * 20}~>")).to eql("\0" * 80)
       end
 
       it "raises MalformedPDFError for a stream over the limit" do
-        filter = PDF::Reader::Filter::Ascii85.new
+        filter = PDF::Reader::Filter::Ascii85.new({}, 100)
         expect {
           filter.filter("<~#{"z" * 30}~>")
         }.to raise_error(PDF::Reader::MalformedPDFError)

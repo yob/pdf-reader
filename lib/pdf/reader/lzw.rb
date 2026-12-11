@@ -97,8 +97,8 @@ module PDF
 
       # Decompresses a LZW compressed string.
       #
-      #: (String) -> String
-      def self.decode(data)
+      #: (String, ?Integer) -> String
+      def self.decode(data, max_bytes = PDF::Reader::Filter::MAX_OUTPUT_BYTES)
         stream = BitStream.new(data.to_s, 9) # size of codes between 9 and 12 bits
         string_table = StringTable.new
         result = "".dup
@@ -131,7 +131,7 @@ module PDF
               stream.set_bits_in_chunk(12)
             end
           end
-          PDF::Reader::Filter.check_output_size!(result)
+          PDF::Reader::Filter.check_output_size!(result.bytesize, max_bytes)
         end
         result
       end

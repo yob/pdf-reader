@@ -57,10 +57,12 @@ class PDF::Reader
     # create a new Xref table based on the contents of the supplied io object
     #
     # io - must be an IO object, generally either a file or a StringIO
+    # max_stream_bytes - the most bytes the xref stream may decode to
     #
-    #: (IO | Tempfile | StringIO) -> void
-    def initialize(io)
+    #: (IO | Tempfile | StringIO, ?Integer) -> void
+    def initialize(io, max_stream_bytes = Filter::MAX_OUTPUT_BYTES)
       @io = io
+      @max_stream_bytes = max_stream_bytes #: Integer
       @junk_offset = calc_junk_offset(io) || 0 #: Integer
       @xref = {} #: Hash[Integer, Hash[Integer, Integer | PDF::Reader::Reference]]
       @trailer = load_offsets #: Hash[Symbol, untyped]
@@ -127,7 +129,8 @@ class PDF::Reader
         # Maybe we should be parsing the ObjectHash second argument to the Parser here,
         # to handle the case where an XRef Stream has the Length specified via an
         # indirect object
-        stream = PDF::Reader::Parser.new(buf).object(tok_one.to_i, tok_two.to_i)
+        stream = PDF::Reader::Parser.new(buf, max_stream_bytes: @max_stream_bytes)
+          .object(tok_one.to_i, tok_two.to_i)
         if stream.is_a?(PDF::Reader::Stream)
           return load_xref_stream(stream)
         end

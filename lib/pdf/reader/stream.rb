@@ -44,13 +44,19 @@ class PDF::Reader
     #: String
     attr_accessor :data
 
+    # filters stop decoding and raise MalformedPDFError once their output
+    # passes this many bytes
+    #: Integer
+    attr_reader :max_bytes
+
     ################################################################################
     # Creates a new stream with the specified dictionary and data. The dictionary
     # should be a standard ruby hash, the data should be a standard ruby string.
-    #: (Hash[Symbol, untyped], String) -> void
-    def initialize(hash, data)
+    #: (Hash[Symbol, untyped], String, ?Integer) -> void
+    def initialize(hash, data, max_bytes = Filter::MAX_OUTPUT_BYTES)
       @hash = TypeCheck.cast_to_pdf_dict!(hash) #: Hash[Symbol, untyped]
       @data = data
+      @max_bytes = max_bytes
       @udata = nil #: String | nil
     end
     ################################################################################
@@ -77,7 +83,7 @@ class PDF::Reader
         end
 
         filters.each_with_index do |filter, index|
-          @udata = Filter.with(filter, options[index] || {}).filter(@udata)
+          @udata = Filter.with(filter, options[index] || {}, max_bytes).filter(@udata)
         end
       end
       @udata
