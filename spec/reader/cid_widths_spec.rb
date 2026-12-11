@@ -56,6 +56,54 @@ describe PDF::Reader::CidWidths, "#initilize" do
         expect(subject[3]).to eq(10)
       end
     end
+
+    context "and the range is enormous" do
+      subject { PDF::Reader::CidWidths.new(500, [0, 2_000_000_000, 10])}
+
+      it "returns widths without expanding the range" do
+        expect(subject[0]).to eq(10)
+        expect(subject[2_000_000_000]).to eq(10)
+        expect(subject[2_000_000_001]).to eq(500)
+      end
+    end
+  end
+
+  context "with overlapping entries" do
+    it "uses a later range over an earlier single width" do
+      widths = PDF::Reader::CidWidths.new(500, [2, [10, 20, 30], 3, 5, 40])
+      expect([widths[2], widths[3], widths[4], widths[5]]).to eq([10, 40, 40, 40])
+    end
+
+    it "uses a later single width over an earlier range" do
+      widths = PDF::Reader::CidWidths.new(500, [3, 5, 40, 2, [10, 20, 30]])
+      expect([widths[2], widths[3], widths[4], widths[5]]).to eq([10, 20, 30, 40])
+    end
+
+    it "uses the later of two overlapping ranges" do
+      widths = PDF::Reader::CidWidths.new(500, [1, 10, 40, 4, 6, 50])
+      expect([widths[3], widths[4], widths[6], widths[7]]).to eq([40, 50, 50, 40])
+    end
+  end
+
+  context "with widths that aren't integers" do
+    it "casts them to numbers" do
+      widths = PDF::Reader::CidWidths.new(500, [1, ["10", nil], 3, 4, 10.5])
+      expect([widths[1], widths[2], widths[3]]).to eq([10.0, 0, 10.5])
+    end
+  end
+
+  describe "#fetch" do
+    subject { PDF::Reader::CidWidths.new(500, [1, 3, 10])}
+
+    it "returns explicit widths" do
+      expect(subject.fetch(2)).to eq(10)
+    end
+
+    it "behaves like Hash#fetch for widths the array doesn't define" do
+      expect { subject.fetch(4) }.to raise_error(KeyError)
+      expect(subject.fetch(4, 7)).to eq(7)
+      expect(subject.fetch(4) { |cid| cid * 2 }).to eq(8)
+    end
   end
 
   context "with an array mixing the first and second form" do
