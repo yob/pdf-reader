@@ -166,4 +166,30 @@ describe PDF::Reader::XRef do
       end
     end
   end
+
+    context "with a file that has an incorrect value in Index" do
+      let!(:file) { File.new(pdf_spec_file("cross_ref_stream"))}
+      subject     { PDF::Reader::XRef.new(file)}
+
+      it "stops at the end of the data when /Index claims more entries than it has" do
+        entries = [1, 9, 0, 1, 58, 0].pack("C*")
+        stream = PDF::Reader::Stream.new(
+          {:Type => :XRef, :W => [1, 1, 1], :Index => [1000, 1_000_000_000_000]}, entries
+        )
+        subject.send(:load_xref_stream, stream)
+
+        expect(subject.xref[1000][0]).to eql(9)
+        expect(subject.xref[1001][0]).to eql(58)
+        expect(subject.xref.keys).not_to include(1002)
+      end
+
+      it "stops when entries have no width" do
+        stream = PDF::Reader::Stream.new(
+          {:Type => :XRef, :W => [0, 0, 0], :Size => 1_000_000_000_000}, "abc"
+        )
+        expect {
+          subject.send(:load_xref_stream, stream)
+        }.not_to change { subject.xref.keys.size }
+      end
+    end
 end
