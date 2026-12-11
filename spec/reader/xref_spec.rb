@@ -70,6 +70,14 @@ describe PDF::Reader::XRef do
           @tbl = PDF::Reader::XRef.new(@file)
           expect(@tbl.xref.keys.size).to eql(539)
         end
+
+        # object 116 is in object stream 536 according to the /XRefStm section, and
+        # object stream 7 according to a section reached by /Prev
+        it "prefers the /XRefStm entries over the /Prev entries" do
+          @file = File.new(pdf_spec_file("xref_subsections"))
+          @tbl = PDF::Reader::XRef.new(@file)
+          expect(@tbl.xref[116][0]).to eql(PDF::Reader::Reference.new(536, 0))
+        end
       end
     end
 
@@ -130,6 +138,16 @@ describe PDF::Reader::XRef do
         expect {
           PDF::Reader::XRef.new(StringIO.new(pdf))
         }.to raise_error(PDF::Reader::MalformedPDFError)
+      end
+    end
+
+    context "with xref_prev_long_chain.pdf" do
+      # 10,000 xref tables chained by /Prev, where only the oldest lists any objects
+      it "loads every section without overflowing the stack" do
+        File.open(pdf_spec_file("xref_prev_long_chain")) do |file|
+          tbl = PDF::Reader::XRef.new(file)
+          expect(tbl.xref.keys).to eql([1, 2])
+        end
       end
     end
 

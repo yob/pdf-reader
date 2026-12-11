@@ -302,9 +302,21 @@ data/invalid/trailer_root_is_not_a_dict.pdf:
 data/invalid/xref_offset_too_low.pdf:
   :bytes: 1054
   :md5: d3c06fd6d670b0bed3b6347b5c4561a2
+data/invalid/xref_prev_and_xrefstm_fanout.pdf:
+  :bytes: 4294
+  :md5: e7882c4f26fd3c36825187ace86cb278
+data/invalid/xref_prev_long_chain.pdf:
+  :bytes: 316591
+  :md5: e6167534178660af0fc8fc46cb50340f
+data/invalid/xref_prev_self_loop.pdf:
+  :bytes: 243
+  :md5: ff03487c7b1dc6b5fdaafb0dcb8852e1
 data/invalid/xref_stream_huge_size.pdf:
   :bytes: 235
   :md5: 4452521da63e5c10fc16a3e1041c6cc5
+data/invalid/xref_stream_prev_self_loop.pdf:
+  :bytes: 251
+  :md5: 5ec59868b90b27ad1cf1053094b2bee4
 data/invalid/xref_table_huge_subsection.pdf:
   :bytes: 185
   :md5: 8efc8fcb43901b678dd3746d7775873c
