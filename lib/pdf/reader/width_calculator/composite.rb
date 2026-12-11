@@ -24,13 +24,7 @@ class PDF::Reader
       def glyph_width(code_point)
         return 0 if code_point.nil? || code_point < 0
 
-        w = @widths[code_point]
-        # 0 is a valid width
-        if w
-          w.to_f
-        else
-          0
-        end
+        @widths[code_point].to_f
       end
     end
   end
