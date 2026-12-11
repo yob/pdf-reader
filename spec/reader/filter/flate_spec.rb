@@ -87,5 +87,29 @@ describe PDF::Reader::Filter::Flate do
         expect(filter.filter(deflated_data)).to eql(original_data)
       end
     end
+
+    context "a stream larger than the input chunk size" do
+      it "inflates correctly" do
+        data = Random.new(1).bytes(100_000)
+        filter = PDF::Reader::Filter::Flate.new
+        expect(filter.filter(Zlib::Deflate.deflate(data))).to eql(data)
+      end
+    end
+
+    context "a stream that inflates past the output limit" do
+      before { stub_const("PDF::Reader::Filter::MAX_OUTPUT_BYTES", 1000) }
+
+      it "inflates a stream at the limit" do
+        filter = PDF::Reader::Filter::Flate.new
+        expect(filter.filter(Zlib::Deflate.deflate("\0" * 1000)).bytesize).to eql(1000)
+      end
+
+      it "raises MalformedPDFError for a stream over the limit" do
+        filter = PDF::Reader::Filter::Flate.new
+        expect {
+          filter.filter(Zlib::Deflate.deflate("\0" * 1001))
+        }.to raise_error(PDF::Reader::MalformedPDFError)
+      end
+    end
   end
 end

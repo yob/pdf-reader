@@ -35,6 +35,17 @@ class PDF::Reader
   #
   module Filter # :nodoc:
 
+    # A small hostile file can decompress to gigabytes, so filters that can
+    # expand their input stop once their output passes this size.
+    MAX_OUTPUT_BYTES = 200 * 1024 * 1024 #: Integer
+
+    #: (String) -> void
+    def self.check_output_size!(data)
+      if data.bytesize > MAX_OUTPUT_BYTES
+        raise MalformedPDFError, "Decoded stream is larger than #{MAX_OUTPUT_BYTES} bytes"
+      end
+    end
+
     ################################################################################
     # creates a new filter for decoding content.
     #

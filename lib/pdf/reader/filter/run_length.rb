@@ -41,6 +41,7 @@ class PDF::Reader # :nodoc:
               previous_byte = data[pos, 1] || ""
               out << previous_byte * (257 - length)
             end
+            Filter.check_output_size!(out)
           end
 
           pos += 1

@@ -36,7 +36,7 @@ class PDF::Reader
       #: (untyped) -> untyped
       def zlib_inflate(data)
         begin
-          return Zlib::Inflate.new(ZLIB_AUTO_DETECT_ZLIB_OR_GZIP).inflate(data)
+          return inflate_with_limit(ZLIB_AUTO_DETECT_ZLIB_OR_GZIP, data)
         rescue Zlib::Error
           # by default, Ruby's Zlib assumes the data it's inflating
           # is RFC1951 deflated data, wrapped in a RFC1950 zlib container. If that
@@ -45,12 +45,29 @@ class PDF::Reader
         end
 
         begin
-          return Zlib::Inflate.new(ZLIB_RAW_DEFLATE).inflate(data)
+          return inflate_with_limit(ZLIB_RAW_DEFLATE, data)
         rescue Zlib::Error
           # swallow this one too, so we can try some other fallback options
         end
 
         nil
+      end
+
+      # With a block, zlib yields the output in small chunks instead of building
+      # it all in memory, so we can stop as soon as it passes the limit
+      #
+      #: (Integer, String) -> String
+      def inflate_with_limit(window_bits, data)
+        zlib = Zlib::Inflate.new(window_bits)
+        result = "".b
+        zlib.inflate(data) do |chunk|
+          result << chunk
+          Filter.check_output_size!(result)
+        end
+        # when a truncated stream never reaches its end, zlib keeps the last
+        # partial chunk buffered instead of yielding it
+        result << zlib.flush_next_out.to_s unless zlib.finished?
+        result
       end
     end
   end

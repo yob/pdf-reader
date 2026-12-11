@@ -131,6 +131,7 @@ module PDF
               stream.set_bits_in_chunk(12)
             end
           end
+          PDF::Reader::Filter.check_output_size!(result)
         end
         result
       end

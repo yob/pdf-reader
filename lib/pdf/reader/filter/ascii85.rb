@@ -21,6 +21,13 @@ class PDF::Reader
       #: (String) -> String
       def filter(data)
         data = "<~#{data}" unless data.to_s[0,2] == "<~"
+        # each "z" decodes to 4 bytes and every other 5 characters to 4 bytes,
+        # so this bounds the output size without decoding it
+        z_count = data.count("z")
+        if z_count * 4 + (data.bytesize - z_count) * 4 / 5 > Filter::MAX_OUTPUT_BYTES
+          raise MalformedPDFError, "Decoded stream is larger than #{Filter::MAX_OUTPUT_BYTES} bytes"
+        end
+
         if defined?(::Ascii85Native)
           ::Ascii85Native::decode(data)
         else

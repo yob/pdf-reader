@@ -34,6 +34,10 @@ class PDF::Reader
   # compression, etc) and a stream of bytes.
   #
   class Stream
+    # Real files rarely chain more than two filters, and each extra layer can
+    # multiply the decoded size
+    MAX_FILTERS = 10 #: Integer
+
     #: Hash[Symbol, untyped]
     attr_accessor :hash
 
@@ -67,7 +71,12 @@ class PDF::Reader
           end
         end
 
-        Array(hash[:Filter]).each_with_index do |filter, index|
+        filters = Array(hash[:Filter])
+        if filters.size > MAX_FILTERS
+          raise MalformedPDFError, "Stream has more than #{MAX_FILTERS} filters"
+        end
+
+        filters.each_with_index do |filter, index|
           @udata = Filter.with(filter, options[index] || {}).filter(@udata)
         end
       end
