@@ -437,6 +437,39 @@ describe PDF::Reader, "integration specs with invalid PDF files" do
     end
   end
 
+  context "xref_prev_self_loop.pdf" do
+    let(:filename) { pdf_spec_file("xref_prev_self_loop") }
+
+    # a classic xref table whose trailer has /Prev pointing at the same table
+    it "loads the table once" do
+      Timeout::timeout(3) do
+        expect(PDF::Reader.new(filename).page_count).to eq(0)
+      end
+    end
+  end
+
+  context "xref_stream_prev_self_loop.pdf" do
+    let(:filename) { pdf_spec_file("xref_stream_prev_self_loop") }
+
+    # an xref stream whose /Prev points at the same stream
+    it "loads the stream once" do
+      Timeout::timeout(3) do
+        expect(PDF::Reader.new(filename).page_count).to eq(0)
+      end
+    end
+  end
+
+  context "xref_prev_and_xrefstm_fanout.pdf" do
+    let(:filename) { pdf_spec_file("xref_prev_and_xrefstm_fanout") }
+
+    # 30 xref tables, where each trailer has /Prev and /XRefStm pointing at the next table
+    it "opens without loading tables repeatedly" do
+      Timeout::timeout(3) do
+        expect(PDF::Reader.new(filename).page_count).to eq(0)
+      end
+    end
+  end
+
   # a very basic sanity check that we can open this file and extract interesting data
   def parse_pdf(filename)
     PDF::Reader.open(filename) do |reader|

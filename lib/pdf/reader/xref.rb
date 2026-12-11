@@ -101,19 +101,52 @@ class PDF::Reader
     ################################################################################
     private
     ################################################################################
-    # Read a xref table from the underlying buffer.
+    # Load every xref section in the file, starting from the one startxref points
+    # to and following the chain of /Prev entries.
     #
-    # If offset is specified the table will be loaded from there, otherwise the
-    # default offset will be located and used.
+    # A traditional xref table in a hybrid file may also have an /XRefStm entry that
+    # points to an xref stream with more entries for the same revision. We load those
+    # entries straight after the table and before its /Prev, but don't follow anything
+    # the stream points to (PDF 1.7, 7.5.8.4).
+    #
+    # The first entry stored for an object wins, so reading an offset a second time
+    # can't add anything. We read each offset at most once, which stops a cycle of
+    # /Prev entries looping forever.
+    #
+    # Returns the trailer of the first section.
+    #
+    #: () -> Hash[Symbol, untyped]
+    def load_offsets
+      first_trailer = nil #: Hash[Symbol, untyped]?
+      loaded = {} #: Hash[Integer, bool]
+      offset = new_buffer.find_first_xref_offset #: Integer?
+      while offset && !loaded[offset]
+        loaded[offset] = true
+        trailer = load_section(offset)
+        first_trailer ||= trailer
+
+        xref_stm = trailer[:XRefStm].to_i
+        if xref_stm > 0 && !loaded[xref_stm]
+          loaded[xref_stm] = true
+          load_section(xref_stm)
+        end
+
+        # Some PDF creators seem to use '/Prev 0' in trailer if there is no previous xref
+        # It's not possible for an xref to appear at offset 0, so can safely skip the ref
+        prev = trailer[:Prev].to_i
+        offset = prev > 0 ? prev : nil
+      end
+      first_trailer || {}
+    end
+    ################################################################################
+    # Read one xref section from the underlying buffer, and return its trailer.
     #
     # After seeking to the offset, processing is handed of to either load_xref_table()
     # or load_xref_stream() based on what we find there.
     #
-    #: (?Integer?) -> Hash[Symbol, untyped]
-    def load_offsets(offset = nil)
-      offset ||= new_buffer.find_first_xref_offset
+    #: (Integer) -> Hash[Symbol, untyped]
+    def load_section(offset)
       offset += @junk_offset
-
       buf = new_buffer(offset)
       tok_one = buf.token
 
@@ -182,11 +215,6 @@ class PDF::Reader
         raise MalformedPDFError, "PDF malformed, trailer should be a dictionary"
       end
 
-      load_offsets(trailer[:XRefStm])   if trailer.has_key?(:XRefStm)
-      # Some PDF creators seem to use '/Prev 0' in trailer if there is no previous xref
-      # It's not possible for an xref to appear at offset 0, so can safely skip the ref
-      load_offsets(trailer[:Prev].to_i) if trailer.has_key?(:Prev) and trailer[:Prev].to_i != 0
-
       trailer
     end
 
@@ -235,8 +263,6 @@ class PDF::Reader
           end
         end
       end
-
-      load_offsets(trailer[:Prev].to_i) if trailer.has_key?(:Prev)
 
       trailer
     end
