@@ -97,4 +97,24 @@ EOF
       end
     end
   end
+
+  context "with chained filters" do
+    def hex_encoded(data, times)
+      times.times.inject(data) { |encoded, _| encoded.unpack("H*").first + ">" }
+    end
+
+    it "decodes a stream with 10 filters" do
+      stream = PDF::Reader::Stream.new(
+        {:Filter => [:ASCIIHexDecode] * 10}, hex_encoded("hello", 10)
+      )
+      expect(stream.unfiltered_data).to eql("hello")
+    end
+
+    it "raises MalformedPDFError for a stream with more than 10 filters" do
+      stream = PDF::Reader::Stream.new(
+        {:Filter => [:ASCIIHexDecode] * 11}, hex_encoded("hello", 11)
+      )
+      expect { stream.unfiltered_data }.to raise_error(PDF::Reader::MalformedPDFError)
+    end
+  end
 end

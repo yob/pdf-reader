@@ -8,9 +8,10 @@ class PDF::Reader # :nodoc:
     # implementation of the run length stream filter
     class RunLength
 
-      #: (?Hash[untyped, untyped]) -> void
-      def initialize(options = {})
+      #: (?Hash[untyped, untyped], ?Integer) -> void
+      def initialize(options = {}, max_bytes = Filter::MAX_OUTPUT_BYTES)
         @options = options
+        @max_bytes = max_bytes
       end
 
       ################################################################################
@@ -41,6 +42,7 @@ class PDF::Reader # :nodoc:
               previous_byte = data[pos, 1] || ""
               out << previous_byte * (257 - length)
             end
+            Filter.check_output_size!(out.bytesize, @max_bytes)
           end
 
           pos += 1

@@ -71,10 +71,13 @@ class PDF::Reader
     #|   PDF::Reader::Buffer,
     #|   ?operators: Hash[String | PDF::Reader::Token, Symbol],
     #|   ?objects: PDF::Reader::ObjectHash?,
-    #|   ?relaxed_dictionaries: T::Boolean
+    #|   ?relaxed_dictionaries: T::Boolean,
+    #|   ?max_stream_bytes: Integer
     #| ) -> void
-    def initialize(buffer, operators: {}, objects: nil, relaxed_dictionaries: false)
+    def initialize(buffer, operators: {}, objects: nil, relaxed_dictionaries: false,
+                   max_stream_bytes: Filter::MAX_OUTPUT_BYTES)
       @buffer = buffer
+      @max_stream_bytes = max_stream_bytes
       @operators = operators
       @objects  = objects
       @relaxed_dictionaries = relaxed_dictionaries
@@ -306,7 +309,7 @@ class PDF::Reader
       # matter if it's missing, and other readers seems to handle its absence just fine
       # Error.str_assert(parse_token, "endobj")
 
-      PDF::Reader::Stream.new(dict, data || "")
+      PDF::Reader::Stream.new(dict, data || "", @max_stream_bytes)
     end
     ################################################################################
   end
