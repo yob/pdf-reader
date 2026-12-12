@@ -1871,6 +1871,23 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with a ToUnicode CMap that doesn't map every code the font uses" do
+    let(:filename) { pdf_spec_file("tounicode_cmap_with_missing_codes") }
+
+    # codes missing from the CMap used to be dropped, so only "PDF" was extracted (#216)
+    it "extracts the unmapped characters using the font's encoding" do
+      PDF::Reader.open(filename) do |reader|
+        text = reader.page(1).text
+        expect(text).to include(
+          "This font has a ToUnicode CMap that only maps the letters P, D and F."
+        )
+        expect(text).to include(
+          "WinAnsiEncoding. pdf-reader used to drop them, and extracted only PDF (#216)."
+        )
+      end
+    end
+  end
+
   context "PDF with object 1 as a free entry in the xref table" do
     let(:filename) { pdf_spec_file("free_object_1_in_xref") }
 

@@ -299,15 +299,24 @@ class PDF::Reader
       end
     end
 
+    # Convert codepoints to UTF8 text using a ToUnicode CMap. In some rare case a PDF will
+    # only use a ToUnicde CMap for some codepoints when the underlying font is a simple
+    # one - in this case we fallback to using the encoding to convert to utf8
+    #
     #: (Integer | String | Array[Integer | String], PDF::Reader::CMap) -> String
     def to_utf8_via_cmap(params, cmap)
       case params
       when Integer
-        cmap.decode(params).pack("U*")
+        codepoints = cmap.decode(params)
+        if codepoints.size > 0 || @subtype == :Type0
+          codepoints.pack("U*")
+        else
+          to_utf8_via_encoding(params)
+        end
       when String
-        unpack_string_to_array_of_ints(params, encoding.unpack).flat_map { |code_point|
-          cmap.decode(code_point)
-        }.pack("U*")
+        unpack_string_to_array_of_ints(params, encoding.unpack).map { |code_point|
+          to_utf8_via_cmap(code_point, cmap)
+        }.join
       when Array
         params.collect { |param| to_utf8_via_cmap(param, cmap) }.join("")
       end
