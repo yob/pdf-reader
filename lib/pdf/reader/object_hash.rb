@@ -686,10 +686,12 @@ class PDF::Reader
     # returns an array of object references for all pages in this object store. The ordering of
     # the Array is significant and matches the page ordering of the document
     #
-    #: (PDF::Reader::Reference | Hash[Symbol, untyped]) -> (
+    # ancestors holds the Pages nodes above obj, so we can detect a node that is its own descendant
+    #
+    #: (PDF::Reader::Reference | Hash[Symbol, untyped], ?Array[PDF::Reader::Reference]) -> (
     #|   Array[PDF::Reader::Reference | Hash[Symbol, untyped] ]
     #| )
-    def get_page_objects(obj)
+    def get_page_objects(obj, ancestors = [])
       derefed_obj = deref_hash(obj)
 
       if derefed_obj.nil?
@@ -697,9 +699,13 @@ class PDF::Reader
       elsif derefed_obj[:Type] == :Page
         [obj]
       elsif derefed_obj[:Kids]
+        if obj.is_a?(PDF::Reader::Reference)
+          raise MalformedPDFError, "Pages tree contains a cycle" if ancestors.include?(obj)
+          ancestors = ancestors + [obj]
+        end
         kids = deref_array(derefed_obj[:Kids]) || []
         kids.map { |kid|
-          get_page_objects(kid)
+          get_page_objects(kid, ancestors)
         }.flatten
       else
         raise MalformedPDFError, "Expected Page or Pages object"
