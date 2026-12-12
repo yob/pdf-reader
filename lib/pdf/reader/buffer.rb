@@ -55,10 +55,10 @@ class PDF::Reader
     SPACE = " " #: String
     WHITE_SPACE = ["\n", "\r", ' '] #: Array[String]
 
-    # Quite a few PDFs have trailing junk.
-    # This can be several k of nuls in some cases
-    # Allow for this here
-    TRAILING_BYTECOUNT = 5000 #: Integer
+    # How many bytes find_first_xref_offset reads at a time while searching backwards from the end
+    # of the file for the last %%EOF marker. Most files have the marker in the first chunk, but
+    # extra appended junk after it is a common corruption style
+    EOF_SEARCH_CHUNK_BYTES = 5000 #: Integer
 
     # must match whole tokens
     DIGITS_ONLY = %r{\A\d+\z} #: Regexp
@@ -162,15 +162,14 @@ class PDF::Reader
     #: () -> Integer
     def find_first_xref_offset
       check_size_is_non_zero
-      @io.seek(-TRAILING_BYTECOUNT, IO::SEEK_END) rescue @io.seek(0)
-      data = @io.read(TRAILING_BYTECOUNT)
 
-      raise MalformedPDFError, "PDF does not contain EOF marker" if data.nil?
+      # Some files have junk after the EOF marker, so search the whole file for the last marker
+      # and look for the offset in the lines just before it
+      marker_end = last_eof_marker_end
+      raise MalformedPDFError, "PDF does not contain EOF marker" if marker_end.nil?
 
-      # the PDF 1.7 spec (section #3.4) says that EOL markers can be either \r, \n, or both.
-      lines = data.split(/[\n\r]+/).reverse
+      lines = lines_before(marker_end)
       eof_index = lines.index { |l| l.strip[/^%%EOF/] }
-
       raise MalformedPDFError, "PDF does not contain EOF marker" if eof_index.nil?
       raise MalformedPDFError, "PDF EOF marker does not follow offset" if eof_index >= lines.size-1
       offset = lines[eof_index+1].to_i
@@ -182,6 +181,37 @@ class PDF::Reader
     end
 
     private
+
+    # the file content that end at end_pos, broken into lines, last line first
+    #
+    #: (Integer) -> Array[String]
+    def lines_before(end_pos)
+      start_pos = [end_pos - EOF_SEARCH_CHUNK_BYTES, 0].max
+      @io.seek(start_pos)
+      data = @io.read(end_pos - start_pos).to_s
+
+      # the PDF 1.7 spec (section #3.4) says that EOL markers can be either \r, \n, or both.
+      data.split(/[\n\r]+/).reverse
+    end
+
+    # the byte offset just past the last "%%EOF" in the file, or nil if there isn't one. Reads
+    # backwards in chunks that overlap by a few bytes, so a marker split across two chunks is found
+    #
+    #: () -> Integer?
+    def last_eof_marker_end
+      @io.seek(0, IO::SEEK_END)
+      end_pos = @io.pos
+      loop do
+        start_pos = [end_pos - EOF_SEARCH_CHUNK_BYTES, 0].max
+        @io.seek(start_pos)
+        chunk = @io.read(end_pos - start_pos).to_s
+        index = chunk.rindex("%%EOF")
+        return start_pos + index + 5 if index
+        return nil if start_pos == 0
+
+        end_pos = start_pos + 4
+      end
+    end
 
     #: () -> void
     def check_size_is_non_zero

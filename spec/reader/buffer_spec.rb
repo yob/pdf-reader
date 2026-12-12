@@ -631,6 +631,15 @@ describe PDF::Reader::Buffer, "find_first_xref_offset method" do
       expect(buffer.find_first_xref_offset).to eql(145)
     end
   end
+
+  context "with more than EOF_SEARCH_CHUNK_BYTES NUL bytes after the EOF marker" do
+    it "finds the first xref offset" do
+      data   = File.binread(pdf_spec_file("cairo-basic")) + ("\x00" * 6000)
+      buffer = PDF::Reader::Buffer.new(StringIO.new(data))
+
+      expect(buffer.find_first_xref_offset).to eql(9243)
+    end
+  end
 end
 
 describe PDF::Reader::Buffer, "read method" do
