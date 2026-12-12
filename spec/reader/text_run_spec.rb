@@ -112,6 +112,16 @@ describe PDF::Reader::TextRun do
         end
       end
     end
+    context "the rendering modes do not match" do
+      context "when the two runs are within 1x font_size of each other" do
+        let(:one)   { PDF::Reader::TextRun.new(x,           y, width, font, "A", 0)}
+        let(:two)   { PDF::Reader::TextRun.new(one.endx+12, y, width, font, "B", 2)}
+
+        it "returns false" do
+          expect(one.mergable?(two)).to be_falsey
+        end
+      end
+    end
   end
 
   describe "#+" do

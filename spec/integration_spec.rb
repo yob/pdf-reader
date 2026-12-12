@@ -1211,6 +1211,29 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with invisible digits drawn in front of amounts" do
+    let(:filename) { pdf_spec_file("invisible_text_overlapping_amounts") }
+
+    it "includes the invisible text by default" do
+      PDF::Reader.open(filename) do |reader|
+        text = reader.page(1).text
+        expect(text).to include("650.00")
+        expect(text).to include("675.00")
+      end
+    end
+
+    # without the option, the invisible 6 turns 50.00 into 650.00 (#290)
+    it "drops the invisible text when asked to" do
+      PDF::Reader.open(filename) do |reader|
+        text = reader.page(1).text(skip_invisible: true)
+        expect(text).to match(/Overlapping: +50\.00/)
+        expect(text).to match(/Touching: +75\.00/)
+        expect(text).not_to include("650.00")
+        expect(text).not_to include("675.00")
+      end
+    end
+  end
+
   context "Scanned PDF with invisible text added by ClearScan" do
     let(:filename) { pdf_spec_file("clearscan") }
 

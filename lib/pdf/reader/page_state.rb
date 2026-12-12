@@ -304,6 +304,11 @@ class PDF::Reader
         find_font(state[:text_font])
       end
 
+      # the text rendering mode set by the Tr operator (PDF 32000-1:2008 section 9.3.6)
+      def text_rendering_mode
+        state[:text_mode]
+      end
+
       def find_font(label)
         dict = @font_stack.detect { |fonts|
           fonts.has_key?(label)

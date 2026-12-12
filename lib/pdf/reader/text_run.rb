@@ -16,15 +16,26 @@ class PDF::Reader
     #: String
     attr_reader :text
 
+    # the text rendering mode (set with Tr) the run was drawn in. See PDF 32000-1:2008 section
+    # 9.3.6 for the modes
+    #
+    #: Integer
+    attr_reader :rendering_mode
+
     alias :to_s :text
 
-    #: (Numeric, Numeric, Numeric, Numeric, String) -> void
-    def initialize(x, y, width, font_size, text)
+    # text rendering modes that paint nothing: 3 is invisible, and 7 only adds the text to the
+    # clipping path
+    INVISIBLE_RENDERING_MODES = [3, 7].freeze #: Array[Integer]
+
+    #: (Numeric, Numeric, Numeric, Numeric, String, ?Integer) -> void
+    def initialize(x, y, width, font_size, text, rendering_mode = 0)
       @x = x #: Numeric
       @y = y #: Numeric
       @width = width
       @font_size = font_size
       @text = text
+      @rendering_mode = rendering_mode
       @origin = nil #: PDF::Reader::Point | nil
       @endx = nil #: Numeric | nil
       @endy = nil #: Numeric | nil
@@ -81,9 +92,21 @@ class PDF::Reader
       @width / character_count
     end
 
+    # false for text that paints nothing, like the invisible text layer OCR software adds to
+    # scanned pages
+    #
+    #: () -> bool
+    def visible?
+      !INVISIBLE_RENDERING_MODES.include?(rendering_mode)
+    end
+
+    # runs only merge when they share a rendering mode, so a merged run's mode is true for all
+    # of its text, and invisible text can still be skipped after merging
+    #
     #: (PDF::Reader::TextRun) -> bool
     def mergable?(other)
-      y.to_i == other.y.to_i && font_size == other.font_size && mergable_range.include?(other.x)
+      y.to_i == other.y.to_i && font_size == other.font_size &&
+        rendering_mode == other.rendering_mode && mergable_range.include?(other.x)
     end
 
     #: (PDF::Reader::TextRun) -> PDF::Reader::TextRun
@@ -91,9 +114,9 @@ class PDF::Reader
       raise ArgumentError, "#{other} cannot be merged with this run" unless mergable?(other)
 
       if (other.x - endx) <( font_size * 0.2)
-        TextRun.new(x, y, other.endx - x, font_size, text + other.text)
+        TextRun.new(x, y, other.endx - x, font_size, text + other.text, rendering_mode)
       else
-        TextRun.new(x, y, other.endx - x, font_size, "#{text} #{other.text}")
+        TextRun.new(x, y, other.endx - x, font_size, "#{text} #{other.text}", rendering_mode)
       end
     end
 
