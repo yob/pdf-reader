@@ -1,0 +1,149 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 14110 >>
+stream
+BT /F1 16 Tf 72 780.0 Td (Tiny text and the PageLayout grid) Tj ET
+BT /F1 11 Tf 72 752.0 Td (This page is a pdf-reader spec fixture for issue #314. Most of its text is) Tj ET
+BT /F1 11 Tf 72 737.0 Td (100 lines set at 0.0001 points, in the thin red box below. Each line is one) Tj ET
+BT /F1 11 Tf 72 722.0 Td (point below the last. Zoom in a very long way on the top of the box to read them.) Tj ET
+BT /F1 11 Tf 72 692.0 Td (PageLayout sizes its text grid from the median glyph width of the runs on the) Tj ET
+BT /F1 11 Tf 72 677.0 Td (page. With this much tiny text that width is about 0.00004 points, so the red box) Tj ET
+BT /F1 11 Tf 72 662.0 Td (is about 8 million grid columns from the left margin, and each tiny line needed a) Tj ET
+BT /F1 11 Tf 72 647.0 Td (row that wide. Extracting this page's text used to return about 800 million) Tj ET
+BT /F1 11 Tf 72 632.0 Td (characters, nearly all of them spaces, and use over a gigabyte of memory.) Tj ET
+BT /F1 11 Tf 72 602.0 Td (PageLayout now caps the grid at 2,000 rows and 2,000 columns, so the text) Tj ET
+BT /F1 11 Tf 72 587.0 Td (on this page comes out squeezed together, but complete.) Tj ET
+0.8 0 0 RG 0.5 w 398 460.0 6 102 re S
+BT /F1 0.0001 Tf
+1 0 0 1 400 560.0 Tm (Tiny line 001 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 559.0 Tm (Tiny line 002 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 558.0 Tm (Tiny line 003 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 557.0 Tm (Tiny line 004 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 556.0 Tm (Tiny line 005 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 555.0 Tm (Tiny line 006 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 554.0 Tm (Tiny line 007 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 553.0 Tm (Tiny line 008 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 552.0 Tm (Tiny line 009 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 551.0 Tm (Tiny line 010 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 550.0 Tm (Tiny line 011 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 549.0 Tm (Tiny line 012 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 548.0 Tm (Tiny line 013 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 547.0 Tm (Tiny line 014 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 546.0 Tm (Tiny line 015 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 545.0 Tm (Tiny line 016 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 544.0 Tm (Tiny line 017 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 543.0 Tm (Tiny line 018 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 542.0 Tm (Tiny line 019 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 541.0 Tm (Tiny line 020 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 540.0 Tm (Tiny line 021 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 539.0 Tm (Tiny line 022 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 538.0 Tm (Tiny line 023 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 537.0 Tm (Tiny line 024 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 536.0 Tm (Tiny line 025 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 535.0 Tm (Tiny line 026 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 534.0 Tm (Tiny line 027 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 533.0 Tm (Tiny line 028 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 532.0 Tm (Tiny line 029 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 531.0 Tm (Tiny line 030 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 530.0 Tm (Tiny line 031 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 529.0 Tm (Tiny line 032 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 528.0 Tm (Tiny line 033 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 527.0 Tm (Tiny line 034 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 526.0 Tm (Tiny line 035 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 525.0 Tm (Tiny line 036 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 524.0 Tm (Tiny line 037 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 523.0 Tm (Tiny line 038 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 522.0 Tm (Tiny line 039 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 521.0 Tm (Tiny line 040 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 520.0 Tm (Tiny line 041 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 519.0 Tm (Tiny line 042 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 518.0 Tm (Tiny line 043 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 517.0 Tm (Tiny line 044 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 516.0 Tm (Tiny line 045 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 515.0 Tm (Tiny line 046 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 514.0 Tm (Tiny line 047 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 513.0 Tm (Tiny line 048 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 512.0 Tm (Tiny line 049 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 511.0 Tm (Tiny line 050 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 510.0 Tm (Tiny line 051 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 509.0 Tm (Tiny line 052 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 508.0 Tm (Tiny line 053 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 507.0 Tm (Tiny line 054 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 506.0 Tm (Tiny line 055 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 505.0 Tm (Tiny line 056 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 504.0 Tm (Tiny line 057 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 503.0 Tm (Tiny line 058 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 502.0 Tm (Tiny line 059 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 501.0 Tm (Tiny line 060 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 500.0 Tm (Tiny line 061 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 499.0 Tm (Tiny line 062 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 498.0 Tm (Tiny line 063 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 497.0 Tm (Tiny line 064 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 496.0 Tm (Tiny line 065 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 495.0 Tm (Tiny line 066 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 494.0 Tm (Tiny line 067 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 493.0 Tm (Tiny line 068 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 492.0 Tm (Tiny line 069 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 491.0 Tm (Tiny line 070 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 490.0 Tm (Tiny line 071 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 489.0 Tm (Tiny line 072 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 488.0 Tm (Tiny line 073 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 487.0 Tm (Tiny line 074 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 486.0 Tm (Tiny line 075 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 485.0 Tm (Tiny line 076 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 484.0 Tm (Tiny line 077 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 483.0 Tm (Tiny line 078 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 482.0 Tm (Tiny line 079 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 481.0 Tm (Tiny line 080 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 480.0 Tm (Tiny line 081 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 479.0 Tm (Tiny line 082 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 478.0 Tm (Tiny line 083 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 477.0 Tm (Tiny line 084 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 476.0 Tm (Tiny line 085 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 475.0 Tm (Tiny line 086 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 474.0 Tm (Tiny line 087 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 473.0 Tm (Tiny line 088 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 472.0 Tm (Tiny line 089 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 471.0 Tm (Tiny line 090 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 470.0 Tm (Tiny line 091 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 469.0 Tm (Tiny line 092 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 468.0 Tm (Tiny line 093 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 467.0 Tm (Tiny line 094 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 466.0 Tm (Tiny line 095 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 465.0 Tm (Tiny line 096 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 464.0 Tm (Tiny line 097 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 463.0 Tm (Tiny line 098 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 462.0 Tm (Tiny line 099 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+1 0 0 1 400 461.0 Tm (Tiny line 100 of 100: this sentence is set at 0.0001 points, far too small to read without zooming in.) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Title (Tiny text and the PageLayout grid) /Producer (pdf-reader spec fixture) >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000247 00000 n 
+0000014409 00000 n 
+0000014506 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R /Info 6 0 R >>
+startxref
+14606
+%%EOF

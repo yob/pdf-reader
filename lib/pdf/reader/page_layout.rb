@@ -17,6 +17,12 @@ class PDF::Reader
     # apart, so they're still easy to tell apart
     COLUMN_GAP = 2 #: Integer
 
+    # The grid has at most this many rows down the page and columns across it. Tiny text can
+    # make the grid's cells tiny too, and without a cap a page of a few KB can need gigabytes
+    # of spaces to render. Text that's smaller than the cap allows is squeezed together, but
+    # runs are never placed on top of each other so none of it is lost
+    MAX_GRID_SIZE = 2000 #: Integer
+
     # The runs that share a baseline, placed on the grid left to right
     class Line
       #: Numeric
@@ -242,17 +248,24 @@ class PDF::Reader
     end
 
     # The height of a grid row in points: about the mean font size, adjusted
-    # so a whole number of rows fit on the page
+    # so a whole number of rows fit on the page, and no more than MAX_GRID_SIZE
     #: () -> Numeric
     def row_height
-      @row_height ||= @mediabox.height / (@mediabox.height / @mean_font_size).floor.to_f
+      @row_height ||= begin
+        rows = [@mediabox.height / @mean_font_size, MAX_GRID_SIZE].min
+        @mediabox.height / rows.floor.to_f
+      end
     end
 
     # The width of a grid column in points: a little under the median glyph
-    # width, adjusted so a whole number of columns fit across the page
+    # width, adjusted so a whole number of columns fit across the page, and no
+    # more than MAX_GRID_SIZE
     #: () -> Numeric
     def col_width
-      @col_width ||= @mediabox.width / ((@mediabox.width / @median_glyph_width) * 1.05).floor.to_f
+      @col_width ||= begin
+        cols = [(@mediabox.width / @median_glyph_width) * 1.05, MAX_GRID_SIZE].min
+        @mediabox.width / cols.floor.to_f
+      end
     end
 
     #: (Array[untyped]) -> Numeric
