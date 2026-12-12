@@ -15,7 +15,7 @@ module ExtractImages
   class Extractor
 
     def page(page)
-      process_page(page, 0)
+      process_xobjects(page, page.xobjects, 0)
     end
 
     private
@@ -24,10 +24,9 @@ module ExtractImages
       @complete_refs ||= {}
     end
 
-    def process_page(page, count)
-      xobjects = page.xobjects
-      return count if xobjects.empty?
-
+    # xobjects may belong to the page or to a form drawn on it, but page is always
+    # the PDF::Reader::Page, as FormXObject.new needs one
+    def process_xobjects(page, xobjects, count)
       xobjects.each do |name, stream|
         case stream.hash[:Subtype]
         when :Image then
@@ -42,7 +41,8 @@ module ExtractImages
             ExtractImages::Raw.new(stream).save("#{page.number}-#{count}-#{name}.tif")
           end
         when :Form then
-          count = process_page(PDF::Reader::FormXObject.new(page, stream), count)
+          form = PDF::Reader::FormXObject.new(page, stream)
+          count = process_xobjects(page, form.xobjects, count)
         end
       end
       count
