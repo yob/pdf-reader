@@ -44,11 +44,11 @@ describe PDF::Reader::Font do
 
       it "delegates to a CMap object to convert strings to utf-8" do
         cmap = double
-        expect(cmap).to receive(:decode).with(104).and_return(104)
-        expect(cmap).to receive(:decode).with(101).and_return(104)
-        expect(cmap).to receive(:decode).with(108).and_return(104)
-        expect(cmap).to receive(:decode).with(108).and_return(104)
-        expect(cmap).to receive(:decode).with(111).and_return(104)
+        expect(cmap).to receive(:decode).with(104).and_return([104])
+        expect(cmap).to receive(:decode).with(101).and_return([104])
+        expect(cmap).to receive(:decode).with(108).and_return([104])
+        expect(cmap).to receive(:decode).with(108).and_return([104])
+        expect(cmap).to receive(:decode).with(111).and_return([104])
         font.tounicode = cmap
 
         font.to_utf8("hello")
@@ -60,7 +60,7 @@ describe PDF::Reader::Font do
         expect(encoding).to receive(:unpack).and_return("C*")
         font.encoding = encoding
         cmap = double
-        expect(cmap).to receive(:decode).exactly(5).times.and_return(104)
+        expect(cmap).to receive(:decode).exactly(5).times.and_return([104])
         font.tounicode = cmap
 
         font.to_utf8("hello")

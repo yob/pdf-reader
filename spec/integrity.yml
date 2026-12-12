@@ -494,6 +494,9 @@ data/tounicode-wrong-type-indirect.pdf:
 data/tounicode-wrong-type.pdf:
   :bytes: 12219
   :md5: 0be721e975bc8ec21eae829e0cddc1af
+data/tounicode_cmap_with_missing_codes.pdf:
+  :bytes: 1327
+  :md5: aa6b663f98c46469f83c6d3890a9d879
 data/truetype-arial.pdf:
   :bytes: 1387
   :md5: 2b3e4ff85b618d1f4c6b3b5df2631ab0
