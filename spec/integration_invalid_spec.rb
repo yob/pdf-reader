@@ -470,6 +470,17 @@ describe PDF::Reader, "integration specs with invalid PDF files" do
     end
   end
 
+  context "pages_tree_cycle.pdf" do
+    let(:filename) { pdf_spec_file("pages_tree_cycle") }
+
+    # a Pages node that is its own grandchild used to raise SystemStackError (#530)
+    it "raises MalformedPDFError" do
+      expect {
+        PDF::Reader.new(filename).pages
+      }.to raise_error(PDF::Reader::MalformedPDFError, /cycle/)
+    end
+  end
+
   # a very basic sanity check that we can open this file and extract interesting data
   def parse_pdf(filename)
     PDF::Reader.open(filename) do |reader|
