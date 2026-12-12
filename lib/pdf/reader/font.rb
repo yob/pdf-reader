@@ -92,9 +92,10 @@ class PDF::Reader
       @cached_widths = {} #: Hash[Integer, Numeric]
       @font_matrix = nil #: Array[Numeric] | nil
 
+      # the descriptor comes first, because the default encoding depends on its flags
+      extract_descriptor(obj)
       extract_base_info(obj)
       extract_type3_info(obj)
-      extract_descriptor(obj)
       extract_descendants(obj)
       @width_calc = build_width_calculator #: widthCalculator
       @utf8_cache = {} #: Hash[Integer, String]
@@ -186,8 +187,23 @@ class PDF::Reader
       when "ZapfDingbats" then
         PDF::Reader::Encoding.new(:ZapfDingbatsEncoding)
       else
-        PDF::Reader::Encoding.new(:StandardEncoding)
+        if symbolic_truetype?
+          # PDF 32000-1:2008 section 9.6.6.4: a symbolic TrueType font with no Encoding
+          # maps codes to glyphs through the font's own cmap, using the (1,0) Mac Roman
+          # subtable when there's no (3,0) one. Reading the codes as Mac Roman gives the
+          # characters that (1,0) cmap draws (#216)
+          PDF::Reader::Encoding.new(:MacRomanEncoding)
+        else
+          PDF::Reader::Encoding.new(:StandardEncoding)
+        end
       end
+    end
+
+    # true for a TrueType font whose descriptor has the Symbolic flag (bit 3)
+    #: () -> bool
+    def symbolic_truetype?
+      fd = @font_descriptor
+      @subtype == :TrueType && !fd.nil? && fd.font_flags & 4 != 0
     end
 
     #: () -> widthCalculator

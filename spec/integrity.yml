@@ -500,6 +500,9 @@ data/tounicode_cmap_with_missing_codes.pdf:
 data/truetype-arial.pdf:
   :bytes: 1387
   :md5: 2b3e4ff85b618d1f4c6b3b5df2631ab0
+data/truetype_symbolic_mac_roman.pdf:
+  :bytes: 14669
+  :md5: ce6ba311886de96a4ea61162107c6684
 data/type1-arial.pdf:
   :bytes: 1014
   :md5: eb48405005f1265219c4c8759eafee32
