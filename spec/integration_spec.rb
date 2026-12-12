@@ -1888,6 +1888,17 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with a symbolic TrueType font that has no Encoding" do
+    let(:filename) { pdf_spec_file("truetype_symbolic_mac_roman") }
+
+    # the codes were read as StandardEncoding, which has no accented letters (#216)
+    it "extracts the accented letters as Mac Roman" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to include("Jméno, vystavení, Neplátce, Ä Ö Ü ß ç ñ")
+      end
+    end
+  end
+
   context "PDF with object 1 as a free entry in the xref table" do
     let(:filename) { pdf_spec_file("free_object_1_in_xref") }
 
