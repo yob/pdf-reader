@@ -60,6 +60,11 @@ module PDF
           runs = BoundingRectangleRunsFilter.runs_within_rect(runs, rect)
         end
 
+        # off by default, because OCR'd scans keep their only text in an invisible layer
+        if opts.fetch(:skip_invisible, false)
+          runs = runs.select(&:visible?)
+        end
+
         if opts.fetch(:skip_zero_width, true)
           runs = ZeroWidthRunsFilter.exclude_zero_width_runs(runs)
         end
@@ -184,7 +189,10 @@ module PDF
           th = 1
           scaled_glyph_width = glyph_width * @state.font_size * th
           unless utf8_chars == SPACE
-            @characters << TextRun.new(text_origin.x, text_origin.y, scaled_glyph_width, @state.font_size, utf8_chars)
+            @characters << TextRun.new(
+              text_origin.x, text_origin.y, scaled_glyph_width, @state.font_size, utf8_chars,
+              @state.text_rendering_mode
+            )
           end
           @state.process_glyph_displacement(glyph_width, 0, utf8_chars == SPACE)
         end

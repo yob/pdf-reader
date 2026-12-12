@@ -332,6 +332,9 @@ data/invalid/xref_table_huge_subsection.pdf:
 data/invisible.pdf:
   :bytes: 14364
   :md5: 563f7ec8eb2c4d54f00fd85d807580c0
+data/invisible_text_overlapping_amounts.pdf:
+  :bytes: 991
+  :md5: b020f469106dd058b82d646b5280500f
 data/junk_prefix.pdf:
   :bytes: 934
   :md5: c03c9a96cdefa78c9475b619d87e39bf
