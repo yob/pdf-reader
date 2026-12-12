@@ -481,6 +481,20 @@ describe PDF::Reader, "integration specs with invalid PDF files" do
     end
   end
 
+  context "page_layout_tiny_text.pdf" do
+    let(:filename) { pdf_spec_file("page_layout_tiny_text") }
+
+    # 100 lines of 0.0001pt text used to shrink the layout grid so much that this page
+    # rendered to about 800 million characters (#314)
+    it "extracts all the text without a huge layout grid" do
+      text = PDF::Reader.new(filename).page(1).text
+      expect(text).to include("Tiny text and the PageLayout grid")
+      expect(text).to include("Tiny line 001 of 100: this sentence is set at 0.0001 points")
+      expect(text).to include("Tiny line 100 of 100: this sentence is set at 0.0001 points")
+      expect(text.size).to be < 1_000_000
+    end
+  end
+
   # a very basic sanity check that we can open this file and extract interesting data
   def parse_pdf(filename)
     PDF::Reader.open(filename) do |reader|
