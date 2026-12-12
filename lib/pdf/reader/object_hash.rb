@@ -32,6 +32,9 @@ class PDF::Reader
   class ObjectHash
     include Enumerable
 
+    # the methods pdf-reader calls on an IO. Parsing a PDF needs random access to the file
+    IO_METHODS = [:read, :seek, :pos, :getbyte, :rewind].freeze #: Array[Symbol]
+
     #: type securityHandler = (
     #|   PDF::Reader::NullSecurityHandler |
     #|   PDF::Reader::AesV2SecurityHandler |
@@ -722,10 +725,15 @@ class PDF::Reader
 
     #: (untyped) -> untyped
     def extract_io_from(input)
-      if input.respond_to?(:read) && input.respond_to?(:seek)
+      if IO_METHODS.all? { |method| input.respond_to?(method) }
         input
       elsif File.file?(input.to_s)
+        # checked before read, because a Pathname responds to read but reads in text mode
         StringIO.new read_as_binary(input.to_s)
+      elsif input.respond_to?(:read)
+        # streams without random access, like a zip entry or a chunked download, are read
+        # into memory, the same way a filename is
+        StringIO.new(input.read.to_s.b)
       else
         raise ArgumentError, "input must be an IO-like object or a filename (#{input.class})"
       end

@@ -320,13 +320,13 @@ class PDF::Reader
     def calc_junk_offset(io)
       io.rewind
       offset = io.pos
-      until (c = io.readchar) == '%' || c == 37 || offset > 1024
+      until (c = io.getbyte) == 37 || offset > 1024 # 37 is '%'
+        return nil if c.nil?
+
         offset += 1
       end
       io.rewind
       offset < 1024 ? offset : nil
-    rescue EOFError
-      nil
     end
   end
   ################################################################################

@@ -2,6 +2,7 @@
 # coding: utf-8
 
 require "delegate"
+require "pathname"
 
 describe PDF::Reader::ObjectHash do
   describe "mixins" do
@@ -52,6 +53,33 @@ describe PDF::Reader::ObjectHash do
 
         expect(h.map { |ref, obj| obj.class }.size).to eql(57)
       end
+    end
+
+    # A Pathname responds to read, but reading it in text mode can transcode the PDF
+    it "correctly loads a PDF from a Pathname when the default encodings aren't binary" do
+      external, internal = Encoding.default_external, Encoding.default_internal
+      begin
+        Encoding.default_external = Encoding::ISO_8859_1
+        Encoding.default_internal = Encoding::UTF_8
+
+        h = PDF::Reader::ObjectHash.new(Pathname.new(pdf_spec_file("cairo-unicode")))
+
+        expect(h.map { |ref, obj| obj.class }.size).to eql(57)
+      ensure
+        Encoding.default_external = external
+        Encoding.default_internal = internal
+      end
+    end
+
+    # Like a zip entry stream or a chunked download, which lack some IO methods (#501, #520)
+    it "correctly loads a PDF via an IO-like object that only responds to read" do
+      data = binread(pdf_spec_file("cairo-unicode"))
+      stream = Object.new
+      stream.define_singleton_method(:read) { data }
+
+      h = PDF::Reader::ObjectHash.new(stream)
+
+      expect(h.map { |ref, obj| obj.class }.size).to eql(57)
     end
 
     it "raises an ArgumentError if passed a non filename and non IO" do
