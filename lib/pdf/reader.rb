@@ -130,6 +130,8 @@ module PDF
       @page_count = nil #: Integer | nil
       @root = nil #: Hash[Symbol, untyped] | nil
       @named_destinations = nil #: Hash[String, PDF::Reader::Destination] | nil
+      @outlines = nil #: Array[PDF::Reader::OutlineItem] | nil
+      @page_numbers = nil #: Hash[untyped, Integer] | nil
     end
 
     # Return a Hash with some basic information about the PDF file
@@ -163,20 +165,32 @@ module PDF
     def named_destinations
       @named_destinations ||= begin
         result = {} #: Hash[String, PDF::Reader::Destination]
-        page_numbers = {} #: Hash[untyped, Integer]
-        @objects.page_references.each_with_index { |ref, index| page_numbers[ref] = index + 1 }
 
         # PDF 1.1 kept destinations in a dictionary on the catalog
         (@objects.deref_hash(root[:Dests]) || {}).each do |name, value|
-          add_named_destination(result, name.to_s, value, page_numbers)
+          dest = build_destination(value)
+          result[name.to_s] = dest if dest
         end
         # PDF 1.2 and later keep them in a name tree
         names = @objects.deref_hash(root[:Names]) || {}
         each_name_tree_entry(names[:Dests], Set.new) do |name, value|
           name = EncodingUtils.string_to_utf8(name) if name.is_a?(String)
-          add_named_destination(result, name.to_s, value, page_numbers)
+          dest = build_destination(value)
+          result[name.to_s] = dest if dest
         end
         result
+      end
+    end
+
+    # Return the document outline: the bookmarks that viewers show in a sidebar, often a table
+    # of contents. Returns an Array of the top level PDF::Reader::OutlineItem objects, each with
+    # its nested items in children. Empty when the PDF has no outline.
+    #
+    #: () -> Array[PDF::Reader::OutlineItem]
+    def outlines
+      @outlines ||= begin
+        outline = @objects.deref_hash(root[:Outlines]) || {}
+        outline_items(outline[:First], Set.new)
       end
     end
 
@@ -288,11 +302,61 @@ module PDF
       end
     end
 
-    # A destination is an array like [page /XYZ left top zoom], or a dictionary with that
-    # array in its D entry (PDF 32000-1:2008 section 12.3.2.2). Anything else is skipped
+    # Build the items in one level of the outline, starting at first and following each item's
+    # Next. seen holds the items already built, so a malformed outline that loops back on itself
+    # can't recurse forever
     #
-    #: (Hash[String, PDF::Reader::Destination], String, untyped, Hash[untyped, Integer]) -> void
-    def add_named_destination(result, name, value, page_numbers)
+    #: (untyped, Set[untyped]) -> Array[PDF::Reader::OutlineItem]
+    def outline_items(first, seen)
+      items = [] #: Array[PDF::Reader::OutlineItem]
+      ref = first
+      while ref && !seen.include?(ref)
+        seen << ref
+        item = @objects.deref_hash(ref) || {}
+        title = @objects.deref(item[:Title])
+        title = title.is_a?(String) ? EncodingUtils.string_to_utf8(title) : ""
+        children = outline_items(item[:First], seen)
+        items << OutlineItem.new(title, outline_destination(item), children)
+        ref = item[:Next]
+      end
+      items
+    end
+
+    # An outline item links with either a Dest entry or a GoTo action. Either one holds a
+    # destination array, or the name of a named destination (PDF 32000-1:2008 section 12.3.3)
+    #
+    #: (Hash[Symbol, untyped]) -> PDF::Reader::Destination?
+    def outline_destination(item)
+      target = item[:Dest]
+      if target.nil?
+        action = @objects.deref_hash(item[:A])
+        target = action[:D] if action && action[:S] == :GoTo
+      end
+      target = @objects.deref(target)
+
+      case target
+      when String then named_destinations[EncodingUtils.string_to_utf8(target)]
+      when Symbol then named_destinations[target.to_s]
+      else build_destination(target)
+      end
+    end
+
+    # The page number of each page object in the document, counting from 1
+    #
+    #: () -> Hash[untyped, Integer]
+    def page_numbers
+      @page_numbers ||= begin
+        result = {} #: Hash[untyped, Integer]
+        @objects.page_references.each_with_index { |ref, index| result[ref] = index + 1 }
+        result
+      end
+    end
+
+    # A destination is an array like [page /XYZ left top zoom], or a dictionary with that
+    # array in its D entry (PDF 32000-1:2008 section 12.3.2.2). Returns nil for anything else
+    #
+    #: (untyped) -> PDF::Reader::Destination?
+    def build_destination(value)
       dest = @objects.deref(value)
       dest = @objects.deref(dest[:D]) if dest.is_a?(::Hash)
       return unless dest.is_a?(::Array)
@@ -317,7 +381,7 @@ module PDF
                       page_numbers[dest[0]]
                     end
 
-      result[name] = PDF::Reader::Destination.new(page_number, type, x, y)
+      PDF::Reader::Destination.new(page_number, type, x, y)
     end
 
   end
@@ -354,6 +418,7 @@ require 'pdf/reader/object_stream'
 require 'pdf/reader/pages_strategy'
 require 'pdf/reader/parser'
 require 'pdf/reader/destination'
+require 'pdf/reader/outline_item'
 require 'pdf/reader/point'
 require 'pdf/reader/print_receiver'
 require 'pdf/reader/rectangle'
