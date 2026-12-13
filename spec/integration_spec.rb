@@ -1246,12 +1246,63 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with an outline that links to pages directly" do
+    let(:filename) { pdf_spec_file("outline") }
+
+    it "returns the nested outline with each item's page" do
+      tree = lambda { |items|
+        items.map { |item|
+          page_number = item.destination && item.destination.page_number
+          [item.title, page_number, tree.call(item.children)]
+        }
+      }
+
+      PDF::Reader.open(filename) do |reader|
+        expect(tree.call(reader.outlines)).to eq([
+          ["Section 1", 1, [["Page 2", 2, []], ["Page 3", 3, []]]],
+          ["Section 2", 4, [["Page 5", 5, []], ["Subsection 2.1", 6, [["Page 7", 7, []]]]]],
+          ["Section 3", 8, [["Page 9", 9, []]]],
+          ["Page 10", 10, []],
+          ["Section without link", nil, [["Page without link", nil, []]]],
+        ])
+        expect(reader.outlines.first.destination.type).to eq(:Fit)
+      end
+    end
+  end
+
+  context "PDF with an outline that links to named destinations" do
+    let(:filename) { pdf_spec_file("pdflatex") }
+
+    it "resolves each item's named destination" do
+      PDF::Reader.open(filename) do |reader|
+        outlines = reader.outlines
+        data_structures = outlines[4]
+
+        expect(outlines.size).to eq(12)
+        expect(data_structures.title).to eq("Data Structures")
+        expect(data_structures.destination).to eq(
+          PDF::Reader::Destination.new(3, :XYZ, 303.606, 215.825)
+        )
+        expect(data_structures.children.map(&:title)).to eq(["Lists and Queues", "Hash Tables"])
+        expect(data_structures.children.first.destination).to eq(
+          reader.named_destinations.fetch("subsection.5.1")
+        )
+      end
+    end
+  end
+
   context "PDF with no named destinations" do
     let(:filename) { pdf_spec_file("cairo-basic") }
 
     it "returns an empty Hash" do
       PDF::Reader.open(filename) do |reader|
         expect(reader.named_destinations).to eq({})
+      end
+    end
+
+    it "returns an empty outline" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.outlines).to eq([])
       end
     end
   end
