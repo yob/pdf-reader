@@ -73,6 +73,20 @@ reader.pages.each do |page|
 end
 ```
 
+Page#text lays out the page as it looks, so the lines of side by side columns
+are interleaved. To extract the text from part of a page, like a single column,
+pass a rectangle. Coordinates are in points, measured from the bottom left of
+the page, and Rectangle.new takes the bottom left x and y, then the top right x
+and y. See examples/text_in_region.rb for a complete example.
+
+```ruby
+reader = PDF::Reader.new("somefile.pdf")
+page   = reader.page(1)
+
+left_column = PDF::Reader::Rectangle.new(0, 0, 306, 792)
+puts page.text(rect: left_column)
+```
+
 If you need to access the full program for rendering a page, use the walk() method
 of PDF::Reader::Page.
 
