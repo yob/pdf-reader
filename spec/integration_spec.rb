@@ -1211,6 +1211,51 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with named destinations in a nested name tree" do
+    let(:filename) { pdf_spec_file("pdflatex") }
+
+    it "returns every destination with its page, type and position" do
+      PDF::Reader.open(filename) do |reader|
+        dests = reader.named_destinations
+
+        expect(dests.size).to eq(90)
+        expect(dests["Doc-Start"]).to eq(
+          PDF::Reader::Destination.new(1, :XYZ, 40.592, 639.814)
+        )
+        expect(dests["cite.book:bsdrootkit"]).to eq(
+          PDF::Reader::Destination.new(10, :XYZ, 303.606, 266.113)
+        )
+      end
+    end
+  end
+
+  context "PDF with named destinations in the PDF 1.1 catalog Dests dictionary" do
+    let(:filename) { pdf_spec_file("named_destinations_catalog_dests") }
+
+    it "returns every destination with its page, type and position" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.named_destinations).to eq(
+          "page-one-top" => PDF::Reader::Destination.new(1, :XYZ, 40, 180),
+          "page-one-no-type" => PDF::Reader::Destination.new(1, :XYZ, nil, nil),
+          "page-two-fit" => PDF::Reader::Destination.new(2, :Fit, nil, nil),
+          "page-two-heading" => PDF::Reader::Destination.new(2, :FitH, nil, 120),
+          "page-two-box" => PDF::Reader::Destination.new(2, :FitR, 40, 150),
+          "page-two-by-index" => PDF::Reader::Destination.new(2, :Fit, nil, nil),
+        )
+      end
+    end
+  end
+
+  context "PDF with no named destinations" do
+    let(:filename) { pdf_spec_file("cairo-basic") }
+
+    it "returns an empty Hash" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.named_destinations).to eq({})
+      end
+    end
+  end
+
   context "PDF with invisible digits drawn in front of amounts" do
     let(:filename) { pdf_spec_file("invisible_text_overlapping_amounts") }
 

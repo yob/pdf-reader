@@ -129,6 +129,7 @@ module PDF
       @objects = PDF::Reader::ObjectHash.new(input, opts) #: PDF::Reader::ObjectHash
       @page_count = nil #: Integer | nil
       @root = nil #: Hash[Symbol, untyped] | nil
+      @named_destinations = nil #: Hash[String, PDF::Reader::Destination] | nil
     end
 
     # Return a Hash with some basic information about the PDF file
@@ -151,6 +152,31 @@ module PDF
         xml = stream.unfiltered_data
         xml.force_encoding("utf-8")
         xml
+      end
+    end
+
+    # Return a Hash of the places in this PDF that links can jump to by name, like the
+    # #glossary in http://example.com/file.pdf#glossary. Keys are the names as UTF-8 Strings,
+    # values are PDF::Reader::Destination objects.
+    #
+    #: () -> Hash[String, PDF::Reader::Destination]
+    def named_destinations
+      @named_destinations ||= begin
+        result = {} #: Hash[String, PDF::Reader::Destination]
+        page_numbers = {} #: Hash[untyped, Integer]
+        @objects.page_references.each_with_index { |ref, index| page_numbers[ref] = index + 1 }
+
+        # PDF 1.1 kept destinations in a dictionary on the catalog
+        (@objects.deref_hash(root[:Dests]) || {}).each do |name, value|
+          add_named_destination(result, name.to_s, value, page_numbers)
+        end
+        # PDF 1.2 and later keep them in a name tree
+        names = @objects.deref_hash(root[:Names]) || {}
+        each_name_tree_entry(names[:Dests], Set.new) do |name, value|
+          name = EncodingUtils.string_to_utf8(name) if name.is_a?(String)
+          add_named_destination(result, name.to_s, value, page_numbers)
+        end
+        result
       end
     end
 
@@ -245,6 +271,55 @@ module PDF
       @root ||= @objects.deref_hash(@objects.trailer[:Root]) || {}
     end
 
+    # Yield each key and value in a name tree (PDF 32000-1:2008 section 7.9.6). seen holds the
+    # nodes already visited, so a malformed tree that loops back on itself can't recurse forever
+    #
+    #: (untyped, Set[untyped]) { (untyped, untyped) -> void } -> void
+    def each_name_tree_entry(node, seen, &block)
+      return if node.nil? || seen.include?(node)
+
+      seen << node if node.is_a?(PDF::Reader::Reference)
+      dict = @objects.deref_hash(node) || {}
+      (@objects.deref_array(dict[:Kids]) || []).each do |kid|
+        each_name_tree_entry(kid, seen, &block)
+      end
+      (@objects.deref_array(dict[:Names]) || []).each_slice(2) do |name, value|
+        yield @objects.deref(name), value
+      end
+    end
+
+    # A destination is an array like [page /XYZ left top zoom], or a dictionary with that
+    # array in its D entry (PDF 32000-1:2008 section 12.3.2.2). Anything else is skipped
+    #
+    #: (Hash[String, PDF::Reader::Destination], String, untyped, Hash[untyped, Integer]) -> void
+    def add_named_destination(result, name, value, page_numbers)
+      dest = @objects.deref(value)
+      dest = @objects.deref(dest[:D]) if dest.is_a?(::Hash)
+      return unless dest.is_a?(::Array)
+
+      page, type, *args = dest.map { |obj| @objects.deref(obj) }
+      x, y = case type
+             when :XYZ then [args[0], args[1]]
+             when :FitH, :FitBH then [nil, args[0]]
+             when :FitV, :FitBV then [args[0], nil]
+             when :FitR then [args[0], args[3]]
+             end
+      x = nil unless x.is_a?(Numeric)
+      y = nil unless y.is_a?(Numeric)
+      # the type is required, but when it's missing, go to the page and keep the current view
+      type = :XYZ unless type.is_a?(Symbol)
+
+      # Destinations in this document should name their page with a reference, but some
+      # producers use a 0-based page index, as destinations in other files do
+      page_number = if page.is_a?(Integer)
+                      page + 1 if page >= 0 && page < page_numbers.size
+                    else
+                      page_numbers[dest[0]]
+                    end
+
+      result[name] = PDF::Reader::Destination.new(page_number, type, x, y)
+    end
+
   end
 end
 ################################################################################
@@ -278,6 +353,7 @@ require 'pdf/reader/object_hash'
 require 'pdf/reader/object_stream'
 require 'pdf/reader/pages_strategy'
 require 'pdf/reader/parser'
+require 'pdf/reader/destination'
 require 'pdf/reader/point'
 require 'pdf/reader/print_receiver'
 require 'pdf/reader/rectangle'

@@ -1,0 +1,53 @@
+%PDF-1.1
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /Dests 7 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 420 200] /Contents 5 0 R /Resources << /Font << /F1 8 0 R >> >> >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 420 200] /Contents 6 0 R /Resources << /Font << /F1 8 0 R >> >> >>
+endobj
+5 0 obj
+<< /Length 369 >>
+stream
+BT /F1 11 Tf 40 170 Td (This PDF stores named destinations the PDF 1.1 way: in a /Dests) Tj ET
+BT /F1 11 Tf 40 154 Td (dictionary on the catalog, with bare arrays as values \(#325\).) Tj ET
+BT /F1 11 Tf 40 138 Td (page-one-top goes to /XYZ 40 180 on this page.) Tj ET
+BT /F1 11 Tf 40 122 Td (page-one-no-type gives no view type, so it goes to this page as /XYZ.) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Length 340 >>
+stream
+BT /F1 11 Tf 40 170 Td (page-two-fit goes to /Fit on this page.) Tj ET
+BT /F1 11 Tf 40 154 Td (page-two-heading goes to /FitH 120 on this page.) Tj ET
+BT /F1 11 Tf 40 138 Td (page-two-box goes to /FitR 40 60 200 150 on this page.) Tj ET
+BT /F1 11 Tf 40 122 Td (page-two-by-index goes to /Fit on this page, naming it as page index 1.) Tj ET
+endstream
+endobj
+7 0 obj
+<< /page-one-top [3 0 R /XYZ 40 180 0] /page-one-no-type [3 0 R] /page-two-fit [4 0 R /Fit] /page-two-heading [4 0 R /FitH 120] /page-two-box [4 0 R /FitR 40 60 200 150] /page-two-by-index [1 /Fit] >>
+endobj
+8 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000071 00000 n 
+0000000134 00000 n 
+0000000260 00000 n 
+0000000386 00000 n 
+0000000805 00000 n 
+0000001195 00000 n 
+0000001411 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+1508
+%%EOF
