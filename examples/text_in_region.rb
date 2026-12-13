@@ -28,5 +28,8 @@ PDF::Reader.open(filename) do |reader|
   right_column = PDF::Reader::Rectangle.new(306, 0, 612, 570)
 
   puts page.text(rect: left_column)
+  puts
+  puts "------"
+  puts
   puts page.text(rect: right_column)
 end
