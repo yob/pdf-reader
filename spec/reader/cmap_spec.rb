@@ -164,6 +164,45 @@ describe PDF::Reader::CMap do
       end
     end
 
+    describe "bfrange type one with a multi-codepoint destination" do
+      it "keeps the leading codepoints and increments the last one" do
+        cmap_data = <<-CMAP
+          /CIDInit /ProcSet findresource begin
+          12 dict begin
+          begincmap
+          1 beginbfrange
+          <0004> <0005> <0066006C>
+          endbfrange
+          endcmap
+          CMapName currentdict /CMap defineresource pop
+          end
+          end
+        CMAP
+
+        map = PDF::Reader::CMap.new(cmap_data)
+        expect(map.decode(0x0004)).to eq([0x66, 0x6C])
+        expect(map.decode(0x0005)).to eq([0x66, 0x6D])
+      end
+
+      it "keeps every codepoint of a destination longer than two" do
+        cmap_data = <<-CMAP
+          /CIDInit /ProcSet findresource begin
+          12 dict begin
+          begincmap
+          1 beginbfrange
+          <0004> <0004> <006600660069>
+          endbfrange
+          endcmap
+          CMapName currentdict /CMap defineresource pop
+          end
+          end
+        CMAP
+
+        map = PDF::Reader::CMap.new(cmap_data)
+        expect(map.decode(0x0004)).to eq([0x66, 0x66, 0x69])
+      end
+    end
+
     describe "bfrange type one with a nil start code" do
       it "skips the range" do
         cmap_data = <<-CMAP
