@@ -179,9 +179,10 @@ class PDF::Reader
 
       return if start_code.nil? || end_code.nil? || dst.empty?
 
-      # add all values in the range to our mapping
+      # add all values in the range to our mapping, incrementing the last codepoint
+      # (PDF 32000-1 §9.10.3)
       (start_code..end_code).each_with_index do |val, idx|
-        @map[val] = dst.length == 1 ? [dst[0].to_i + idx] : [dst[0].to_i, dst[1].to_i + 1]
+        @map[val] = [*dst[0...-1], dst.last.to_i + idx]
       end
     end
 

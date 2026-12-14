@@ -1058,6 +1058,17 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with a ToUnicode CMap that maps ligatures via bfrange to multiple codepoints" do
+    let(:filename) { pdf_spec_file("cmap_bfrange_multi_codepoint") }
+
+    it "extracts the ligatures" do
+      PDF::Reader.open(filename) do |reader|
+        page = reader.page(1)
+        expect(page.text).to eq("Netflix five office")
+      end
+    end
+  end
+
   context "PDF that uses a type1 font that isn't embedded and isn't one of the 14 built-ins" do
     let(:filename) { pdf_spec_file("type1-arial") }
 
