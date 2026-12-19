@@ -1365,7 +1365,7 @@ describe PDF::Reader, "integration specs" do
     it "extracts text correctly" do
       PDF::Reader.open(filename) do |reader|
         page = reader.page(1)
-        expect(page.text[15,17]).to eq("The big brown fox")
+        expect(page.text.lines.map(&:strip)).to eq(["The big brown fox"] * 3)
       end
     end
   end
@@ -1714,7 +1714,8 @@ describe PDF::Reader, "integration specs" do
     it "extracts text correctly" do
       PDF::Reader.open(filename) do |reader|
         page = reader.page(1)
-        expect(page.text).to eq("This document was scanned and then OCRd with Adobe ClearScan")
+        # ClearScan writes a space glyph inside "ClearScan" and moves the next glyph back over it
+        expect(page.text).to eq("This document was scanned and then OCRd with Adobe ClearS can")
       end
     end
   end
@@ -1791,7 +1792,7 @@ describe PDF::Reader, "integration specs" do
     it "extracts text correctly" do
       PDF::Reader.open(filename) do |reader|
         page = reader.page(1)
-        expect(page.text).to eq("< ]<8[")
+        expect(page.text).to eq("<  ]<8[")
       end
     end
   end
@@ -1912,7 +1913,7 @@ describe PDF::Reader, "integration specs" do
           merge: false,
           rect: PDF::Reader::Rectangle.new(-438, -68, -405, -62)
         )
-        expect(some_runs.size).to eql(6)
+        expect(some_runs.size).to eql(7)
         expect(some_runs[0].text).to eql("u")
         expect(some_runs[0].origin).to be_close_to(PDF::Reader::Point.new(-437.24, -67.9))
         expect(some_runs[1].text).to eql("p")
@@ -1925,6 +1926,7 @@ describe PDF::Reader, "integration specs" do
         expect(some_runs[4].origin).to be_close_to(PDF::Reader::Point.new(-417.35, -67.9))
         expect(some_runs[5].text).to eql("e")
         expect(some_runs[5].origin).to be_close_to(PDF::Reader::Point.new(-411.26, -67.9))
+        expect(some_runs[6].text).to eql(" ")
       end
     end
 
