@@ -1,0 +1,83 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /Names << /Dests 11 0 R >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 612 792] >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R /Annots 8 0 R >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R /Rotate 90 /Annots [10 0 R] >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Length 586 >>
+stream
+BT /F1 12 Tf 1 0 0 1 72 740 Tm (Page 1 has five annotations, one per line below.) Tj ET
+BT /F1 12 Tf 1 0 0 1 72 700 Tm (1. A link to https://example.com/ with a URI action.) Tj ET
+BT /F1 12 Tf 1 0 0 1 72 670 Tm (2. A link to page 2 through the named destination page-two.) Tj ET
+BT /F1 12 Tf 1 0 0 1 72 640 Tm (3. A link to page 2 through a GoTo action with a /Fit destination.) Tj ET
+BT /F1 12 Tf 1 0 0 1 72 610 Tm (4. A comment whose text is UTF-16. Its Rect lists its corners in reverse.) Tj ET
+BT /F1 12 Tf 1 0 0 1 72 580 Tm (5. A square with no Rect, which pdf-reader skips.) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Length 190 >>
+stream
+BT /F1 12 Tf 0 1 -1 0 72 72 Tm (Page 2 is rotated 90 degrees and has one link.) Tj ET
+BT /F1 12 Tf 0 1 -1 0 150 72 Tm (Not a link.) Tj ET
+BT /F1 12 Tf 0 1 -1 0 150 200 Tm (Linked text) Tj ET
+endstream
+endobj
+8 0 obj
+[9 0 R 12 0 R 13 0 R 14 0 R 15 0 R]
+endobj
+9 0 obj
+<< /Type /Annot /Subtype /Link /Rect [70 696 360 712] /Border [0 0 0] /A << /S /URI /URI (https://example.com/) >> >>
+endobj
+10 0 obj
+<< /Type /Annot /Subtype /Link /Rect [138 196 154 262] /Border [0 0 0] /A << /S /URI /URI (https://example.com/rotated) >> >>
+endobj
+11 0 obj
+<< /Names [(page-two) [4 0 R /XYZ 72 720 0]] >>
+endobj
+12 0 obj
+<< /Type /Annot /Subtype /Link /Rect [70 666 400 682] /Border [0 0 0] /Dest (page-two) >>
+endobj
+13 0 obj
+<< /Type /Annot /Subtype /Link /Rect [70 636 420 652] /Border [0 0 0] /A << /S /GoTo /D [4 0 R /Fit] >> >>
+endobj
+14 0 obj
+<< /Type /Annot /Subtype /Text /Rect [500 625 480 605] /Contents <FEFF0047007200FC00DF0065002000660072006F006D0020006100200063006F006D006D0065006E0074> >>
+endobj
+15 0 obj
+<< /Type /Annot /Subtype /Square /Contents (no rect) >>
+endobj
+xref
+0 16
+0000000000 65535 f 
+0000000015 00000 n 
+0000000091 00000 n 
+0000000178 00000 n 
+0000000294 00000 n 
+0000000424 00000 n 
+0000000494 00000 n 
+0000001131 00000 n 
+0000001372 00000 n 
+0000001423 00000 n 
+0000001556 00000 n 
+0000001698 00000 n 
+0000001762 00000 n 
+0000001868 00000 n 
+0000001991 00000 n 
+0000002162 00000 n 
+trailer
+<< /Size 16 /Root 1 0 R >>
+startxref
+2234
+%%EOF

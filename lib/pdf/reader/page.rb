@@ -56,6 +56,8 @@ module PDF
         @attributes = nil #: Hash[Symbol, untyped] | nil
         @root = nil #: Hash[Symbol, untyped] | nil
         @resources = nil #: PDF::Reader::Resources | nil
+        @destinations = options[:destinations] ||
+          DestinationResolver.new(objects) #: PDF::Reader::DestinationResolver
 
         if @page_object.empty?
           raise InvalidPageError, "Invalid page: #{pagenum}"
@@ -256,7 +258,62 @@ module PDF
         }
       end
 
+      # returns the annotations on this page, like links, comments and form fields, as an
+      # Array of PDF::Reader::Annotation objects in the order the page lists them. Skips
+      # annotations without a type or a valid rectangle
+      #
+      #: () -> Array[PDF::Reader::Annotation]
+      def annotations
+        result = [] #: Array[PDF::Reader::Annotation]
+        (@objects.deref_array(@page_object[:Annots]) || []).each do |ref|
+          annot = @objects.deref(ref)
+          next unless annot.is_a?(::Hash)
+
+          subtype = @objects.deref(annot[:Subtype])
+          rect = annotation_rect(annot[:Rect])
+          next unless subtype.is_a?(Symbol) && rect
+
+          contents = @objects.deref(annot[:Contents])
+          contents = contents.is_a?(String) ? EncodingUtils.string_to_utf8(contents) : nil
+          result << Annotation.new(
+            subtype, rect, contents, annotation_uri(annot), @destinations.destination_for(annot)
+          )
+        end
+        result
+      end
+
       private
+
+      # An annotation's rectangle, rotated to match the coordinates of text runs on this page.
+      # nil unless value is an array of four numbers
+      #
+      #: (untyped) -> PDF::Reader::Rectangle?
+      def annotation_rect(value)
+        values = @objects.deref(value)
+        return unless values.is_a?(::Array) && values.size == 4
+
+        values = values.map { |obj| @objects.deref(obj) }
+        return unless values.all? { |num| num.is_a?(Numeric) }
+
+        x1, y1, x2, y2 = values.map(&:to_f)
+        case rotate
+        when 90 then Rectangle.new(y1, -x1, y2, -x2)
+        when 180 then Rectangle.new(-x1, -y1, -x2, -y2)
+        when 270 then Rectangle.new(-y1, x1, -y2, x2)
+        else Rectangle.new(x1, y1, x2, y2)
+        end
+      end
+
+      # The URL a URI action opens (PDF 32000-1:2008 section 12.6.4.7)
+      #
+      #: (Hash[Symbol, untyped]) -> String?
+      def annotation_uri(annot)
+        action = @objects.deref(annot[:A])
+        return unless action.is_a?(::Hash) && action[:S] == :URI
+
+        uri = @objects.deref(action[:URI])
+        EncodingUtils.string_to_utf8(uri) if uri.is_a?(String)
+      end
 
       #: () -> Hash[Symbol, untyped]
       def root
