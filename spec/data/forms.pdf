@@ -13,99 +13,166 @@ endobj
 << /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R /Annots [16 0 R 19 0 R 22 0 R] >>
 endobj
 5 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
 endobj
 6 0 obj
-<< /Length 1051 >>
+<<  /Length 629 >>
 stream
-BT /F1 11 Tf 1 0 0 1 72 740 Tm (Page 1 has a form. Its fields, in the order the form lists them:) Tj ET
-BT /F1 11 Tf 1 0 0 1 72 710 Tm (1. name: a required text field holding Zoe Smith with a diaeresis, in UTF-16.) Tj ET
-BT /F1 11 Tf 1 0 0 1 72 690 Tm (2. address.street: a text field that inherits its type and read-only flag.) Tj ET
-BT /F1 11 Tf 1 0 0 1 72 670 Tm (3. address.city: a text field whose value is a text stream, and is not read-only.) Tj ET
-BT /F1 11 Tf 1 0 0 1 72 650 Tm (4. contact: radio buttons set to email, with one button here and one on page 2.) Tj ET
-BT /F1 11 Tf 1 0 0 1 72 630 Tm (5. agree: an unticked checkbox.) Tj ET
-BT /F1 11 Tf 1 0 0 1 72 610 Tm (6. toppings: a list with two of its three options chosen. It is on page 2.) Tj ET
-BT /F1 11 Tf 1 0 0 1 72 590 Tm (7. signature: an empty signature field on page 2.) Tj ET
-BT /F1 11 Tf 1 0 0 1 72 570 Tm (Groups pass on default values. address has the default value Unknown.) Tj ET
-BT /F1 11 Tf 1 0 0 1 72 550 Tm (toppings shows ham as Leg ham, and defaults to cheese.) Tj ET
+BT /F1 11 Tf 72 740 Td (Page 1 has a form. Each field is under its description, in the order the form lists them.) Tj ET
+BT /F1 11 Tf 72 700 Td (1. name: a required text field holding Zo\353 Smith, stored in UTF-16.) Tj ET
+BT /F1 11 Tf 72 640 Td (2. address.street: inherits its type, read-only flag and default value Unknown.) Tj ET
+BT /F1 11 Tf 72 580 Td (3. address.city: a multiline text field holding a text stream. It is not read-only.) Tj ET
+BT /F1 11 Tf 72 500 Td (4. contact: radio buttons set to email. This button is ticked, the other is on page 2.) Tj ET
+BT /F1 11 Tf 72 440 Td (5. agree: an unticked checkbox.) Tj ET
 endstream
 endobj
 7 0 obj
-<< /Length 106 >>
+<<  /Length 401 >>
 stream
-BT /F1 11 Tf 1 0 0 1 72 740 Tm (Page 2 has the second contact radio button, toppings and signature.) Tj ET
+BT /F1 11 Tf 72 740 Td (Page 2 has the rest of the form.) Tj ET
+BT /F1 11 Tf 72 700 Td (4. contact: the second radio button, which is not ticked.) Tj ET
+BT /F1 11 Tf 72 640 Td (6. toppings: a multi-select list with cheese and pineapple chosen.) Tj ET
+BT /F1 11 Tf 72 620 Td (It shows ham as Leg ham, and defaults to cheese.) Tj ET
+BT /F1 11 Tf 72 460 Td (7. signature: an empty signature field.) Tj ET
 endstream
 endobj
 10 0 obj
-<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 520 272 540] /P 3 0 R /FT /Tx /T (name) /Ff 2 /V <FEFF005A006F00EB00200053006D006900740068> >>
+<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 670 272 690] /MK << /BC [0.2 0.3 0.6] /BG [0.93 0.95 1] >> /AP << /N 30 0 R >> /P 3 0 R /FT /Tx /T (name) /Ff 2 /V <FEFF005A006F00EB00200053006D006900740068> >>
 endobj
 11 0 obj
 << /T (address) /FT /Tx /Ff 1 /DV (Unknown) /Kids [12 0 R 13 0 R] >>
 endobj
 12 0 obj
-<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 490 272 510] /P 3 0 R /Parent 11 0 R /T (street) /V (1 Main St) >>
+<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 610 272 630] /MK << /BC [0.2 0.3 0.6] /BG [0.93 0.95 1] >> /AP << /N 31 0 R >> /P 3 0 R /Parent 11 0 R /T (street) /V (1 Main St) >>
 endobj
 13 0 obj
-<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 440 272 480] /P 3 0 R /Parent 11 0 R /T (city) /Ff 4096 /V 21 0 R >>
+<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 536 272 570] /MK << /BC [0.2 0.3 0.6] /BG [0.93 0.95 1] >> /AP << /N 32 0 R >> /P 3 0 R /Parent 11 0 R /T (city) /Ff 4096 /V 21 0 R >>
 endobj
 14 0 obj
 << /T (contact) /FT /Btn /Ff 49152 /V /email /Kids [15 0 R 16 0 R] >>
 endobj
 15 0 obj
-<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 410 86 424] /P 3 0 R /Parent 14 0 R /AS /email >>
+<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 476 86 490] /MK << /BC [0.2 0.3 0.6] /BG [0.93 0.95 1] >> /AP << /N << /email 33 0 R /Off 34 0 R >> >> /P 3 0 R /Parent 14 0 R /AS /email >>
 endobj
 16 0 obj
-<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 700 86 714] /P 4 0 R /Parent 14 0 R /AS /Off >>
+<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 676 86 690] /MK << /BC [0.2 0.3 0.6] /BG [0.93 0.95 1] >> /AP << /N << /phone 33 0 R /Off 34 0 R >> >> /P 4 0 R /Parent 14 0 R /AS /Off >>
 endobj
 17 0 obj
-<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 380 86 394] /P 3 0 R /FT /Btn /T (agree) /V /Off /AS /Off >>
+<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 416 86 430] /MK << /BC [0.2 0.3 0.6] /BG [0.93 0.95 1] >> /AP << /N << /Yes 33 0 R /Off 34 0 R >> >> /P 3 0 R /FT /Btn /T (agree) /V /Off /AS /Off >>
 endobj
 18 0 obj
 << /T (toppings) /FT /Ch /Ff 2097152 /Opt [(cheese) [(ham) (Leg ham)] (pineapple)] /V [(cheese) (pineapple)] /DV [(cheese)] /Kids [19 0 R] >>
 endobj
 19 0 obj
-<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 600 272 660] /P 4 0 R /Parent 18 0 R >>
+<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 500 272 600] /MK << /BC [0.2 0.3 0.6] /BG [0.93 0.95 1] >> /AP << /N 35 0 R >> /P 4 0 R /Parent 18 0 R >>
 endobj
 20 0 obj
-<< /Fields [10 0 R 11 0 R 14 0 R 17 0 R 18 0 R 22 0 R] /NeedAppearances true /DA (/Helv 0 Tf 0 g) /DR << /Font << /Helv 5 0 R >> >> >>
+<< /Fields [10 0 R 11 0 R 14 0 R 17 0 R 18 0 R 22 0 R] /DA (/Helv 11 Tf 0 g) /DR << /Font << /Helv 5 0 R >> >> >>
 endobj
 21 0 obj
-<< /Length 18 >>
+<<  /Length 18 >>
 stream
 Melbourne
 Victoria
 endstream
 endobj
 22 0 obj
-<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 540 272 580] /P 4 0 R /FT /Sig /T (signature) >>
+<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 400 272 440] /MK << /BC [0.2 0.3 0.6] /BG [0.93 0.95 1] >> /AP << /N 36 0 R >> /P 4 0 R /FT /Sig /T (signature) >>
+endobj
+30 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 200 20] /Resources << /Font << /F1 5 0 R >> >> /Length 114 >>
+stream
+0.93 0.95 1 rg 0 0 200 20 re f 0.2 0.3 0.6 RG 1 w 0.5 0.5 199 19 re S
+BT /F1 11 Tf 0 g 4 6 Td (Zo\353 Smith) Tj ET
+endstream
+endobj
+31 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 200 20] /Resources << /Font << /F1 5 0 R >> >> /Length 111 >>
+stream
+0.93 0.95 1 rg 0 0 200 20 re f 0.2 0.3 0.6 RG 1 w 0.5 0.5 199 19 re S
+BT /F1 11 Tf 0 g 4 6 Td (1 Main St) Tj ET
+endstream
+endobj
+32 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 200 34] /Resources << /Font << /F1 5 0 R >> >> /Length 153 >>
+stream
+0.93 0.95 1 rg 0 0 200 34 re f 0.2 0.3 0.6 RG 1 w 0.5 0.5 199 33 re S
+BT /F1 11 Tf 0 g 4 20 Td (Melbourne) Tj ET
+BT /F1 11 Tf 0 g 4 6 Td (Victoria) Tj ET
+endstream
+endobj
+33 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 14 14] /Resources << /Font << /F1 5 0 R >> >> /Length 95 >>
+stream
+0.93 0.95 1 rg 0 0 14 14 re f 0.2 0.3 0.6 RG 1 w 0.5 0.5 13 13 re S
+0.2 0.3 0.6 rg 3 3 8 8 re f
+endstream
+endobj
+34 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 14 14] /Resources << /Font << /F1 5 0 R >> >> /Length 68 >>
+stream
+0.93 0.95 1 rg 0 0 14 14 re f 0.2 0.3 0.6 RG 1 w 0.5 0.5 13 13 re S
+
+endstream
+endobj
+35 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 200 100] /Resources << /Font << /F1 5 0 R >> >> /Length 243 >>
+stream
+0.93 0.95 1 rg 0 0 200 100 re f 0.2 0.3 0.6 RG 1 w 0.5 0.5 199 99 re S
+0.6 0.7 0.95 rg 1 67 198 32 re f 1 1 198 32 re f
+BT /F1 11 Tf 0 g 4 79 Td (cheese) Tj ET
+BT /F1 11 Tf 0 g 4 46 Td (Leg ham) Tj ET
+BT /F1 11 Tf 0 g 4 13 Td (pineapple) Tj ET
+endstream
+endobj
+36 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 200 40] /Resources << /Font << /F1 5 0 R >> >> /Length 70 >>
+stream
+0.93 0.95 1 rg 0 0 200 40 re f 0.2 0.3 0.6 RG 1 w 0.5 0.5 199 39 re S
+
+endstream
 endobj
 xref
-0 23
+0 37
 0000000000 65535 f 
 0000000015 00000 n 
 0000000081 00000 n 
 0000000168 00000 n 
 0000000315 00000 n 
 0000000448 00000 n 
-0000000518 00000 n 
-0000001621 00000 n 
+0000000545 00000 n 
+0000001226 00000 n 
 0000000000 65535 f 
 0000000000 65535 f 
-0000001778 00000 n 
-0000001937 00000 n 
-0000002022 00000 n 
-0000002153 00000 n 
-0000002286 00000 n 
-0000002372 00000 n 
-0000002486 00000 n 
-0000002598 00000 n 
-0000002723 00000 n 
-0000002881 00000 n 
-0000002985 00000 n 
-0000003136 00000 n 
-0000003205 00000 n 
+0000001679 00000 n 
+0000001904 00000 n 
+0000001989 00000 n 
+0000002186 00000 n 
+0000002385 00000 n 
+0000002471 00000 n 
+0000002676 00000 n 
+0000002879 00000 n 
+0000003093 00000 n 
+0000003251 00000 n 
+0000003421 00000 n 
+0000003551 00000 n 
+0000003621 00000 n 
+0000000000 65535 f 
+0000000000 65535 f 
+0000000000 65535 f 
+0000000000 65535 f 
+0000000000 65535 f 
+0000000000 65535 f 
+0000000000 65535 f 
+0000003800 00000 n 
+0000004054 00000 n 
+0000004305 00000 n 
+0000004598 00000 n 
+0000004831 00000 n 
+0000005037 00000 n 
+0000005421 00000 n 
 trailer
-<< /Size 23 /Root 1 0 R >>
+<< /Size 37 /Root 1 0 R >>
 startxref
-3318
+5630
 %%EOF
