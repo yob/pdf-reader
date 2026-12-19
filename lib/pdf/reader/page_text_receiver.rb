@@ -77,6 +77,8 @@ module PDF
 
         if opts.fetch(:merge, true)
           runs = merge_runs(runs)
+          # spaces only matter between words, so drop the ones that didn't merge into a run
+          runs = runs.reject { |run| run.text.strip.empty? }
         end
 
         if (only_filter = opts.fetch(:only, nil))
@@ -188,12 +190,10 @@ module PDF
           glyph_width = @state.current_font.glyph_width_in_text_space(glyph_code)
           th = 1
           scaled_glyph_width = glyph_width * @state.font_size * th
-          unless utf8_chars == SPACE
-            @characters << TextRun.new(
-              text_origin.x, text_origin.y, scaled_glyph_width, @state.font_size, utf8_chars,
-              @state.text_rendering_mode
-            )
-          end
+          @characters << TextRun.new(
+            text_origin.x, text_origin.y, scaled_glyph_width, @state.font_size, utf8_chars,
+            @state.text_rendering_mode
+          )
           @state.process_glyph_displacement(glyph_width, 0, utf8_chars == SPACE)
         end
       end

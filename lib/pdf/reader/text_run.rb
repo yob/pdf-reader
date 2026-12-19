@@ -113,7 +113,10 @@ class PDF::Reader
     def +(other)
       raise ArgumentError, "#{other} cannot be merged with this run" unless mergable?(other)
 
-      if (other.x - endx) <( font_size * 0.2)
+      # Some PDFs render explicit space characters, some don't. We'll merge runs with an extra
+      # space if we suspect this file is using text positioning as pseudo spaces
+      already_spaced = text.end_with?(" ") || other.text.start_with?(" ")
+      if already_spaced || (other.x - endx) < (font_size * 0.2)
         TextRun.new(x, y, other.endx - x, font_size, text + other.text, rendering_mode)
       else
         TextRun.new(x, y, other.endx - x, font_size, "#{text} #{other.text}", rendering_mode)
