@@ -1596,6 +1596,95 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with a form" do
+    let(:filename) { pdf_spec_file("forms") }
+
+    it "returns each field with its values and pages" do
+      PDF::Reader.open(filename) do |reader|
+        summary = reader.form_fields.map { |field|
+          [field.name, field.type, field.value, field.default_value, field.page_numbers]
+        }
+        expect(summary).to eq([
+          ["name", :Tx, "Zoë Smith", nil, [1]],
+          ["address.street", :Tx, "1 Main St", "Unknown", [1]],
+          ["address.city", :Tx, "Melbourne\nVictoria", "Unknown", [1]],
+          ["contact", :Btn, :email, nil, [1, 2]],
+          ["agree", :Btn, :Off, nil, [1]],
+          ["toppings", :Ch, ["cheese", "pineapple"], ["cheese"], [2]],
+          ["signature", :Sig, nil, nil, [2]],
+        ])
+      end
+    end
+
+    it "returns the options of a list, with the text shown for each" do
+      PDF::Reader.open(filename) do |reader|
+        toppings = reader.form_fields.find { |field| field.name == "toppings" }
+        expect(toppings.options).to eq(
+          "cheese" => "cheese", "ham" => "Leg ham", "pineapple" => "pineapple"
+        )
+      end
+    end
+
+    it "describes each field with its flags, including ones inherited from a group" do
+      PDF::Reader.open(filename) do |reader|
+        predicates = [
+          :read_only?, :required?, :checkbox?, :radio_button?, :multiline?, :list_box?,
+          :multi_select?
+        ]
+        summary = reader.form_fields.map { |field|
+          [field.name, predicates.select { |name| field.public_send(name) }]
+        }
+        expect(summary).to eq([
+          ["name", [:required?]],
+          ["address.street", [:read_only?]],
+          ["address.city", [:multiline?]],
+          ["contact", [:radio_button?]],
+          ["agree", [:checkbox?]],
+          ["toppings", [:list_box?, :multi_select?]],
+          ["signature", []],
+        ])
+      end
+    end
+  end
+
+  context "PDF with a form whose fields are also widget annotations" do
+    let(:filename) { pdf_spec_file("mediabox_and_cropbox_are_references") }
+
+    it "returns each empty field" do
+      PDF::Reader.open(filename) do |reader|
+        summary = reader.form_fields.map { |field| [field.name, field.type, field.value] }
+        expect(summary).to eq([
+          ["full_name", :Tx, nil], ["date", :Tx, nil], ["Signature72", :Sig, nil]
+        ])
+      end
+    end
+  end
+
+  context "PDF with a form that is also described with XFA" do
+    let(:filename) { pdf_spec_file("cross_ref_stream") }
+
+    it "returns the fields of the ordinary form, with their full names" do
+      PDF::Reader.open(filename) do |reader|
+        fields = reader.form_fields
+        expect(fields.size).to eq(45)
+        expect(fields.first(2).map { |field| [field.name, field.type, field.value] }).to eq([
+          ["F[0].#subform[0].CheckBox1[0]", :Btn, :Off],
+          ["F[0].#subform[0].CheckBox2[0]", :Btn, :Off],
+        ])
+      end
+    end
+  end
+
+  context "PDF with no form" do
+    let(:filename) { pdf_spec_file("cairo-basic") }
+
+    it "returns no form fields" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.form_fields).to eq([])
+      end
+    end
+  end
+
   context "PDF with invisible digits drawn in front of amounts" do
     let(:filename) { pdf_spec_file("invisible_text_overlapping_amounts") }
 

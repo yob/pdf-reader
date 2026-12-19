@@ -146,6 +146,9 @@ data/extended_eof.pdf:
 data/font_sizes.pdf:
   :bytes: 1062
   :md5: c8d4bd87fa2d9b16c9c41501f37905c3
+data/forms.pdf:
+  :bytes: 3844
+  :md5: d9b77637bbea2b95ec34564bbc1aef14
 data/form_xobject.pdf:
   :bytes: 1294
   :md5: db778dde9c16993194dc50f1222b52ab

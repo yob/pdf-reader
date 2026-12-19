@@ -1,0 +1,111 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /AcroForm 20 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 612 792] >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R /Annots [10 0 R 12 0 R 13 0 R 15 0 R 17 0 R] >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R /Annots [16 0 R 19 0 R 22 0 R] >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Length 1051 >>
+stream
+BT /F1 11 Tf 1 0 0 1 72 740 Tm (Page 1 has a form. Its fields, in the order the form lists them:) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 710 Tm (1. name: a required text field holding Zoe Smith with a diaeresis, in UTF-16.) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 690 Tm (2. address.street: a text field that inherits its type and read-only flag.) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 670 Tm (3. address.city: a text field whose value is a text stream, and is not read-only.) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 650 Tm (4. contact: radio buttons set to email, with one button here and one on page 2.) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 630 Tm (5. agree: an unticked checkbox.) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 610 Tm (6. toppings: a list with two of its three options chosen. It is on page 2.) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 590 Tm (7. signature: an empty signature field on page 2.) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 570 Tm (Groups pass on default values. address has the default value Unknown.) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 550 Tm (toppings shows ham as Leg ham, and defaults to cheese.) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Length 106 >>
+stream
+BT /F1 11 Tf 1 0 0 1 72 740 Tm (Page 2 has the second contact radio button, toppings and signature.) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 520 272 540] /P 3 0 R /FT /Tx /T (name) /Ff 2 /V <FEFF005A006F00EB00200053006D006900740068> >>
+endobj
+11 0 obj
+<< /T (address) /FT /Tx /Ff 1 /DV (Unknown) /Kids [12 0 R 13 0 R] >>
+endobj
+12 0 obj
+<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 490 272 510] /P 3 0 R /Parent 11 0 R /T (street) /V (1 Main St) >>
+endobj
+13 0 obj
+<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 440 272 480] /P 3 0 R /Parent 11 0 R /T (city) /Ff 4096 /V 21 0 R >>
+endobj
+14 0 obj
+<< /T (contact) /FT /Btn /Ff 49152 /V /email /Kids [15 0 R 16 0 R] >>
+endobj
+15 0 obj
+<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 410 86 424] /P 3 0 R /Parent 14 0 R /AS /email >>
+endobj
+16 0 obj
+<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 700 86 714] /P 4 0 R /Parent 14 0 R /AS /Off >>
+endobj
+17 0 obj
+<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 380 86 394] /P 3 0 R /FT /Btn /T (agree) /V /Off /AS /Off >>
+endobj
+18 0 obj
+<< /T (toppings) /FT /Ch /Ff 2097152 /Opt [(cheese) [(ham) (Leg ham)] (pineapple)] /V [(cheese) (pineapple)] /DV [(cheese)] /Kids [19 0 R] >>
+endobj
+19 0 obj
+<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 600 272 660] /P 4 0 R /Parent 18 0 R >>
+endobj
+20 0 obj
+<< /Fields [10 0 R 11 0 R 14 0 R 17 0 R 18 0 R 22 0 R] /NeedAppearances true /DA (/Helv 0 Tf 0 g) /DR << /Font << /Helv 5 0 R >> >> >>
+endobj
+21 0 obj
+<< /Length 18 >>
+stream
+Melbourne
+Victoria
+endstream
+endobj
+22 0 obj
+<< /Type /Annot /Subtype /Widget /F 4 /Rect [72 540 272 580] /P 4 0 R /FT /Sig /T (signature) >>
+endobj
+xref
+0 23
+0000000000 65535 f 
+0000000015 00000 n 
+0000000081 00000 n 
+0000000168 00000 n 
+0000000315 00000 n 
+0000000448 00000 n 
+0000000518 00000 n 
+0000001621 00000 n 
+0000000000 65535 f 
+0000000000 65535 f 
+0000001778 00000 n 
+0000001937 00000 n 
+0000002022 00000 n 
+0000002153 00000 n 
+0000002286 00000 n 
+0000002372 00000 n 
+0000002486 00000 n 
+0000002598 00000 n 
+0000002723 00000 n 
+0000002881 00000 n 
+0000002985 00000 n 
+0000003136 00000 n 
+0000003205 00000 n 
+trailer
+<< /Size 23 /Root 1 0 R >>
+startxref
+3318
+%%EOF
