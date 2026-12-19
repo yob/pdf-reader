@@ -17,6 +17,9 @@ data/adobe_sample.pdf:
 data/all_page_boxes_exist.pdf:
   :bytes: 1405798
   :md5: '0985d3e0e4f5b4ec40adb86bc05d7fd3'
+data/annotations.pdf:
+  :bytes: 2620
+  :md5: f193baf5ee587dc209de0a44cc5a74c3
 data/ascii85_filter.pdf:
   :bytes: 21288
   :md5: 49502f60a3f058e20d0564312c9dda2b

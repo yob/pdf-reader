@@ -1318,6 +1318,77 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with annotations" do
+    let(:filename) { pdf_spec_file("annotations") }
+
+    it "returns each annotation on the page, skipping one with no Rect" do
+      PDF::Reader.open(filename) do |reader|
+        summary = reader.page(1).annotations.map { |annot|
+          [annot.subtype, annot.rect.to_a, annot.contents, annot.uri, annot.destination]
+        }
+        expect(summary).to eq([
+          [:Link, [70, 696, 360, 712], nil, "https://example.com/", nil],
+          [:Link, [70, 666, 400, 682], nil, nil, PDF::Reader::Destination.new(2, :XYZ, 72, 720)],
+          [:Link, [70, 636, 420, 652], nil, nil, PDF::Reader::Destination.new(2, :Fit, nil, nil)],
+          [:Text, [480, 605, 500, 625], "Grüße from a comment", nil, nil],
+        ])
+      end
+    end
+
+    it "rotates rects on a rotated page to line up with the text under them" do
+      PDF::Reader.open(filename) do |reader|
+        page = reader.page(2)
+        link = page.annotations.first
+
+        expect(link.uri).to eq("https://example.com/rotated")
+        expect(page.runs(rect: link.rect).map(&:text)).to eq(["Linked text"])
+      end
+    end
+  end
+
+  context "PDF with links to named destinations and URLs" do
+    let(:filename) { pdf_spec_file("pdflatex") }
+
+    it "resolves each link's destination" do
+      PDF::Reader.open(filename) do |reader|
+        links = reader.page(1).annotations
+
+        expect(links.map(&:uri).first(2)).to eq(
+          ["mailto:lastewart@swin.edu.au", "mailto:jhealy@swin.edu.au"]
+        )
+        expect(links[2].rect.to_a).to eq([157.431, 575.636, 164.405, 586.52])
+        expect(links[2].destination).to eq(reader.named_destinations.fetch("cite.www:newtcp"))
+        expect(links[2].destination).to eq(
+          PDF::Reader::Destination.new(10, :XYZ, 303.606, 464.834)
+        )
+      end
+    end
+  end
+
+  context "encrypted PDF with a comment" do
+    let(:filename) { pdf_spec_file("encrypted_version1_revision2_128bit_rc4_blank_user_password") }
+
+    it "decrypts the comment's text" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).annotations.map { |annot| [annot.subtype, annot.contents] }).to eq([
+          [:Text, "This document was created with Prince, a great way of getting web content " \
+                  "onto paper."],
+          [:Popup, nil],
+        ])
+      end
+    end
+  end
+
+  context "PDF with no annotations" do
+    let(:filename) { pdf_spec_file("cairo-basic") }
+
+    it "returns an empty Array" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).annotations).to eq([])
+      end
+    end
+  end
+
   context "PDF with invisible digits drawn in front of amounts" do
     let(:filename) { pdf_spec_file("invisible_text_overlapping_amounts") }
 

@@ -233,7 +233,7 @@ module PDF
 
       (1..self.page_count).map do |num|
         begin
-          PDF::Reader::Page.new(@objects, num, :cache => @cache)
+          PDF::Reader::Page.new(@objects, num, :cache => @cache, :destinations => @destinations)
         rescue InvalidPageError
           raise MalformedPDFError, "Missing data for page: #{num}"
         end
@@ -258,7 +258,7 @@ module PDF
       if num < 1 || num > self.page_count
         raise InvalidPageError, "Valid pages are 1 .. #{self.page_count}"
       end
-      PDF::Reader::Page.new(@objects, num, :cache => @cache)
+      PDF::Reader::Page.new(@objects, num, :cache => @cache, :destinations => @destinations)
     end
 
     private
@@ -321,6 +321,7 @@ require 'pdf/reader/object_hash'
 require 'pdf/reader/object_stream'
 require 'pdf/reader/pages_strategy'
 require 'pdf/reader/parser'
+require 'pdf/reader/annotation'
 require 'pdf/reader/destination'
 require 'pdf/reader/destination_resolver'
 require 'pdf/reader/outline_item'
