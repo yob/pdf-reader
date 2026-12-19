@@ -53,6 +53,7 @@ module PDF
   #   puts reader.metadata
   #   puts reader.page_count
   #   puts reader.permissions.copy?
+  #   puts reader.form_fields.map(&:name)
   #
   # == Iterating over page content
   #
@@ -132,6 +133,7 @@ module PDF
       @root = nil #: Hash[Symbol, untyped] | nil
       @destinations = DestinationResolver.new(@objects) #: PDF::Reader::DestinationResolver
       @outlines = nil #: Array[PDF::Reader::OutlineItem] | nil
+      @form_fields = nil #: Array[PDF::Reader::FormField] | nil
     end
 
     # Return a Hash with some basic information about the PDF file
@@ -176,6 +178,21 @@ module PDF
         outline = @objects.deref_hash(root[:Outlines]) || {}
         outline_items(outline[:First], Set.new)
       end
+    end
+
+    # Return the fields of this PDF's interactive form, like the text boxes and checkboxes of a
+    # fillable form, with the values someone entered. Returns an Array of PDF::Reader::FormField
+    # objects, in the order the form lists them. Empty when the PDF has no form.
+    #
+    # Fields can be grouped under parent fields, like address.street and address.city. Only the
+    # fields that hold values are returned, not the groups.
+    #
+    # XFA forms aren't supported, but most PDFs that use them include the same fields as an
+    # ordinary form too.
+    #
+    #: () -> Array[PDF::Reader::FormField]
+    def form_fields
+      @form_fields ||= FormFieldExtractor.new(@objects).form_fields
     end
 
     # True when this PDF is encrypted. PDF::Reader decrypts it while reading, using the
@@ -335,6 +352,8 @@ require 'pdf/reader/filter/null'
 require 'pdf/reader/filter/run_length'
 require 'pdf/reader/font'
 require 'pdf/reader/font_descriptor'
+require 'pdf/reader/form_field'
+require 'pdf/reader/form_field_extractor'
 require 'pdf/reader/form_xobject'
 require 'pdf/reader/glyph_hash'
 require 'pdf/reader/lzw'
