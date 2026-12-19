@@ -87,6 +87,19 @@ describe PDF::Reader, "integration specs" do
         expect(page.origin).to eq PDF::Reader::Point.new(0,0)
       end
     end
+
+    context "permissions" do
+      it "reports what the document allows" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.encrypted?).to eql(false)
+          expect(reader.permissions).to have_attributes(
+            :print? => true, :print_high_quality? => true, :modify? => true,
+            :copy? => true, :annotate? => true, :fill_forms? => true,
+            :extract_for_accessibility? => true, :assemble? => true
+          )
+        end
+      end
+    end
   end
 
   context "vertical-text-in-identity-v" do
@@ -366,6 +379,19 @@ describe PDF::Reader, "integration specs" do
         end
       end
     end
+
+    context "permissions" do
+      it "reports what the document allows" do
+        PDF::Reader.open(filename, :password => pass) do |reader|
+          expect(reader.encrypted?).to eql(true)
+          expect(reader.permissions).to have_attributes(
+            :print? => false, :print_high_quality? => false, :modify? => true,
+            :copy? => false, :annotate? => true, :fill_forms? => true,
+            :extract_for_accessibility? => false, :assemble? => true
+          )
+        end
+      end
+    end
   end
 
   context "encrypted_version1_revision2_40bit_rc4_user_pass_apples" do
@@ -412,6 +438,19 @@ describe PDF::Reader, "integration specs" do
         end
       end
     end
+
+    context "permissions" do
+      it "reports what the document allows" do
+        PDF::Reader.open(filename, :password => "apples") do |reader|
+          expect(reader.encrypted?).to eql(true)
+          expect(reader.permissions).to have_attributes(
+            :print? => false, :print_high_quality? => false, :modify? => false,
+            :copy? => false, :annotate? => false, :fill_forms? => false,
+            :extract_for_accessibility? => false, :assemble? => false
+          )
+        end
+      end
+    end
   end
 
   context "encrypted_version1_revision2_128bit_rc4_blank_user_password" do
@@ -427,6 +466,19 @@ describe PDF::Reader, "integration specs" do
 
     context "with the owner pass" do
       it "correctly extracts text"
+    end
+
+    context "permissions" do
+      it "reports what the document allows" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.encrypted?).to eql(true)
+          expect(reader.permissions).to have_attributes(
+            :print? => true, :print_high_quality? => true, :modify? => true,
+            :copy? => true, :annotate? => true, :fill_forms? => true,
+            :extract_for_accessibility? => true, :assemble? => true
+          )
+        end
+      end
     end
   end
 
@@ -445,6 +497,18 @@ describe PDF::Reader, "integration specs" do
       it "correctly extracts text"
     end
 
+    context "permissions" do
+      it "reports what the document allows" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.encrypted?).to eql(true)
+          expect(reader.permissions).to have_attributes(
+            :print? => true, :print_high_quality? => true, :modify? => true,
+            :copy? => true, :annotate? => true, :fill_forms? => true,
+            :extract_for_accessibility? => true, :assemble? => false
+          )
+        end
+      end
+    end
   end
 
   context "encrypted_version1_revision2_128bit_rc4_no_doc_id" do
@@ -463,6 +527,19 @@ describe PDF::Reader, "integration specs" do
 
     context "with the owner pass" do
       it "correctly extracts text"
+    end
+
+    context "permissions" do
+      it "reports what the document allows" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.encrypted?).to eql(true)
+          expect(reader.permissions).to have_attributes(
+            :print? => true, :print_high_quality? => true, :modify? => true,
+            :copy? => true, :annotate? => true, :fill_forms? => true,
+            :extract_for_accessibility? => true, :assemble? => true
+          )
+        end
+      end
     end
   end
 
@@ -518,6 +595,19 @@ describe PDF::Reader, "integration specs" do
         }.to raise_error(PDF::Reader::EncryptedPDFError)
       end
     end
+
+    context "permissions" do
+      it "reports what the document allows" do
+        PDF::Reader.open(filename, :password => "apples") do |reader|
+          expect(reader.encrypted?).to eql(true)
+          expect(reader.permissions).to have_attributes(
+            :print? => true, :print_high_quality? => true, :modify? => true,
+            :copy? => true, :annotate? => true, :fill_forms? => true,
+            :extract_for_accessibility? => true, :assemble? => false
+          )
+        end
+      end
+    end
   end
 
   context "encrypted_version4_revision_4user_pass_apples_enc_metadata" do
@@ -565,6 +655,19 @@ describe PDF::Reader, "integration specs" do
         end
       end
     end
+
+    context "permissions" do
+      it "reports what the document allows" do
+        PDF::Reader.open(filename, :password => "apples") do |reader|
+          expect(reader.encrypted?).to eql(true)
+          expect(reader.permissions).to have_attributes(
+            :print? => false, :print_high_quality? => false, :modify? => false,
+            :copy? => true, :annotate? => false, :fill_forms? => false,
+            :extract_for_accessibility? => true, :assemble? => false
+          )
+        end
+      end
+    end
   end
 
   context "encrypted_version4_revision4_128bit_rc4_user_pass_apples_unenc_metadata" do
@@ -607,6 +710,19 @@ describe PDF::Reader, "integration specs" do
             :Producer=>"LibreOffice 3.3",
             :CreationDate=>"D:20110814231057+10'00'",
             :ModDate => "D:20170114125141+11'00'"
+          )
+        end
+      end
+    end
+
+    context "permissions" do
+      it "reports what the document allows" do
+        PDF::Reader.open(filename, :password => "apples") do |reader|
+          expect(reader.encrypted?).to eql(true)
+          expect(reader.permissions).to have_attributes(
+            :print? => false, :print_high_quality? => false, :modify? => false,
+            :copy? => true, :annotate? => false, :fill_forms? => false,
+            :extract_for_accessibility? => true, :assemble? => false
           )
         end
       end
@@ -660,6 +776,19 @@ describe PDF::Reader, "integration specs" do
       end
 
     end
+
+    context "permissions" do
+      it "reports what the document allows" do
+        PDF::Reader.open(filename, :password => "apples") do |reader|
+          expect(reader.encrypted?).to eql(true)
+          expect(reader.permissions).to have_attributes(
+            :print? => false, :print_high_quality? => false, :modify? => false,
+            :copy? => false, :annotate? => false, :fill_forms? => false,
+            :extract_for_accessibility? => true, :assemble? => false
+          )
+        end
+      end
+    end
   end
 
   context "encrypted_version4_revision4_128bit_aes_user_pass_apples_unenc_metadata" do
@@ -710,6 +839,19 @@ describe PDF::Reader, "integration specs" do
       end
 
     end
+
+    context "permissions" do
+      it "reports what the document allows" do
+        PDF::Reader.open(filename, :password => "apples") do |reader|
+          expect(reader.encrypted?).to eql(true)
+          expect(reader.permissions).to have_attributes(
+            :print? => false, :print_high_quality? => false, :modify? => false,
+            :copy? => false, :annotate? => false, :fill_forms? => false,
+            :extract_for_accessibility? => true, :assemble? => false
+          )
+        end
+      end
+    end
   end
 
   context "encrypted_version5_revision5_256bit_aes_user_pass_apples_enc_metadata" do
@@ -758,6 +900,19 @@ describe PDF::Reader, "integration specs" do
         end
       end
 
+    end
+
+    context "permissions" do
+      it "reports what the document allows" do
+        PDF::Reader.open(filename, :password => "apples") do |reader|
+          expect(reader.encrypted?).to eql(true)
+          expect(reader.permissions).to have_attributes(
+            :print? => true, :print_high_quality? => true, :modify? => true,
+            :copy? => true, :annotate? => true, :fill_forms? => true,
+            :extract_for_accessibility? => true, :assemble? => true
+          )
+        end
+      end
     end
   end
 
@@ -809,6 +964,19 @@ describe PDF::Reader, "integration specs" do
       end
 
     end
+
+    context "permissions" do
+      it "reports what the document allows" do
+        PDF::Reader.open(filename, :password => "apples") do |reader|
+          expect(reader.encrypted?).to eql(true)
+          expect(reader.permissions).to have_attributes(
+            :print? => true, :print_high_quality? => true, :modify? => true,
+            :copy? => true, :annotate? => true, :fill_forms? => true,
+            :extract_for_accessibility? => true, :assemble? => true
+          )
+        end
+      end
+    end
   end
 
   context "encrypted_version5_revision6_256bit_aes_user_pass_apples_enc_metadata" do
@@ -855,6 +1023,19 @@ describe PDF::Reader, "integration specs" do
             :Producer=>"LibreOffice 3.3",
             :CreationDate=>"D:20110814231057+10'00'",
             :ModDate=>"D:20170115224358+11'00'"
+          )
+        end
+      end
+    end
+
+    context "permissions" do
+      it "reports what the document allows" do
+        PDF::Reader.open(filename, :password => "apples") do |reader|
+          expect(reader.encrypted?).to eql(true)
+          expect(reader.permissions).to have_attributes(
+            :print? => false, :print_high_quality? => false, :modify? => false,
+            :copy? => false, :annotate? => false, :fill_forms? => false,
+            :extract_for_accessibility? => true, :assemble? => false
           )
         end
       end
@@ -910,6 +1091,19 @@ describe PDF::Reader, "integration specs" do
         end
       end
     end
+
+    context "permissions" do
+      it "reports what the document allows" do
+        PDF::Reader.open(filename, :password => "apples") do |reader|
+          expect(reader.encrypted?).to eql(true)
+          expect(reader.permissions).to have_attributes(
+            :print? => false, :print_high_quality? => false, :modify? => false,
+            :copy? => false, :annotate? => false, :fill_forms? => false,
+            :extract_for_accessibility? => true, :assemble? => false
+          )
+        end
+      end
+    end
   end
 
   context "Encrypted PDF with an xref stream" do
@@ -926,6 +1120,19 @@ describe PDF::Reader, "integration specs" do
     it "correctly parses indirect objects" do
       PDF::Reader.open(filename) do |reader|
         expect { reader.objects.values }.not_to raise_error
+      end
+    end
+
+    context "permissions" do
+      it "reports what the document allows" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.encrypted?).to eql(true)
+          expect(reader.permissions).to have_attributes(
+            :print? => true, :print_high_quality? => true, :modify? => true,
+            :copy? => true, :annotate? => true, :fill_forms? => true,
+            :extract_for_accessibility? => true, :assemble? => true
+          )
+        end
       end
     end
   end

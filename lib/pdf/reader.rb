@@ -52,6 +52,7 @@ module PDF
   #   puts reader.info
   #   puts reader.metadata
   #   puts reader.page_count
+  #   puts reader.permissions.copy?
   #
   # == Iterating over page content
   #
@@ -175,6 +176,27 @@ module PDF
         outline = @objects.deref_hash(root[:Outlines]) || {}
         outline_items(outline[:First], Set.new)
       end
+    end
+
+    # True when this PDF is encrypted. PDF::Reader decrypts it while reading, using the
+    # :password option when the document needs one.
+    #
+    #: () -> bool
+    def encrypted?
+      @objects.encrypted?
+    end
+
+    # What this PDF allows a user to do with it, such as print or copy text. See
+    # PDF::Reader::Permissions. Everything is allowed when the PDF isn't encrypted, or
+    # its encryption doesn't record permissions.
+    #
+    #: () -> PDF::Reader::Permissions
+    def permissions
+      encrypt = @objects.deref_hash(@objects.trailer[:Encrypt]) || {}
+      PDF::Reader::Permissions.new(
+        @objects.deref_integer(encrypt[:P]),
+        @objects.deref_integer(encrypt[:R])
+      )
     end
 
     # To number of pages in this PDF
@@ -325,6 +347,7 @@ require 'pdf/reader/annotation'
 require 'pdf/reader/destination'
 require 'pdf/reader/destination_resolver'
 require 'pdf/reader/outline_item'
+require 'pdf/reader/permissions'
 require 'pdf/reader/point'
 require 'pdf/reader/print_receiver'
 require 'pdf/reader/rectangle'
