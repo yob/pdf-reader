@@ -76,9 +76,7 @@ module PDF
         runs = NoTextFilter.exclude_empty_strings(runs)
 
         if opts.fetch(:merge, true)
-          runs = merge_runs(runs)
-          # spaces only matter between words, so drop the ones that didn't merge into a run
-          runs = runs.reject { |run| run.text.strip.empty? }
+          runs = TextRunMerger.merge(runs)
         end
 
         if (only_filter = opts.fetch(:only, nil))
@@ -208,37 +206,6 @@ module PDF
           Point.new(pt.y * -1, pt.x)
         else
           pt
-        end
-      end
-
-      # take a collection of TextRun objects and merge any that are in close
-      # proximity
-      #
-      #: (Array[PDF::Reader::TextRun]) -> Array[PDF::Reader::TextRun]
-      def merge_runs(runs)
-        lines = [] #: Array[Array[PDF::Reader::TextRun]]
-        runs.sort.each do |char|
-          line = lines.last
-          if line && line.fetch(0).same_baseline?(char)
-            line << char
-          else
-            lines << [char]
-          end
-        end
-        lines.flat_map { |chars|
-          group_chars_into_runs(chars.sort_by { |char| [char.x, -char.y] })
-        }.sort
-      end
-
-      def group_chars_into_runs(chars)
-        chars.each_with_object([]) do |char, runs|
-          if runs.empty?
-            runs << char
-          elsif runs.last.mergable?(char)
-            runs[-1] = runs.last + char
-          else
-            runs << char
-          end
         end
       end
 
