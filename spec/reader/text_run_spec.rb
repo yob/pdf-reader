@@ -118,7 +118,7 @@ describe PDF::Reader::TextRun do
         let(:two)   { PDF::Reader::TextRun.new(one.endx+12, y, width, font+1, "B")}
 
         it "returns true" do
-          expect(one.mergable?(two)).to be_falsey
+          expect(one.mergable?(two)).to be_truthy
         end
       end
 
@@ -134,6 +134,24 @@ describe PDF::Reader::TextRun do
       context "when the two runs have identical X values but different Y" do
         let(:one)   { PDF::Reader::TextRun.new(x, y,     width, font,   "A")}
         let(:two)   { PDF::Reader::TextRun.new(x, y + 1, width, font+1, "B")}
+
+        it "returns false" do
+          expect(one.mergable?(two)).to be_falsey
+        end
+      end
+
+      context "when the second run is a smaller, raised superscript" do
+        let(:one)   { PDF::Reader::TextRun.new(x,        y,     width, font, "A")}
+        let(:two)   { PDF::Reader::TextRun.new(one.endx, y + 5, width, 8,    "2")}
+
+        it "returns true" do
+          expect(one.mergable?(two)).to be_truthy
+        end
+      end
+
+      context "when the second run is less than half the size of the first" do
+        let(:one)   { PDF::Reader::TextRun.new(x,        y, width, font, "A")}
+        let(:two)   { PDF::Reader::TextRun.new(one.endx, y, width, 5,    "B")}
 
         it "returns false" do
           expect(one.mergable?(two)).to be_falsey
@@ -168,6 +186,27 @@ describe PDF::Reader::TextRun do
         expect(result.y).to     eq(20)
         expect(result.width).to eq(61.2)
         expect(result.text).to  eq("AB")
+      end
+    end
+
+    context "when the first run is a superscript" do
+      let(:one)   { PDF::Reader::TextRun.new(x,        y + 5, 4,     8,    "3")}
+      let(:two)   { PDF::Reader::TextRun.new(one.endx, y,     width, font, "Note")}
+
+      it "returns a run on the baseline and at the size of the second run" do
+        result = one + two
+        expect(result.y).to         eq(20)
+        expect(result.font_size).to eq(12)
+        expect(result.text).to      eq("3Note")
+      end
+    end
+
+    context "when the second run is a space drawn in a larger font" do
+      let(:one)   { PDF::Reader::TextRun.new(x,        y, width, 8,    "Note")}
+      let(:two)   { PDF::Reader::TextRun.new(one.endx, y, 3,     font, " ")}
+
+      it "returns a run at the size of the first run" do
+        expect((one + two).font_size).to eq(8)
       end
     end
 

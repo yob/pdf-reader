@@ -105,30 +105,50 @@ class PDF::Reader
     #
     #: (PDF::Reader::TextRun) -> bool
     def mergable?(other)
-      same_baseline?(other) && font_size == other.font_size &&
-        rendering_mode == other.rendering_mode && mergable_range.include?(other.x)
+      same_line?(other) && rendering_mode == other.rendering_mode &&
+        mergable_range.include?(other.x)
     end
 
-    # true when the two runs sit on the same baseline. PDFs often position glyphs with tiny
-    # rounding errors, so baselines that should match can differ by a fraction of a point
+    # true when the two runs belong on the same line of text: the same size and baseline, or
+    # one is a smaller superscript or subscript drawn within the height of the other
     #
     #: (PDF::Reader::TextRun) -> bool
-    def same_baseline?(other)
-      (y - other.y).abs < [font_size, other.font_size].min * 0.01
+    def same_line?(other)
+      if font_size == other.font_size
+        (y - other.y).abs < font_size * 0.01
+      else
+        sizes = [font_size, other.font_size]
+        sizes.min.to_f >= sizes.max.to_f * 0.5 && overlaps_vertically?(other)
+      end
+    end
+
+    # true when the two runs share at least half the height of the smaller one
+    #
+    #: (PDF::Reader::TextRun) -> bool
+    def overlaps_vertically?(other)
+      overlap = [endy, other.endy].min - [y, other.y].max
+      overlap >= [font_size, other.font_size].min * 0.5
     end
 
     #: (PDF::Reader::TextRun) -> PDF::Reader::TextRun
     def +(other)
       raise ArgumentError, "#{other} cannot be merged with this run" unless mergable?(other)
 
+      # the merged run takes the baseline and size of the main text, not a superscript, a
+      # subscript, or a space drawn in another font
+      base = self
+      if font_size != other.font_size
+        base = [self, other].max_by { |run| [run.text.strip.length, run.font_size] } || self
+      end
       # Some PDFs render explicit space characters, some don't. We'll merge runs with an extra
       # space if we suspect this file is using text positioning as pseudo spaces
       already_spaced = text.end_with?(" ") || other.text.start_with?(" ")
-      if already_spaced || (other.x - endx) < (font_size * 0.2)
-        TextRun.new(x, y, other.endx - x, font_size, text + other.text, rendering_mode)
+      merged_text = if already_spaced || (other.x - endx) < (base.font_size * 0.2)
+        text + other.text
       else
-        TextRun.new(x, y, other.endx - x, font_size, "#{text} #{other.text}", rendering_mode)
+        "#{text} #{other.text}"
       end
+      TextRun.new(x, base.y, other.endx - x, base.font_size, merged_text, rendering_mode)
     end
 
     #: () -> String

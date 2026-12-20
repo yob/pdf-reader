@@ -488,6 +488,9 @@ data/standard_font_with_no_difference.pdf:
 data/stream-with-indirect-filters.pdf:
   :bytes: 1089
   :md5: 1c3a3b5454d39a5ee6886ef3e81cc266
+data/sub_superscripts.pdf:
+  :bytes: 1212
+  :md5: 1d2c4c2e85f22732aae787223e8adfa8
 data/surrogate_pair_integration_sample.pdf:
   :bytes: 1210387
   :md5: abc393e941d2aeb7a64f5e2ab1b58a92
