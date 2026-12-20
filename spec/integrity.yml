@@ -416,6 +416,9 @@ data/overlapping-chars-xy-fake-bold.pdf:
 data/override_inherited_attributes.pdf:
   :bytes: 1140
   :md5: d0d37dce31110dc5ba6b85d0c0dba608
+data/page_labels.pdf:
+  :bytes: 3619
+  :md5: 38b85aa68c39366c00d96682e1560bdb
 data/pages_object_missing_type.pdf:
   :bytes: 892
   :md5: 75b9eaa9e466e059d6a67c6bcd94e49c

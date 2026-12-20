@@ -58,6 +58,8 @@ module PDF
         @resources = nil #: PDF::Reader::Resources | nil
         @destinations = options[:destinations] ||
           DestinationResolver.new(objects) #: PDF::Reader::DestinationResolver
+        @page_labels = options[:page_labels] ||
+          PageLabelResolver.new(objects) #: PDF::Reader::PageLabelResolver
 
         if @page_object.empty?
           raise InvalidPageError, "Invalid page: #{pagenum}"
@@ -69,6 +71,15 @@ module PDF
       #: () -> Integer
       def number
         @pagenum
+      end
+
+      # The label a viewer shows for this page, like "iv" or "A-3". nil when the PDF doesn't
+      # label its pages
+      #
+      #: () -> String?
+      def label
+        labels = @page_labels.labels
+        labels && labels[@pagenum - 1]
       end
 
       # return a friendly string representation of this page

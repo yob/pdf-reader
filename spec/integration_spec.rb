@@ -1596,6 +1596,36 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with page labels" do
+    let(:filename) { pdf_spec_file("page_labels") }
+
+    it "labels each page from the range it falls in" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.pages.map(&:label)).to eq(["Cover", "i", "ii", "1", "2", "A-8", "Z", "AA"])
+      end
+    end
+  end
+
+  context "PDF that repeats the start of a page label range" do
+    let(:filename) { pdf_spec_file("inline_image") }
+
+    it "numbers the pages from that range" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.pages.map(&:label)).to eq(["1", "2", "3"])
+      end
+    end
+  end
+
+  context "PDF with no page labels" do
+    let(:filename) { pdf_spec_file("cairo-basic") }
+
+    it "returns nil" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).label).to be_nil
+      end
+    end
+  end
+
   context "PDF with a form" do
     let(:filename) { pdf_spec_file("forms") }
 
