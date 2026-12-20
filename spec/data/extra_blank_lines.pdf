@@ -1,0 +1,90 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 1590 >>
+stream
+BT
+/F1 8 Tf
+1 0 0 1 40 800 Tm
+(This file reproduces issue #93: Page#text adds blank lines that aren't on the page.) Tj
+/F1 8 Tf
+1 0 0 1 40 790 Tm
+(The heading below is 10pt text wrapped onto two lines, 13pt apart, so Page#text) Tj
+/F1 8 Tf
+1 0 0 1 40 780 Tm
+(should print them on adjacent lines. The list after it is 8pt text, 10pt apart.) Tj
+/F1 10 Tf
+1 0 0 1 40 750 Tm
+(A heading that is too long to fit on one line, so it wraps onto) Tj
+/F1 10 Tf
+1 0 0 1 40 737 Tm
+(a second line, like the BORME heading in #93) Tj
+/F1 8 Tf
+1 0 0 1 40 715 Tm
+(1. a list item, 10pt below the one above it) Tj
+/F1 8 Tf
+1 0 0 1 40 705 Tm
+(2. a list item, 10pt below the one above it) Tj
+/F1 8 Tf
+1 0 0 1 40 695 Tm
+(3. a list item, 10pt below the one above it) Tj
+/F1 8 Tf
+1 0 0 1 40 685 Tm
+(4. a list item, 10pt below the one above it) Tj
+/F1 8 Tf
+1 0 0 1 40 675 Tm
+(5. a list item, 10pt below the one above it) Tj
+/F1 8 Tf
+1 0 0 1 40 665 Tm
+(6. a list item, 10pt below the one above it) Tj
+/F1 8 Tf
+1 0 0 1 40 655 Tm
+(7. a list item, 10pt below the one above it) Tj
+/F1 8 Tf
+1 0 0 1 40 645 Tm
+(8. a list item, 10pt below the one above it) Tj
+/F1 8 Tf
+1 0 0 1 40 635 Tm
+(9. a list item, 10pt below the one above it) Tj
+/F1 8 Tf
+1 0 0 1 40 625 Tm
+(10. a list item, 10pt below the one above it) Tj
+/F1 8 Tf
+1 0 0 1 40 615 Tm
+(11. a list item, 10pt below the one above it) Tj
+/F1 8 Tf
+1 0 0 1 40 605 Tm
+(12. a list item, 10pt below the one above it) Tj
+/F1 8 Tf
+1 0 0 1 40 595 Tm
+(13. a list item, 10pt below the one above it) Tj
+/F1 8 Tf
+1 0 0 1 40 585 Tm
+(14. a list item, 10pt below the one above it) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001882 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1979
+%%EOF
