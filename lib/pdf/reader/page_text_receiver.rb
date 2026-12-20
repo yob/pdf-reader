@@ -76,7 +76,8 @@ module PDF
         runs = NoTextFilter.exclude_empty_strings(runs)
 
         if opts.fetch(:merge, true)
-          runs = TextRunMerger.merge(runs)
+          # unicode_scripts: false keeps superscripts and subscripts as plain characters
+          runs = TextRunMerger.merge(runs, unicode_scripts: opts.fetch(:unicode_scripts, true))
         end
 
         if (only_filter = opts.fetch(:only, nil))

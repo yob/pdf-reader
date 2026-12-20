@@ -1403,12 +1403,32 @@ describe PDF::Reader, "integration specs" do
   context "PDF with superscripts and subscripts" do
     let(:filename) { pdf_spec_file("sub_superscripts") }
 
-    it "merges them into the text next to them" do
+    it "merges them into the text next to them, using their Unicode forms" do
       PDF::Reader.open(filename) do |reader|
         expect(reader.page(1).runs.map(&:text)).to include(
+          "Water is H₂O and energy is E = mc².",
+          "Crystals in the P2₁ space group.",
+          "As the court held.³ The next sentence.",
+        )
+      end
+    end
+
+    it "keeps them as plain characters when unicode_scripts is false" do
+      PDF::Reader.open(filename) do |reader|
+        page = reader.page(1)
+        expect(page.runs(unicode_scripts: false).map(&:text)).to include(
           "Water is H2O and energy is E = mc2.",
           "Crystals in the P21 space group.",
           "As the court held.3 The next sentence.",
+        )
+        expect(page.text(unicode_scripts: false)).to include("Water is H2O and energy is E = mc2.")
+      end
+    end
+
+    it "leaves superscripts and subscripts with no Unicode forms as they are" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).runs.map(&:text)).to include(
+          "The Rmerge value has no Unicode subscript g."
         )
       end
     end
