@@ -1596,6 +1596,39 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "tagged PDF with a language" do
+    let(:filename) { pdf_spec_file("cmap_bfrange_multi_codepoint") }
+
+    it "is tagged and reports its language" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.tagged?).to eq(true)
+        expect(reader.language).to eq("en")
+      end
+    end
+  end
+
+  context "encrypted PDF with a language and no MarkInfo" do
+    let(:filename) { pdf_spec_file("encrypted_version2_revision3_128bit_rc4_blank_user_pass") }
+
+    it "isn't tagged and reports its decrypted language" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.tagged?).to eq(false)
+        expect(reader.language).to eq("en-AU")
+      end
+    end
+  end
+
+  context "PDF with an empty MarkInfo and no language" do
+    let(:filename) { pdf_spec_file("clearscan") }
+
+    it "isn't tagged and has no language" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.tagged?).to eq(false)
+        expect(reader.language).to be_nil
+      end
+    end
+  end
+
   context "PDF with page labels" do
     let(:filename) { pdf_spec_file("page_labels") }
 
