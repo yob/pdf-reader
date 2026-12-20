@@ -83,6 +83,34 @@ describe PDF::Reader::TextRun do
           expect(one.mergable?(two)).to be_falsey
         end
       end
+
+      context "when the baselines jitter either side of a whole number" do
+        let(:one)   { PDF::Reader::TextRun.new(x,         y + 0.0001, width, font, "A")}
+        let(:two)   { PDF::Reader::TextRun.new(one.endx, y - 0.0001, width, font, "B")}
+
+        it "returns true" do
+          expect(one.mergable?(two)).to be_truthy
+          expect((one + two).text).to eq("AB")
+        end
+      end
+
+      context "when the baselines differ by more than a rounding error" do
+        let(:one)   { PDF::Reader::TextRun.new(x,         y,       width, font, "A")}
+        let(:two)   { PDF::Reader::TextRun.new(one.endx, y - 0.7, width, font, "B")}
+
+        it "returns false" do
+          expect(one.mergable?(two)).to be_falsey
+        end
+      end
+
+      context "when the second run is raised a little, like a superscript" do
+        let(:one)   { PDF::Reader::TextRun.new(x,         y,     width, font, "A")}
+        let(:two)   { PDF::Reader::TextRun.new(one.endx, y + 2, width, font, "B")}
+
+        it "returns false" do
+          expect(one.mergable?(two)).to be_falsey
+        end
+      end
     end
     context "the font_sizes do not match" do
       context "when the two runs are within 1x font_size of each other" do

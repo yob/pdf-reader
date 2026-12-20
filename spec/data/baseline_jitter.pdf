@@ -1,0 +1,77 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 520 200] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 776 >>
+stream
+BT
+/F1 12 Tf
+1 0 0 1 40 160 Tm
+(Glyph baselines on the next lines differ by a tiny fraction of a point.) Tj
+1 0 0 1 40 130 Tm
+0 Ts
+(Example) Tj
+-0.0001 Ts
+( Sports Club) Tj
+1 0 0 1 40 100 Tm
+0.004 Ts (c) Tj
+-0.004 Ts (/) Tj
+0.004 Ts (o) Tj
+-0.004 Ts ( ) Tj
+0.004 Ts (T) Tj
+-0.004 Ts (h) Tj
+0.004 Ts (e) Tj
+-0.004 Ts ( ) Tj
+0.004 Ts (T) Tj
+-0.004 Ts (r) Tj
+0.004 Ts (e) Tj
+-0.004 Ts (a) Tj
+0.004 Ts (s) Tj
+-0.004 Ts (u) Tj
+0.004 Ts (r) Tj
+-0.004 Ts (e) Tj
+0.004 Ts (r) Tj
+-0.004 Ts (,) Tj
+0.004 Ts ( ) Tj
+-0.004 Ts (1) Tj
+0.004 Ts ( ) Tj
+-0.004 Ts (M) Tj
+0.004 Ts (a) Tj
+-0.004 Ts (i) Tj
+0.004 Ts (n) Tj
+-0.004 Ts ( ) Tj
+0.004 Ts (S) Tj
+-0.004 Ts (t) Tj
+0.004 Ts (r) Tj
+-0.004 Ts (e) Tj
+0.004 Ts (e) Tj
+-0.004 Ts (t) Tj
+0 Ts
+1 0 0 1 40 70 Tm
+(Back to a single baseline.) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001067 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1164
+%%EOF

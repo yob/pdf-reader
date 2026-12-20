@@ -23,6 +23,9 @@ data/annotations.pdf:
 data/ascii85_filter.pdf:
   :bytes: 21288
   :md5: 49502f60a3f058e20d0564312c9dda2b
+data/baseline_jitter.pdf:
+  :bytes: 1348
+  :md5: 9993227133d1e44d35fd12b0961ac105
 data/cairo-basic.pdf:
   :bytes: 9659
   :md5: 88be82e60534bfa5f85b9ec0697ec6d6
