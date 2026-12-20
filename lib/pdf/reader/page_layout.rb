@@ -23,17 +23,18 @@ class PDF::Reader
     # runs are never placed on top of each other so none of it is lost
     MAX_GRID_SIZE = 2000 #: Integer
 
-    # The runs that share a baseline, placed on the grid left to right
+    # The runs that share a baseline, placed left to right, and the row they're in counted
+    # from the top of their block
     class Line
-      #: Numeric
-      attr_reader :baseline
+      #: Integer
+      attr_reader :row
 
       #: Array[PDF::Reader::PageLayout::Placement]
       attr_reader :placements
 
-      #: (Numeric, Array[PDF::Reader::PageLayout::Placement]) -> void
-      def initialize(baseline, placements)
-        @baseline = baseline #: Numeric
+      #: (Integer, Array[PDF::Reader::PageLayout::Placement]) -> void
+      def initialize(row, placements)
+        @row = row #: Integer
         @placements = placements.freeze #: Array[PDF::Reader::PageLayout::Placement]
         freeze
       end
@@ -42,6 +43,45 @@ class PDF::Reader
       def end_col
         last = @placements.last
         last ? last.end_col : 0
+      end
+    end
+
+    # The lines of a region with no blank space across it, like a paragraph or a table cell.
+    # A block is placed on the grid as a unit, by its top left corner, so blocks with the same
+    # top or left edge on the page line up in the text too
+    class Block
+      # the top and bottom of the block's text on the page, in points
+      #: Numeric
+      attr_reader :top
+
+      #: Numeric
+      attr_reader :bottom
+
+      #: Array[PDF::Reader::PageLayout::Line]
+      attr_reader :lines
+
+      #: (Numeric, Numeric, Array[PDF::Reader::PageLayout::Line]) -> void
+      def initialize(top, bottom, lines)
+        @top = top #: Numeric
+        @bottom = bottom #: Numeric
+        @lines = lines.freeze #: Array[PDF::Reader::PageLayout::Line]
+        freeze
+      end
+
+      #: () -> Integer
+      def left_col
+        @lines.map { |line| line.placements.fetch(0).col }.min || 0
+      end
+
+      #: () -> Integer
+      def end_col
+        @lines.map(&:end_col).max || 0
+      end
+
+      # true when the two blocks share some of the same height on the page
+      #: (PDF::Reader::PageLayout::Block) -> bool
+      def beside?(other)
+        @bottom < other.top && other.bottom < @top
       end
     end
 
@@ -101,34 +141,90 @@ class PDF::Reader
       # the page is too small to fit a single row of text
       return "" if @mediabox.height < @mean_font_size
 
-      render(assign_rows(layout(TextRegion.new(@runs, @mean_font_size / 2), 0)))
+      render(place_blocks(blocks(TextRegion.new(@runs, @mean_font_size / 2))))
     end
 
     private
 
-    # Place the lines in a region of the page. Regions either side of a gutter,
-    # like the columns of a two column article, are placed independently so
-    # text in one can't push text in the other around. The region right of a
-    # gutter is shifted right if needed so it starts after everything on its
-    # left.
+    # Split a region of the page along its gaps until each part has no blank space across it,
+    # and make a block from each part
     #
-    # shift is the number of columns to move every run in the region right by.
-    #
-    #: (PDF::Reader::TextRegion, Integer) -> Array[PDF::Reader::PageLayout::Line]
-    def layout(region, shift)
-      if (columns = region.columns)
-        left, right = columns
-        left_lines = layout(left, shift)
-        left_end = left_lines.map(&:end_col).max || 0
-        right_start = right.runs.map(&:x).min || 0
-        left_lines + layout(right, [shift, left_end + COLUMN_GAP - col_for(right_start)].max)
-      elsif (rows = region.rows)
-        rows.flat_map { |row| layout(row, shift) }
+    #: (PDF::Reader::TextRegion) -> Array[PDF::Reader::PageLayout::Block]
+    def blocks(region)
+      if (parts = region.columns || region.rows)
+        parts.flat_map { |part| blocks(part) }
       else
-        group_by_baseline(region.runs, &:y).map { |runs|
-          Line.new(runs.fetch(0).y, place_in_columns(runs.sort_by(&:x), shift))
-        }
+        [block_for(region.runs)]
       end
+    end
+
+    # A block's lines have no blank space between them, so each line goes at most one row below
+    # the line above it, even when its baseline would round to a row further down. A line that
+    # rounds to the same row as the line above shares it, unless their text would overlap.
+    #
+    #: (Array[PDF::Reader::TextRun]) -> PDF::Reader::PageLayout::Block
+    def block_for(runs)
+      row = 0
+      above = nil #: Numeric?
+      in_row = [] #: Array[PDF::Reader::PageLayout::Placement]
+      lines = group_by_baseline(runs, &:y).map { |line_runs|
+        y = line_runs.fetch(0).y
+        placements = place_in_columns(line_runs.sort_by(&:x))
+        if above && (row_for(y) > row_for(above) || collide?(in_row, placements))
+          row += 1
+          in_row = []
+        end
+        above = y
+        in_row += placements
+        Line.new(row, placements)
+      }
+      top = runs.map { |run| run.y + run.font_size * 0.8 }.max || 0
+      bottom = runs.map { |run| run.y - run.font_size * 0.2 }.min || 0
+      Block.new(top, bottom, lines)
+    end
+
+    # Place each block on the grid with its top left corner in the cell nearest the top left of
+    # its text on the page. Blocks whose text would run into a block to their right push that
+    # block right, and every block with the same left edge moves with it, so columns stay
+    # straight. A block that would overlap text already placed moves down, as a unit, until it
+    # fits.
+    #
+    #: (Array[PDF::Reader::PageLayout::Block]) -> Array[Array[PDF::Reader::PageLayout::Placement]]
+    def place_blocks(blocks)
+      shifts = column_shifts(blocks)
+      page_top = blocks.map(&:top).max || 0
+      rows = [] #: Array[Array[PDF::Reader::PageLayout::Placement]]
+      blocks.sort_by { |block| [-block.top, block.left_col] }.each do |block|
+        shift = shifts.fetch(block.left_col)
+        lines = block.lines.map { |line|
+          [line.row, line.placements.map { |p| Placement.new(p.run, p.col + shift) }]
+        }
+        row = ((page_top - block.top) / row_height).round.to_i
+        row += 1 while lines.any? { |offset, placed| collide?(rows[row + offset] || [], placed) }
+        lines.each do |offset, placed|
+          rows << [] while rows.size <= row + offset
+          rows.fetch(row + offset).concat(placed)
+        end
+      end
+      rows
+    end
+
+    # How many columns to move the blocks that start in each column right by, so they start
+    # after the text in any block beside them on their left. Blocks that start in the same
+    # column all move by the same amount.
+    #
+    #: (Array[PDF::Reader::PageLayout::Block]) -> Hash[Integer, Integer]
+    def column_shifts(blocks)
+      shifts = {} #: Hash[Integer, Integer]
+      blocks.group_by(&:left_col).sort.each do |col, starting_here|
+        ends = starting_here.flat_map { |block|
+          blocks.select { |left| left.left_col < col && left.beside?(block) }.map { |left|
+            left.end_col + shifts.fetch(left.left_col) + COLUMN_GAP - col
+          }
+        }
+        shifts[col] = [ends.max || 0, 0].max
+      end
+      shifts
     end
 
     # Group items whose baselines are within baseline_tolerance of the top item
@@ -149,49 +245,15 @@ class PDF::Reader
       groups
     end
 
-    # Assign each line to a grid row, top to bottom. A line goes in the row
-    # nearest its baseline, unless it would collide with text already in that
-    # row. In that case it moves down to the first row where it fits.
-    #
-    # Lines from different regions that are within baseline_tolerance of each
-    # other (eg the cells in a table row) are kept together: they go in the row
-    # nearest the top one's baseline, and if any of them has to move down they
-    # all do.
-    #
-    #: (Array[PDF::Reader::PageLayout::Line]) -> Array[Array[PDF::Reader::PageLayout::Placement]]
-    def assign_rows(lines)
-      rows = [] #: Array[Array[PDF::Reader::PageLayout::Placement]]
-      group_by_baseline(lines, &:baseline).each do |group|
-        start = first_free_row(rows, row_for(group.fetch(0).baseline), group.flat_map(&:placements))
-        group.each do |line|
-          row = first_free_row(rows, start, line.placements)
-          rows << [] while rows.size <= row
-          rows.fetch(row).concat(line.placements)
-        end
-      end
-      rows
-    end
-
-    # the first row from row down where placements fit without colliding
-    #: (
-    #|   Array[Array[PDF::Reader::PageLayout::Placement]],
-    #|   Integer,
-    #|   Array[PDF::Reader::PageLayout::Placement]
-    #| ) -> Integer
-    def first_free_row(rows, row, placements)
-      row += 1 while rows[row] && collide?(rows.fetch(row), placements)
-      row
-    end
-
     # Assign each run in a line to a column. A run starts at the column nearest
-    # its x position (moved right by shift), or just after the previous run if
-    # that's further right, so runs in a line never overwrite each other.
+    # its x position, or just after the previous run if that's further right, so
+    # runs in a line never overwrite each other.
     #
-    #: (Array[PDF::Reader::TextRun], Integer) -> Array[PDF::Reader::PageLayout::Placement]
-    def place_in_columns(runs, shift)
+    #: (Array[PDF::Reader::TextRun]) -> Array[PDF::Reader::PageLayout::Placement]
+    def place_in_columns(runs)
       placements = [] #: Array[PDF::Reader::PageLayout::Placement]
       runs.each do |run|
-        col = col_for(run.x) + shift
+        col = col_for(run.x)
         previous = placements.last
         col = [col, previous.end_col + gap_between(previous.run, run)].max if previous
         placements << Placement.new(run, col)
