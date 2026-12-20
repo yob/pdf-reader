@@ -1,0 +1,49 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 520 200] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 433 >>
+stream
+BT
+/F1 12 Tf
+100 Tz
+1 0 0 1 40 160 Tm
+(This file draws text with the Tz operator \(horizontal scaling\).) Tj
+100 Tz
+1 0 0 1 40 145 Tm
+(The next line is stretched to 200% of its normal width.) Tj
+100 Tz
+1 0 0 1 40 130 Tm
+(Page#text should not put spaces between its letters \(#509\).) Tj
+200 Tz
+1 0 0 1 40 100 Tm
+(about a regression to original chaos) Tj
+100 Tz
+1 0 0 1 40 70 Tm
+(Back to normal width after the stretched line.) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000724 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+821
+%%EOF

@@ -1370,6 +1370,20 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with text stretched by the Tz operator" do
+    let(:filename) { pdf_spec_file("horizontal_scaling") }
+
+    # without the scaling applied to glyph widths, every letter on the stretched line looks like
+    # a separate word (#509)
+    it "extracts the stretched text without spaces between letters" do
+      PDF::Reader.open(filename) do |reader|
+        lines = reader.page(1).text.lines.map(&:strip).reject(&:empty?)
+        expect(lines[3]).to eq("about a regression to original chaos")
+        expect(lines[4]).to eq("Back to normal width after the stretched line.")
+      end
+    end
+  end
+
   context "PDF with a page that's missing the MediaBox attribute" do
     let(:filename) { pdf_spec_file("mediabox_missing") }
 
