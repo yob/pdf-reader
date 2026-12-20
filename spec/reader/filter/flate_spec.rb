@@ -7,7 +7,7 @@ describe PDF::Reader::Filter::Flate do
       let(:deflated_path) {
         File.dirname(__FILE__) + "/../../data/hello-world.z"
       }
-      let(:deflated_data) { binread(deflated_path) }
+      let(:deflated_data) { File.binread(deflated_path) }
       it "inflates correctly" do
         filter = PDF::Reader::Filter::Flate.new
         expect(filter.filter(deflated_data)).to eql("hello world, 2020 is quite the year")
@@ -18,7 +18,7 @@ describe PDF::Reader::Filter::Flate do
       let(:deflated_path) {
         File.dirname(__FILE__) + "/../../data/stream-with-extra-byte.z"
       }
-      let(:deflated_data) { binread(deflated_path) }
+      let(:deflated_data) { File.binread(deflated_path) }
       it "inflates correctly" do
         filter = PDF::Reader::Filter::Flate.new
         result = filter.filter(deflated_data)
@@ -31,7 +31,7 @@ describe PDF::Reader::Filter::Flate do
       let(:deflated_path) {
         File.dirname(__FILE__) + "/../../data/hello-world.deflate"
       }
-      let(:deflated_data) { binread(deflated_path) }
+      let(:deflated_data) { File.binread(deflated_path) }
       it "inflates correctly" do
         filter = PDF::Reader::Filter::Flate.new
         expect(filter.filter(deflated_data)).to eql("hello world, 2020 is quite the year")
@@ -44,7 +44,7 @@ describe PDF::Reader::Filter::Flate do
       let(:deflated_path) {
         File.dirname(__FILE__) + "/../../data/hello-world.gz"
       }
-      let(:deflated_data) { binread(deflated_path) }
+      let(:deflated_data) { File.binread(deflated_path) }
       it "inflates correctly" do
         filter = PDF::Reader::Filter::Flate.new
         expect(filter.filter(deflated_data)).to eql("hello world, 2020 is quite the year")
@@ -58,8 +58,8 @@ describe PDF::Reader::Filter::Flate do
       let(:depredicted_path) {
         File.dirname(__FILE__) + "/../../data/deflated_with_predictors_result.dat"
       }
-      let(:deflated_data) { binread(deflated_path) }
-      let(:depredicted_data) { binread(depredicted_path) }
+      let(:deflated_data) { File.binread(deflated_path) }
+      let(:depredicted_data) { File.binread(depredicted_path) }
 
       it "inflates the data" do
         filter = PDF::Reader::Filter::Flate.new(

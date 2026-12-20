@@ -51,7 +51,7 @@ puts reader.info
 
 If you open a PDF with File#open or IO#open, I strongly recommend using "rb"
 mode to ensure the file isn't mangled by ruby being 'helpful'. This is
-particularly important on windows and MRI >= 1.9.2.
+particularly important on windows.
 
 ```ruby
 File.open("somefile.pdf", "rb") do |io|

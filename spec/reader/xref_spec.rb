@@ -19,7 +19,7 @@ describe PDF::Reader::XRef do
       end
       context "as a StringIO" do
         it "loads all xrefs correctly" do
-          data = StringIO.new(binread(pdf_spec_file("cairo-basic")))
+          data = StringIO.new(File.binread(pdf_spec_file("cairo-basic")))
           tbl  = PDF::Reader::XRef.new(data)
           # 1 xref table with 16 items (ignore the first)
           expect(tbl.xref.keys.size).to eql(15)
@@ -37,7 +37,7 @@ describe PDF::Reader::XRef do
       end
       context "as a StringIO" do
         it "loads all xrefs correctly from a StringIO" do
-          data = StringIO.new(binread(pdf_spec_file("cairo-unicode")))
+          data = StringIO.new(File.binread(pdf_spec_file("cairo-unicode")))
           tbl  = PDF::Reader::XRef.new(data)
           # 1 xref table with 58 items (ignore the first)
           expect(tbl.xref.keys.size).to eql(57)
