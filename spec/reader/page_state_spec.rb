@@ -199,6 +199,24 @@ describe PDF::Reader::PageState do
     end
   end
 
+  describe "#set_text_font_and_size" do
+    context "when the font size changes after text was already drawn" do
+      let!(:state)  {PDF::Reader::PageState.new(page) }
+
+      it "uses the new size" do
+        state.begin_text_object
+        state.set_text_font_and_size(:Test, 12)
+        expect(state.font_size).to eq(12)
+        expect(state.trm_transform_point(0,1)).to eq(PDF::Reader::Point.new(0, 12))
+
+        state.set_text_font_and_size(:Test, 8)
+
+        expect(state.font_size).to eq(8)
+        expect(state.trm_transform_point(0,1)).to eq(PDF::Reader::Point.new(0, 8))
+      end
+    end
+  end
+
   describe "#move_text_position" do
     context "with an empty page" do
       let!(:state)  {PDF::Reader::PageState.new(page) }
