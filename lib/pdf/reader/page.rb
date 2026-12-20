@@ -141,6 +141,10 @@ module PDF
       # returns the plain text content of this page encoded as UTF-8. Any
       # characters that can't be translated will be returned as a ▯
       #
+      # Superscripts and subscripts use their Unicode forms when Unicode has a form for every
+      # character in them, like the ₂ in H₂O. Pass unicode_scripts: false to keep the
+      # characters they're drawn with.
+      #
       #: (?Hash[Symbol, untyped]) -> String
       def text(opts = {})
         receiver = PageTextReceiver.new
@@ -150,7 +154,7 @@ module PDF
         # rectangles[:MediaBox] can never be nil, but I have no easy way to tell sorbet that atm
         mediabox = rectangles[:MediaBox] || Rectangle.new(0, 0, 0, 0)
 
-        PageLayout.new(runs, mediabox).to_s
+        PageLayout.new(runs, mediabox, unicode_scripts: opts.fetch(:unicode_scripts, true)).to_s
       end
       alias :to_s :text
 

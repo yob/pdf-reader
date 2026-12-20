@@ -2558,14 +2558,30 @@ describe PDF::Reader, "integration specs" do
       end
     end
 
-    it "renders them next to the text they belong to" do
+    it "renders them next to the text they belong to, in their Unicode forms" do
       PDF::Reader.open(filename) do |reader|
         expect(reader.page(1).text.lines.map(&:strip)).to include(
+          "Water is H₂O and energy is E = mc².",
+          "Crystals in the P2₁ space group.",
+          "As the court held.³ The next sentence.",
+          "PAGE_SIZES = [1, 2]",
+        )
+      end
+    end
+
+    it "keeps them as the characters they're drawn with when unicode_scripts is false" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text(unicode_scripts: false).lines.map(&:strip)).to include(
           "Water is H2O and energy is E = mc2.",
           "Crystals in the P21 space group.",
           "As the court held.3 The next sentence.",
-          "PAGE_SIZES = [1, 2]",
         )
+      end
+    end
+
+    it "leaves a subscript as it is when Unicode has no form for one of its characters" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to include("The Rmerge value has no Unicode subscript g.")
       end
     end
 

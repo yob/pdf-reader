@@ -23,6 +23,32 @@ class PDF::Reader
     # runs are never placed on top of each other so none of it is lost
     MAX_GRID_SIZE = 2000 #: Integer
 
+    # Text smaller than the main text of its line is a superscript when it's raised by at least
+    # this fraction of the main font size, or a subscript when it's lowered by at least
+    # SUBSCRIPT_DROP. Text that's only slightly off the baseline, like a glyph from another
+    # font, is neither
+    SUPERSCRIPT_RISE = 0.25 #: Numeric
+    SUBSCRIPT_DROP = 0.12 #: Numeric
+
+    # Unicode superscript forms. Unicode has no superscript q
+    SUPERSCRIPTS = {
+      "0" => "⁰", "1" => "¹", "2" => "²", "3" => "³", "4" => "⁴", "5" => "⁵", "6" => "⁶",
+      "7" => "⁷", "8" => "⁸", "9" => "⁹", "+" => "⁺", "-" => "⁻", "−" => "⁻", "=" => "⁼",
+      "(" => "⁽", ")" => "⁾", "a" => "ᵃ", "b" => "ᵇ", "c" => "ᶜ", "d" => "ᵈ", "e" => "ᵉ",
+      "f" => "ᶠ", "g" => "ᵍ", "h" => "ʰ", "i" => "ⁱ", "j" => "ʲ", "k" => "ᵏ", "l" => "ˡ",
+      "m" => "ᵐ", "n" => "ⁿ", "o" => "ᵒ", "p" => "ᵖ", "r" => "ʳ", "s" => "ˢ", "t" => "ᵗ",
+      "u" => "ᵘ", "v" => "ᵛ", "w" => "ʷ", "x" => "ˣ", "y" => "ʸ", "z" => "ᶻ",
+    }.freeze #: Hash[String, String]
+
+    # Unicode subscript forms, which only exist for some letters
+    SUBSCRIPTS = {
+      "0" => "₀", "1" => "₁", "2" => "₂", "3" => "₃", "4" => "₄", "5" => "₅", "6" => "₆",
+      "7" => "₇", "8" => "₈", "9" => "₉", "+" => "₊", "-" => "₋", "−" => "₋", "=" => "₌",
+      "(" => "₍", ")" => "₎", "a" => "ₐ", "e" => "ₑ", "h" => "ₕ", "i" => "ᵢ", "j" => "ⱼ",
+      "k" => "ₖ", "l" => "ₗ", "m" => "ₘ", "n" => "ₙ", "o" => "ₒ", "p" => "ₚ", "r" => "ᵣ",
+      "s" => "ₛ", "t" => "ₜ", "u" => "ᵤ", "v" => "ᵥ", "x" => "ₓ",
+    }.freeze #: Hash[String, String]
+
     # Runs closer than this fraction of the median glyph width touch on the page, like a letter
     # and an accent drawn in another font, so they're placed side by side to read as one word
     TOUCHING_GAP = 0.2 #: Numeric
@@ -80,8 +106,15 @@ class PDF::Reader
       end
     end
 
-    #: (Array[PDF::Reader::TextRun], Array[Numeric] | PDF::Reader::Rectangle) -> void
-    def initialize(runs, mediabox)
+    # unicode_scripts: false keeps superscripts and subscripts as the characters they're drawn
+    # with, instead of their Unicode forms
+    #
+    #: (
+    #|   Array[PDF::Reader::TextRun],
+    #|   Array[Numeric] | PDF::Reader::Rectangle,
+    #|   ?unicode_scripts: bool
+    #| ) -> void
+    def initialize(runs, mediabox, unicode_scripts: true)
       # mediabox is a 4-element array for now, but it'd be nice to switch to a
       # PDF::Reader::Rectangle at some point
       PDF::Reader::Error.validate_not_nil(mediabox, "mediabox")
@@ -97,6 +130,7 @@ class PDF::Reader
       @top = @runs.map(&:y).max || 0 #: Numeric
       @row_height = nil #: Numeric | nil
       @col_width = nil #: Numeric | nil
+      @unicode_scripts = unicode_scripts #: bool
     end
 
     #: () -> String
@@ -139,8 +173,41 @@ class PDF::Reader
     def lines(runs, shift)
       baselines = line_baselines(runs)
       group_by_baseline(runs) { |run| baselines.fetch(run) }.map { |line|
-        Line.new(baselines.fetch(line.fetch(0)), place_in_columns(line.sort_by(&:x), shift))
+        baseline = baselines.fetch(line.fetch(0))
+        line = unicode_scripts(line) if @unicode_scripts
+        Line.new(baseline, place_in_columns(line.sort_by(&:x), shift))
       }
+    end
+
+    # The runs in a line, with each superscript and subscript in its Unicode forms when Unicode
+    # has a form for every character in it
+    #
+    #: (Array[PDF::Reader::TextRun]) -> Array[PDF::Reader::TextRun]
+    def unicode_scripts(line)
+      main = line.max_by { |run| [run.font_size, run.text.length] } || line.fetch(0)
+      line.map { |run| unicode_script(run, main) }
+    end
+
+    #: (PDF::Reader::TextRun, PDF::Reader::TextRun) -> PDF::Reader::TextRun
+    def unicode_script(run, main)
+      forms = script_forms(run, main)
+      chars = run.text.chars
+      return run unless forms && chars.all? { |c| forms.key?(c) }
+
+      text = chars.map { |c| forms.fetch(c) }.join
+      TextRun.new(run.x, run.y, run.width, run.font_size, text, run.rendering_mode)
+    end
+
+    #: (PDF::Reader::TextRun, PDF::Reader::TextRun) -> Hash[String, String]?
+    def script_forms(run, main)
+      return unless run.font_size < main.font_size
+
+      offset = (run.y - main.y) / main.font_size.to_f
+      if offset >= SUPERSCRIPT_RISE
+        SUPERSCRIPTS
+      elsif offset <= -SUBSCRIPT_DROP
+        SUBSCRIPTS
+      end
     end
 
     # The baseline of the line each run belongs to: its own, or for a superscript or subscript,
