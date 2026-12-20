@@ -1370,6 +1370,25 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with lines of text further apart than a grid row" do
+    let(:filename) { pdf_spec_file("extra_blank_lines") }
+
+    # the heading's lines are 1.5 grid rows apart, and the list's are 1.2, so rounding each
+    # baseline to its nearest row used to put blank lines between some of them (#93)
+    it "extracts lines with no blank space between them onto adjacent rows" do
+      PDF::Reader.open(filename) do |reader|
+        text = reader.page(1).text
+        expect(text).to include(
+          "A heading that is too long to fit on one line, so it wraps onto\n" \
+          "a second line, like the BORME heading in #93"
+        )
+        expect(text).to include((1..14).map { |i|
+          "#{i}. a list item, 10pt below the one above it"
+        }.join("\n"))
+      end
+    end
+  end
+
   context "PDF with text stretched by the Tz operator" do
     let(:filename) { pdf_spec_file("horizontal_scaling") }
 

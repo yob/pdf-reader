@@ -161,8 +161,12 @@ class PDF::Reader
     #: (Array[PDF::Reader::PageLayout::Line]) -> Array[Array[PDF::Reader::PageLayout::Placement]]
     def assign_rows(lines)
       rows = [] #: Array[Array[PDF::Reader::PageLayout::Placement]]
+      above = nil #: Array[PDF::Reader::PageLayout::Line]?
+      target = 0 #: Integer
       group_by_baseline(lines, &:baseline).each do |group|
-        start = first_free_row(rows, row_for(group.fetch(0).baseline), group.flat_map(&:placements))
+        target = next_row(above, group, target)
+        above = group
+        start = first_free_row(rows, target, group.flat_map(&:placements))
         group.each do |line|
           row = first_free_row(rows, start, line.placements)
           rows << [] while rows.size <= row
@@ -170,6 +174,35 @@ class PDF::Reader
         end
       end
       rows
+    end
+
+    # The row nearest a group's baseline, counted from the row the group above it was given.
+    # When there's no blank space between the two groups on the page, it's at most one row
+    # below, even if the gap between their baselines is more than a row (#93)
+    #
+    #: (
+    #|   Array[PDF::Reader::PageLayout::Line]?,
+    #|   Array[PDF::Reader::PageLayout::Line],
+    #|   Integer
+    #| ) -> Integer
+    def next_row(above, group, above_row)
+      return row_for(group.fetch(0).baseline) unless above
+
+      step = row_for(group.fetch(0).baseline) - row_for(above.fetch(0).baseline)
+      blank = bottom(above) - top(group) >= @mean_font_size / 2
+      above_row + (blank ? step : [step, 1].min)
+    end
+
+    # approximate top and bottom of the text in a group of lines, allowing for ascenders and
+    # descenders, like TextRegion
+    #: (Array[PDF::Reader::PageLayout::Line]) -> Numeric
+    def top(group)
+      group.flat_map(&:placements).map { |p| p.run.y + p.run.font_size * 0.8 }.max || 0
+    end
+
+    #: (Array[PDF::Reader::PageLayout::Line]) -> Numeric
+    def bottom(group)
+      group.flat_map(&:placements).map { |p| p.run.y - p.run.font_size * 0.2 }.min || 0
     end
 
     # the first row from row down where placements fit without colliding
