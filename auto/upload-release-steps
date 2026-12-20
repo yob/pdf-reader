@@ -2,10 +2,10 @@
 
 set -euo pipefail
 
-#if [ "${BUILDKITE_BRANCH}" != "main" ]; then
-#  echo "Non main branch, skipping release"
-#  exit
-#fi
+if [ "${BUILDKITE_BRANCH}" != "main" ]; then
+  echo "Non main branch, skipping release"
+  exit
+fi
 
 GEMSPEC_PATH="$(dirname $0)/../pdf-reader.gemspec"
 
