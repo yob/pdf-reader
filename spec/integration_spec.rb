@@ -1400,6 +1400,35 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with superscripts and subscripts" do
+    let(:filename) { pdf_spec_file("sub_superscripts") }
+
+    it "merges them into the text next to them" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).runs.map(&:text)).to include(
+          "Water is H2O and energy is E = mc2.",
+          "Crystals in the P21 space group.",
+          "As the court held.3 The next sentence.",
+        )
+      end
+    end
+
+    # merging the runs either side of the = would leave it nowhere to go
+    it "doesn't merge runs either side of a glyph drawn on another baseline" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).runs.map(&:text)).to include("PAGE_SIZES ", "=", " [1, 2]")
+      end
+    end
+
+    it "doesn't merge text into a much larger glyph next to it" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).runs.map(&:text)).to include(
+          "*", "A large glyph stays apart from its text."
+        )
+      end
+    end
+  end
+
   context "PDF with a page that's missing the MediaBox attribute" do
     let(:filename) { pdf_spec_file("mediabox_missing") }
 
