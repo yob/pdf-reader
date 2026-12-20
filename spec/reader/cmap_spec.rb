@@ -8,11 +8,10 @@ describe PDF::Reader::CMap do
       it "correctly loads character mapping" do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_bfchar.txt"
         map = PDF::Reader::CMap.new(File.binread(filename))
-        expect(map.map).to be_a_kind_of(Hash)
-        expect(map.size).to     eq(9)
-        expect(map.map[0x1]).to eq([0x48])
-        expect(map.map[0x2]).to eq([0x65])
-        expect(map.map[0x9]).to eq([0x73])
+        expect(map.size).to        eq(9)
+        expect(map.decode(0x1)).to eq([0x48])
+        expect(map.decode(0x2)).to eq([0x65])
+        expect(map.decode(0x9)).to eq([0x73])
       end
     end
 
@@ -117,16 +116,36 @@ describe PDF::Reader::CMap do
       end
     end
 
+    context "cmap with a bfrange spanning over a million codes via a surrogate pair" do
+      # A single line like this covers U+10000..U+10FFFF. Ranges are stored
+      # rather than expanded, so this must stay cheap and resolve on demand.
+      it "resolves codes on demand without expanding the range" do
+        cmap_data = <<-CMAP
+          begincmap
+          1 beginbfrange
+          <D800DC00> <DBFFDFFF> <0041>
+          endbfrange
+          endcmap
+        CMAP
+
+        map = PDF::Reader::CMap.new(cmap_data)
+        expect(map.size).to eq(0x10FFFF - 0x10000 + 1)
+        expect(map.decode(0x10000)).to eq([0x41])
+        expect(map.decode(0x10001)).to eq([0x42])
+        expect(map.decode(0x10FFFF)).to eq([0x41 + 0xFFFFF])
+        expect(map.decode(0x0FFFF)).to eq([]) # just below the range
+      end
+    end
+
     context "cmap with bfchar and surrogate pairs, where the surrogate pair starts with D800" do
       it "correctly loads character mapping" do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_surrogate_pairs_on_boundary.txt"
         map = PDF::Reader::CMap.new(File.binread(filename))
-        expect(map.map).to be_a_kind_of(Hash)
-        expect(map.size).to        eq(27)
-        expect(map.map[0x0]).to    eq([0x10102])
-        expect(map.map[0xB]).to    eq([0x28])
-        expect(map.map[0x1E]).to   eq([0x3B])
-        expect(map.map[0x0194]).to eq([0x25CF])
+        expect(map.size).to           eq(27)
+        expect(map.decode(0x0)).to    eq([0x10102])
+        expect(map.decode(0xB)).to    eq([0x28]) # mapped with the bfrange operator
+        expect(map.decode(0x1E)).to   eq([0x3B])
+        expect(map.decode(0x0194)).to eq([0x25CF])
       end
     end
 
@@ -156,11 +175,10 @@ describe PDF::Reader::CMap do
       it "correctly loads character mapping" do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_invalid_surrogate_pair.txt"
         map = PDF::Reader::CMap.new(File.binread(filename))
-        expect(map.map).to be_a_kind_of(Hash)
-        expect(map.size).to         eq(17)
-        expect(map.map[0x6]).to     eq([0x43])
-        expect(map.map[0x01E1]).to  eq([0x2C])
-        expect(map.map[0x0AC9]).to  be_nil
+        expect(map.size).to           eq(17)
+        expect(map.decode(0x6)).to    eq([0x43])
+        expect(map.decode(0x01E1)).to eq([0x2C])
+        expect(map.decode(0x0AC9)).to eq([]) # surrogate codepoint missing its pair, so unmapped
       end
     end
 

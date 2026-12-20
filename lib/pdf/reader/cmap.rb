@@ -52,18 +52,26 @@ class PDF::Reader
 
     EMPTY_CODEPOINTS = [].freeze #: Array[Integer]
 
-    #: Hash[Integer, Array[Integer]]
-    attr_reader :map
-
     #: (String) -> void
     def initialize(data)
       @map = {} #: Hash[Integer, Array[Integer]]
+      # bfrange sections with a single destination string are stored as
+      # [start_code, end_code, destination_codepoints] triples rather than
+      # expanded into one @map entry per code. A hostile range like
+      # <D800DC00> <DBFFDFFF> <0041> spans over a million codes, so expanding
+      # it would let a tiny CMap exhaust memory and CPU. Storing the triple
+      # and resolving codes on demand makes a wide range cost no more than a
+      # narrow one. This mirrors PDF::Reader::CidWidths.
+      @ranges = [] #: Array[[Integer, Integer, Array[Integer]]]
+      @range_cache = {} #: Hash[Integer, Array[Integer]]
       process_data(data)
     end
 
     #: () -> Integer
     def size
-      @map.size
+      @ranges.reduce(@map.size) do |total, (start_code, end_code, _)|
+        total + (end_code - start_code + 1)
+      end
     end
 
     # Convert a glyph code into one or more Codepoints.
@@ -72,7 +80,10 @@ class PDF::Reader
     #
     #: (Integer) -> Array[Integer]
     def decode(c)
-      @map.fetch(c, EMPTY_CODEPOINTS)
+      return EMPTY_CODEPOINTS unless c.is_a?(Integer)
+      return @map.fetch(c) if @map.key?(c)
+
+      @range_cache[c] ||= decode_from_ranges(c)
     end
 
     private
@@ -178,12 +189,11 @@ class PDF::Reader
       dst        = str_to_int(dst)
 
       return if start_code.nil? || end_code.nil? || dst.empty?
+      return if start_code > end_code
 
-      # add all values in the range to our mapping, incrementing the last codepoint
-      # (PDF 32000-1 §9.10.3)
-      (start_code..end_code).each_with_index do |val, idx|
-        @map[val] = [*dst[0...-1], dst.last.to_i + idx]
-      end
+      # Store the range rather than expanding it. decode resolves individual
+      # codes by incrementing the last codepoint (PDF 32000-1 §9.10.3).
+      @ranges << [start_code, end_code, dst]
     end
 
     #: (String, String, Array[String]) -> void
@@ -193,13 +203,29 @@ class PDF::Reader
 
       return if start_code.nil? || end_code.nil?
 
-      from_range = (start_code..end_code)
+      # The destination array lists one string per code, so it is bounded by
+      # the size of the CMap on disk. Walk the array rather than the range so
+      # a short array paired with a huge range can't spin the CPU.
+      dst.each_with_index do |dst_char, idx|
+        code = start_code + idx
+        break if code > end_code
 
-      # add all values in the range to our mapping
-      from_range.each_with_index do |val, idx|
-        dst_char = dst[idx]
-        @map[val.to_i] = str_to_int(dst_char) if dst_char
+        @map[code] = str_to_int(dst_char)
       end
+    end
+
+    # The explicit codepoints for a code covered by a stored bfrange, or an
+    # empty array when no range matches. The last matching range wins, which
+    # matches the old behaviour of expanding ranges into @map in order.
+    #
+    #: (Integer) -> Array[Integer]
+    def decode_from_ranges(c)
+      @ranges.reverse_each do |start_code, end_code, dst|
+        next unless c >= start_code && c <= end_code
+
+        return [*dst[0...-1], dst.last.to_i + (c - start_code)]
+      end
+      EMPTY_CODEPOINTS
     end
   end
 end
