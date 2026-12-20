@@ -1,3 +1,53 @@
+v2.17.0 (20th December 2026)
+- Add PDF::Reader#named_destinations (https://github.com/yob/pdf-reader/pull/646)
+- Add PDF::Reader#outlines (https://github.com/yob/pdf-reader/pull/647)
+- Add PDF::Reader#encrypted? and #permissions (https://github.com/yob/pdf-reader/pull/655)
+- Add PDF::Reader#form_fields for extarcting AcroForm's (https://github.com/yob/pdf-reader/pull/656)
+- Add PDF::Reader#tagged? and #language (https://github.com/yob/pdf-reader/pull/661)
+- Add PDF::Reader::Page#label (https://github.com/yob/pdf-reader/pull/660)
+- Add PDF::Reader::Page#annotations (https://github.com/yob/pdf-reader/pull/654)
+- Add opt-in skip_invisible option to Page#text and Page#runs (https://github.com/yob/pdf-reader/pull/643)
+- Page#text uses Unicode superscript and subscript forms where possible, like "H₂O". Opt out with unicode_scripts: false (https://github.com/yob/pdf-reader/pull/674)
+- Accept IO-like objects without random access, like Zip::InputStream, by reading them into memory (https://github.com/yob/pdf-reader/pull/644)
+- Limit decoded streams to ~200Mb by default, configurable with the :max_stream_bytes option to PDF::Reader.new (CVE-2026-155159)
+  - https://github.com/yob/pdf-reader/pull/625
+  - https://github.com/yob/pdf-reader/pull/631
+- Reduce the risk of denial of service from malicious PDFs that exhaust memory or CPU
+  - https://github.com/yob/pdf-reader/pull/623 (CVE-2026-155652)
+  - https://github.com/yob/pdf-reader/pull/626
+  - https://github.com/yob/pdf-reader/pull/627 (CVE-2026-155651)
+  - https://github.com/yob/pdf-reader/pull/628
+  - https://github.com/yob/pdf-reader/pull/629 (CVE-2026-155158)
+  - https://github.com/yob/pdf-reader/pull/633
+  - https://github.com/yob/pdf-reader/pull/634
+  - https://github.com/yob/pdf-reader/pull/640
+  - https://github.com/yob/pdf-reader/pull/665 (GHSA-rch6-9fhj-fjp3)
+- Improve text layout and spacing in Page#text
+  - https://github.com/yob/pdf-reader/pull/620
+  - https://github.com/yob/pdf-reader/pull/657
+  - https://github.com/yob/pdf-reader/pull/662
+  - https://github.com/yob/pdf-reader/pull/666
+  - https://github.com/yob/pdf-reader/pull/667
+  - https://github.com/yob/pdf-reader/pull/672
+  - https://github.com/yob/pdf-reader/pull/673
+- Fix text extraction for some fonts with unusual encodings or ToUnicode CMaps
+  - https://github.com/yob/pdf-reader/pull/618
+  - https://github.com/yob/pdf-reader/pull/641
+  - https://github.com/yob/pdf-reader/pull/642
+  - https://github.com/yob/pdf-reader/pull/649
+- Fix exceptions when parsing some malformed or unusual PDFs
+  - https://github.com/yob/pdf-reader/pull/610
+  - https://github.com/yob/pdf-reader/pull/635
+  - https://github.com/yob/pdf-reader/pull/636
+  - https://github.com/yob/pdf-reader/pull/637
+  - https://github.com/yob/pdf-reader/pull/639
+- Fix quadratic decoding of PNG-predictor streams (https://github.com/yob/pdf-reader/pull/615)
+- Allow Ascii85 3.x (https://github.com/yob/pdf-reader/pull/622)
+- Allow rake 13 for Ruby 4.0 support (https://github.com/yob/pdf-reader/pull/632)
+- Document extracting text from a region of a page (https://github.com/yob/pdf-reader/pull/645)
+- Fix extract_images example for images inside forms (https://github.com/yob/pdf-reader/pull/638)
+- Add ruby 4.1.0-preview2 to the CI matrix (https://github.com/yob/pdf-reader/pull/630)
+
 v2.16.0 (9th August 2026)
 - Add new method that use Point(x, y) instead of Array[Integer], for improved typing with sorbet (https://github.com/yob/pdf-reader/pull/578)
 - Support extracting text via ActualText annotations (https://github.com/yob/pdf-reader/pull/587)
