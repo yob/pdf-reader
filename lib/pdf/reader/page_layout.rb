@@ -23,6 +23,10 @@ class PDF::Reader
     # runs are never placed on top of each other so none of it is lost
     MAX_GRID_SIZE = 2000 #: Integer
 
+    # Runs closer than this fraction of the median glyph width touch on the page, like a letter
+    # and an accent drawn in another font, so they're placed side by side to read as one word
+    TOUCHING_GAP = 0.2 #: Numeric
+
     # The runs that share a baseline, placed on the grid left to right
     class Line
       #: Numeric
@@ -185,7 +189,9 @@ class PDF::Reader
 
     # Assign each run in a line to a column. A run starts at the column nearest
     # its x position (moved right by shift), or just after the previous run if
-    # that's further right, so runs in a line never overwrite each other.
+    # that's further right, so runs in a line never overwrite each other. A run
+    # that touches the previous one starts right after it, so the grid can't
+    # split a word in two.
     #
     #: (Array[PDF::Reader::TextRun], Integer) -> Array[PDF::Reader::PageLayout::Placement]
     def place_in_columns(runs, shift)
@@ -193,7 +199,11 @@ class PDF::Reader
       runs.each do |run|
         col = col_for(run.x) + shift
         previous = placements.last
-        col = [col, previous.end_col + gap_between(previous.run, run)].max if previous
+        if previous && touching?(previous.run, run)
+          col = previous.end_col
+        elsif previous
+          col = [col, previous.end_col + gap_between(previous.run, run)].max
+        end
         placements << Placement.new(run, col)
       end
       placements
@@ -205,6 +215,11 @@ class PDF::Reader
     #: (PDF::Reader::TextRun, PDF::Reader::TextRun) -> Integer
     def gap_between(left, right)
       right.x - left.endx > @median_glyph_width / 2 ? 1 : 0
+    end
+
+    #: (PDF::Reader::TextRun, PDF::Reader::TextRun) -> bool
+    def touching?(left, right)
+      right.x - left.endx < @median_glyph_width * TOUCHING_GAP
     end
 
     #: (
