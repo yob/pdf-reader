@@ -129,10 +129,43 @@ class PDF::Reader
       elsif (rows = region.rows)
         rows.flat_map { |row| layout(row, shift) }
       else
-        group_by_baseline(region.runs, &:y).map { |runs|
-          Line.new(runs.fetch(0).y, place_in_columns(runs.sort_by(&:x), shift))
-        }
+        lines(region.runs, shift)
       end
+    end
+
+    # Group runs into lines, and place each line's runs on the grid
+    #
+    #: (Array[PDF::Reader::TextRun], Integer) -> Array[PDF::Reader::PageLayout::Line]
+    def lines(runs, shift)
+      baselines = line_baselines(runs)
+      group_by_baseline(runs) { |run| baselines.fetch(run) }.map { |line|
+        Line.new(baselines.fetch(line.fetch(0)), place_in_columns(line.sort_by(&:x), shift))
+      }
+    end
+
+    # The baseline of the line each run belongs to: its own, or for a superscript or subscript,
+    # the baseline of the text it touches
+    #
+    #: (Array[PDF::Reader::TextRun]) -> Hash[PDF::Reader::TextRun, Numeric]
+    def line_baselines(runs)
+      baselines = {}.compare_by_identity #: Hash[PDF::Reader::TextRun, Numeric]
+      runs.each do |run|
+        host = runs.find { |other| script_of?(run, other) }
+        baselines[run] = host ? host.y : run.y
+      end
+      baselines
+    end
+
+    # a script is smaller than the text it belongs to, on a different baseline but overlapping it
+    # vertically, and touches its start or end
+    #
+    #: (PDF::Reader::TextRun, PDF::Reader::TextRun) -> bool
+    def script_of?(script, text)
+      script.font_size < text.font_size &&
+        (script.y - text.y).abs > baseline_tolerance &&
+        script.y < text.endy && text.y < script.endy &&
+        ((script.x - text.endx).abs < @median_glyph_width * TOUCHING_GAP ||
+          (text.x - script.endx).abs < @median_glyph_width * TOUCHING_GAP)
     end
 
     # Group items whose baselines are within baseline_tolerance of the top item

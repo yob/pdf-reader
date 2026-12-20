@@ -2546,4 +2546,33 @@ describe PDF::Reader, "integration specs" do
       end
     end
   end
+
+  context "PDF with superscripts and subscripts" do
+    let(:filename) { pdf_spec_file("sub_superscripts") }
+
+    it "keeps them in their own runs" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).runs.map(&:text)).to include(
+          "Water is H", "2", "O and energy is E = mc"
+        )
+      end
+    end
+
+    it "renders them next to the text they belong to" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text.lines.map(&:strip)).to include(
+          "Water is H2O and energy is E = mc2.",
+          "Crystals in the P21 space group.",
+          "As the court held.3 The next sentence.",
+          "PAGE_SIZES = [1, 2]",
+        )
+      end
+    end
+
+    it "keeps a much larger glyph apart from the text next to it" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to include("*   A large glyph stays apart from its text.")
+      end
+    end
+  end
 end

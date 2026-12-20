@@ -392,6 +392,22 @@ describe PDF::Reader::PageLayout do
         end
       end
 
+      context "with a superscript after a word and a footnote marker before one" do
+        let!(:runs) do
+          [
+            PDF::Reader::TextRun.new(30, 700, 30, 12, "mc"),
+            PDF::Reader::TextRun.new(60, 705, 4, 8, "2"),
+            PDF::Reader::TextRun.new(76, 705, 4, 8, "3"),
+            PDF::Reader::TextRun.new(80, 700, 24, 12, "Note"),
+          ]
+        end
+        subject { PDF::Reader::PageLayout.new(runs, mediabox)}
+
+        it "places them on the line of the text they touch" do
+          expect(subject.to_s.squeeze(" ")).to eq("mc2 3Note")
+        end
+      end
+
       context "with one word and the mediabox is provided as a 4-element array" do
         let!(:runs) do
           [
