@@ -60,12 +60,21 @@ class PDF::Reader
       #: Array[PDF::Reader::PageLayout::Line]
       attr_reader :lines
 
-      #: (Numeric, Numeric, Array[PDF::Reader::PageLayout::Line]) -> void
-      def initialize(top, bottom, lines)
-        @top = top #: Numeric
-        @bottom = bottom #: Numeric
+      # the top and bottom allow for ascenders and descenders, like TextRegion
+      #: (Array[PDF::Reader::TextRun], Array[PDF::Reader::PageLayout::Line]) -> void
+      def initialize(runs, lines)
+        @top = runs.map { |run| run.y + run.font_size * 0.8 }.max || 0 #: Numeric
+        @bottom = runs.map { |run| run.y - run.font_size * 0.2 }.min || 0 #: Numeric
         @lines = lines.freeze #: Array[PDF::Reader::PageLayout::Line]
         freeze
+      end
+
+      # each line's row in the block and its placements, moved right by shift columns
+      #: (Integer) -> Array[[Integer, Array[PDF::Reader::PageLayout::Placement]]]
+      def shifted_lines(shift)
+        @lines.map { |line|
+          [line.row, line.placements.map { |p| Placement.new(p.run, p.col + shift) }]
+        }
       end
 
       #: () -> Integer
@@ -178,9 +187,7 @@ class PDF::Reader
         in_row += placements
         Line.new(row, placements)
       }
-      top = runs.map { |run| run.y + run.font_size * 0.8 }.max || 0
-      bottom = runs.map { |run| run.y - run.font_size * 0.2 }.min || 0
-      Block.new(top, bottom, lines)
+      Block.new(runs, lines)
     end
 
     # Place each block on the grid with its top left corner in the cell nearest the top left of
@@ -195,18 +202,34 @@ class PDF::Reader
       page_top = blocks.map(&:top).max || 0
       rows = [] #: Array[Array[PDF::Reader::PageLayout::Placement]]
       blocks.sort_by { |block| [-block.top, block.left_col] }.each do |block|
-        shift = shifts.fetch(block.left_col)
-        lines = block.lines.map { |line|
-          [line.row, line.placements.map { |p| Placement.new(p.run, p.col + shift) }]
-        }
+        lines = block.shifted_lines(shifts.fetch(block.left_col))
         row = ((page_top - block.top) / row_height).round.to_i
-        row += 1 while lines.any? { |offset, placed| collide?(rows[row + offset] || [], placed) }
-        lines.each do |offset, placed|
-          rows << [] while rows.size <= row + offset
-          rows.fetch(row + offset).concat(placed)
-        end
+        add_lines(rows, free_row(rows, row, lines), lines)
       end
       rows
+    end
+
+    #: (
+    #|   Array[Array[PDF::Reader::PageLayout::Placement]],
+    #|   Integer,
+    #|   Array[[Integer, Array[PDF::Reader::PageLayout::Placement]]]
+    #| ) -> void
+    def add_lines(rows, row, lines)
+      lines.each do |offset, placed|
+        rows << [] while rows.size <= row + offset
+        rows.fetch(row + offset).concat(placed)
+      end
+    end
+
+    # the first row from row down where a block's lines fit without overlapping placed text
+    #: (
+    #|   Array[Array[PDF::Reader::PageLayout::Placement]],
+    #|   Integer,
+    #|   Array[[Integer, Array[PDF::Reader::PageLayout::Placement]]]
+    #| ) -> Integer
+    def free_row(rows, row, lines)
+      row += 1 while lines.any? { |offset, placed| collide?(rows[row + offset] || [], placed) }
+      row
     end
 
     # How many columns to move the blocks that start in each column right by, so they start
