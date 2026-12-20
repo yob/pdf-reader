@@ -18,12 +18,30 @@ describe PDF::Reader, "column specs" do
       PDF::Reader.open(filename) do |reader|
         page = reader.page(1)
         ft = page.text
-        expect(ft).to match(/ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu/)
-        expect(ft).to match(/Lorem ipsum dolor sit amet, consectetur adipisic-\s+adipisicing elit, sed do eiusmod tempor incididunt/)
-        expect(ft).to match(/ing elit, sed do eiusmod tempor incididunt ut labore\s+ut labore et dolore magna aliqua. Ut enim ad minim/)
-        expect(ft).to match(/et dolore magna aliqua. Ut enim ad minim veniam,\s+veniam, quis nostrud exercitation ullamco laboris/)
-        expect(ft).to match(/quis nostrud exercitation ullamco laboris nisi ut\s+nisi ut aliquip ex ea commodo consequat. Duis aute/)
-        expect(ft).to match(/aliquip ex ea commodo consequat. Duis aute irure\s+irure dolor in reprehenderit in voluptate velit esse/)
+        expect(ft).to match(Regexp.new(
+          'ex ea commodo consequat. Duis aute irure dolor ' \
+          'in reprehenderit in voluptate velit esse cillum dolore eu'
+        ))
+        expect(ft).to match(Regexp.new(
+          'Lorem ipsum dolor sit amet, consectetur adipisic-\s+' \
+          'adipisicing elit, sed do eiusmod tempor incididunt'
+        ))
+        expect(ft).to match(Regexp.new(
+          'ing elit, sed do eiusmod tempor incididunt ut labore\s+' \
+          'ut labore et dolore magna aliqua. Ut enim ad minim'
+        ))
+        expect(ft).to match(Regexp.new(
+          'et dolore magna aliqua. Ut enim ad minim veniam,\s+' \
+          'veniam, quis nostrud exercitation ullamco laboris'
+        ))
+        expect(ft).to match(Regexp.new(
+          'quis nostrud exercitation ullamco laboris nisi ut\s+' \
+          'nisi ut aliquip ex ea commodo consequat. Duis aute'
+        ))
+        expect(ft).to match(Regexp.new(
+          'aliquip ex ea commodo consequat. Duis aute irure\s+' \
+          'irure dolor in reprehenderit in voluptate velit esse'
+        ))
       end
     end
 
@@ -35,13 +53,21 @@ describe PDF::Reader, "column specs" do
         ft = page.text
         # The following lines are in the second column, and their position with in the
         # string (from the left) should all be at the same spot
-        match_pos_1 = find_position_of_match(ft, /adipisicing elit, sed do eiusmod tempor incididunt$/)
+        match_pos_1 = find_position_of_match(
+          ft, /adipisicing elit, sed do eiusmod tempor incididunt$/
+        )
         match_pos_2 = find_position_of_match(
           ft, /ut labore et dolore magna aliqua. Ut enim ad minim$/
         )
-        match_pos_3 = find_position_of_match(ft, /veniam, quis nostrud exercitation ullamco laboris$/)
-        match_pos_4 = find_position_of_match(ft, /nisi ut aliquip ex ea commodo consequat. Duis aute$/)
-        match_pos_5 = find_position_of_match(ft, /irure dolor in reprehenderit in voluptate velit esse$/)
+        match_pos_3 = find_position_of_match(
+          ft, /veniam, quis nostrud exercitation ullamco laboris$/
+        )
+        match_pos_4 = find_position_of_match(
+          ft, /nisi ut aliquip ex ea commodo consequat. Duis aute$/
+        )
+        match_pos_5 = find_position_of_match(
+          ft, /irure dolor in reprehenderit in voluptate velit esse$/
+        )
 
         expect(match_pos_1).not_to be_nil
         expect(match_pos_1).to eql(match_pos_2)

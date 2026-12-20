@@ -206,7 +206,7 @@ describe PDF::Reader::Parser do
   end
 
   it "parses dictionary with extra space ok" do
-    str = "<<\r\n/Type /Pages\r\n/Count 3\r\n/Kids [ 25 0 R 27 0 R]\r\n                                                      \r\n>>"
+    str = "<<\r\n/Type /Pages\r\n/Count 3\r\n/Kids [ 25 0 R 27 0 R]\r\n" + (" " * 54) + "\r\n>>"
     dict = parse_string(str).parse_token
     expect(dict.size).to eq(3)
   end
@@ -235,7 +235,9 @@ describe PDF::Reader::Parser do
     it "parses dictionary containing PostScript operators" do
       str = "<< /Registry (Adobe) def /Ordering (UCS) def /Supplement 0 def >>"
       buf = PDF::Reader::Buffer.new(StringIO.new(str))
-      parser = PDF::Reader::Parser.new(buf, operators: {"def" => :noop}, relaxed_dictionaries: true)
+      parser = PDF::Reader::Parser.new(
+        buf, operators: {"def" => :noop}, relaxed_dictionaries: true
+      )
       dict = parser.parse_token
       expect(dict).to eq({Registry: "Adobe", Ordering: "UCS", Supplement: 0})
     end

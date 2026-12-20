@@ -73,7 +73,8 @@ describe PDF::Reader::Filter::Flate do
     context "deflated stream with tiff predictors" do
       let(:original_data) { "abcabcabcabcabcabcabcabcabcabc" }
       let(:predicted_data)  {
-        "abc\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00abc\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+        "abc\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00" \
+        "abc\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
       }
 
       it "inflates the data" do

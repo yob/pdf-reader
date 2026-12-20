@@ -39,7 +39,8 @@ class PDF::Reader
       lvalue = lvalue[0,chars] if chars
 
       if lvalue != rvalue
-        raise MalformedPDFError, "PDF malformed, expected '#{rvalue}' but found '#{lvalue}' instead"
+        raise MalformedPDFError,
+          "PDF malformed, expected '#{rvalue}' but found '#{lvalue}' instead"
       end
     end
     ################################################################################
@@ -51,13 +52,17 @@ class PDF::Reader
       lvalue = lvalue[0,chars] if chars
 
       if lvalue == rvalue
-        raise MalformedPDFError, "PDF malformed, expected '#{rvalue}' but found '#{lvalue}' instead"
+        raise MalformedPDFError,
+          "PDF malformed, expected '#{rvalue}' but found '#{lvalue}' instead"
       end
     end
     ################################################################################
     #: (untyped, untyped) -> untyped
     def self.assert_equal(lvalue, rvalue)
-      raise MalformedPDFError, "PDF malformed, expected '#{rvalue}' but found '#{lvalue}' instead" if lvalue != rvalue
+      if lvalue != rvalue
+        raise MalformedPDFError,
+          "PDF malformed, expected '#{rvalue}' but found '#{lvalue}' instead"
+      end
     end
     ################################################################################
     #: (Object, String, Module[untyped]) -> void
