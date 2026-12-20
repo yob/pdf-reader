@@ -105,8 +105,16 @@ class PDF::Reader
     #
     #: (PDF::Reader::TextRun) -> bool
     def mergable?(other)
-      y.to_i == other.y.to_i && font_size == other.font_size &&
+      same_baseline?(other) && font_size == other.font_size &&
         rendering_mode == other.rendering_mode && mergable_range.include?(other.x)
+    end
+
+    # true when the two runs sit on the same baseline. PDFs often position glyphs with tiny
+    # rounding errors, so baselines that should match can differ by a fraction of a point
+    #
+    #: (PDF::Reader::TextRun) -> bool
+    def same_baseline?(other)
+      (y - other.y).abs < [font_size, other.font_size].min * 0.01
     end
 
     #: (PDF::Reader::TextRun) -> PDF::Reader::TextRun

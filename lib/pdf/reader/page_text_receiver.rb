@@ -216,11 +216,18 @@ module PDF
       #
       #: (Array[PDF::Reader::TextRun]) -> Array[PDF::Reader::TextRun]
       def merge_runs(runs)
-        runs.group_by { |char|
-          char.y.to_i
-        }.map { |y, chars|
-          group_chars_into_runs(chars.sort)
-        }.flatten.sort
+        lines = [] #: Array[Array[PDF::Reader::TextRun]]
+        runs.sort.each do |char|
+          line = lines.last
+          if line && line.fetch(0).same_baseline?(char)
+            line << char
+          else
+            lines << [char]
+          end
+        end
+        lines.flat_map { |chars|
+          group_chars_into_runs(chars.sort_by { |char| [char.x, -char.y] })
+        }.sort
       end
 
       def group_chars_into_runs(chars)

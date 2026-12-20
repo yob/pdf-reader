@@ -1384,6 +1384,22 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with glyph baselines that differ by a tiny fraction of a point" do
+    let(:filename) { pdf_spec_file("baseline_jitter") }
+
+    # baselines either side of a whole number of points used to stop glyphs merging into runs
+    it "merges each line into a single run" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).runs.map(&:text)).to eq([
+          "Glyph baselines on the next lines differ by a tiny fraction of a point.",
+          "Example Sports Club",
+          "c/o The Treasurer, 1 Main Street",
+          "Back to a single baseline.",
+        ])
+      end
+    end
+  end
+
   context "PDF with a page that's missing the MediaBox attribute" do
     let(:filename) { pdf_spec_file("mediabox_missing") }
 
