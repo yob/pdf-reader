@@ -2,9 +2,9 @@ source "https://rubygems.org"
 
 gemspec
 
-# This Gemfile is used in the CI environment for ruby < 3.0, where sorbet can't be loaded
+# This Gemfile is used in the CI environment for ruby < 3.2, where sorbet can't be loaded
 
-# We also mnually require some old gem versions that work with ruby >= 2.0
+# We also manually require some old gem versions that work with ruby >= 2.1
 gem "parallel", "1.13.0"
 gem "ttfunk", "1.4.0"
 gem "rdoc", "< 6.0.0"

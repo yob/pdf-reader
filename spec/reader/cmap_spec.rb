@@ -7,7 +7,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfchar" do
       it "correctly loads character mapping" do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_bfchar.txt"
-        map = PDF::Reader::CMap.new(binread(filename))
+        map = PDF::Reader::CMap.new(File.binread(filename))
         expect(map.map).to be_a_kind_of(Hash)
         expect(map.size).to     eq(9)
         expect(map.map[0x1]).to eq([0x48])
@@ -19,7 +19,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfchar that converts a charatcer to a unicode codepoint" do
       it "correctly loads character mapping" do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_bfchar.txt"
-        map = PDF::Reader::CMap.new(binread(filename))
+        map = PDF::Reader::CMap.new(File.binread(filename))
         expect(map.decode(0x1)).to eq([0x48])
         expect(map.decode(0x2)).to eq([0x65])
         expect(map.decode(0x9)).to eq([0x73])
@@ -29,7 +29,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfchar and bfrange" do
       it "correctly loads character mapping" do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_bfrange.txt"
-        map = PDF::Reader::CMap.new(binread(filename))
+        map = PDF::Reader::CMap.new(File.binread(filename))
         expect(map.decode(0x16C9)).to eq([0x4F38]) # mapped with the bfchar operator
         expect(map.decode(0x0003)).to eq([0x0020]) # mapped with the bfrange operator
         expect(map.decode(0x0004)).to eq([0x0020+1]) # mapped with the bfrange operator
@@ -40,7 +40,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfrange and some indentation" do
       it "correctly loads character mapping" do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_bfrange_two.txt"
-        map = PDF::Reader::CMap.new(binread(filename))
+        map = PDF::Reader::CMap.new(File.binread(filename))
         expect(map.decode(0x0100)).to eq([0x0100]) # mapped with the bfrange operator
         expect(map.decode(0xDE00)).to eq([0xDE00]) # mapped with the bfrange operator
       end
@@ -49,7 +49,7 @@ describe PDF::Reader::CMap do
     context "cmap with array version of bfrange" do
       it "correctly loads character mapping" do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_bfrange_three.txt"
-        map = PDF::Reader::CMap.new(binread(filename))
+        map = PDF::Reader::CMap.new(File.binread(filename))
 
         expect(map.size).to eql(256)
         expect(map.decode(0x00)).to eq([0xfffd]) # mapped with the bfrange operator
@@ -62,7 +62,7 @@ describe PDF::Reader::CMap do
     context "when endbfrange is not on a dedicated line" do
       it "correctly loads a cmap" do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_bfrange_four.txt"
-        map = PDF::Reader::CMap.new(binread(filename))
+        map = PDF::Reader::CMap.new(File.binread(filename))
 
         expect(map.size).to eql(3)
         expect(map.decode(0x61)).to eq([0x61]) # mapped with the bfrange operator
@@ -74,7 +74,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfchar and ligatures" do
       it "correctly loads character mapping" do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_ligatures.txt"
-        map = PDF::Reader::CMap.new(binread(filename))
+        map = PDF::Reader::CMap.new(File.binread(filename))
 
         expect(map.decode(0x00B7)).to eql([0x2019])
         expect(map.decode(0x00C0)).to eql([0x66, 0x69])
@@ -85,7 +85,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfchar and surrogate pairs" do
       it "correctly loads character mapping" do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_surrogate_pairs.txt"
-        map = PDF::Reader::CMap.new(binread(filename))
+        map = PDF::Reader::CMap.new(File.binread(filename))
 
         expect(map.decode(0x0502)).to eql([0x03D1])
         expect(map.decode(0x0C09)).to eql([0x1D6FD])
@@ -100,7 +100,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfchar with surrogate pairs and ligatures" do
       it "correctly loads character mapping" do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_multiple_surrogate_pairs.txt"
-        map = PDF::Reader::CMap.new(binread(filename))
+        map = PDF::Reader::CMap.new(File.binread(filename))
 
         expect(map.decode(0x0BC9)).to eql([0x1D443, 0x1D443])
       end
@@ -109,7 +109,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfrange containing > 255 characters" do
       it "correctly loads character mapping" do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_large_bfrange.txt"
-        map = PDF::Reader::CMap.new(binread(filename))
+        map = PDF::Reader::CMap.new(File.binread(filename))
 
         expect(map.decode(0x00B7)).to eql([0x00B7])
         expect(map.decode(0x00C0)).to eql([0x00C0])
@@ -120,7 +120,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfchar and surrogate pairs, where the surrogate pair starts with D800" do
       it "correctly loads character mapping" do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_surrogate_pairs_on_boundary.txt"
-        map = PDF::Reader::CMap.new(binread(filename))
+        map = PDF::Reader::CMap.new(File.binread(filename))
         expect(map.map).to be_a_kind_of(Hash)
         expect(map.size).to        eq(27)
         expect(map.map[0x0]).to    eq([0x10102])
@@ -155,7 +155,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfchar and a surrogate codepoint that's missing its pair" do
       it "correctly loads character mapping" do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_invalid_surrogate_pair.txt"
-        map = PDF::Reader::CMap.new(binread(filename))
+        map = PDF::Reader::CMap.new(File.binread(filename))
         expect(map.map).to be_a_kind_of(Hash)
         expect(map.size).to         eq(17)
         expect(map.map[0x6]).to     eq([0x43])

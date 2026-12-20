@@ -17,7 +17,7 @@ describe PDF::Reader::ObjectHash do
   describe "initialisation" do
     it "correctly loads a PDF from a StringIO object" do
       filename = pdf_spec_file("cairo-unicode")
-      io = StringIO.new(binread(filename))
+      io = StringIO.new(File.binread(filename))
       h = PDF::Reader::ObjectHash.new(io)
 
       expect(h.map { |ref, obj| obj.class }.size).to eql(57)
@@ -35,7 +35,7 @@ describe PDF::Reader::ObjectHash do
       filename = pdf_spec_file("cairo-unicode")
 
       Tempfile.open('foo.pdf') do |tempfile|
-        tempfile.write binread(filename)
+        tempfile.write File.binread(filename)
         tempfile.rewind
         h = PDF::Reader::ObjectHash.new(tempfile)
 
@@ -73,7 +73,7 @@ describe PDF::Reader::ObjectHash do
 
     # Like a zip entry stream or a chunked download, which lack some IO methods (#501, #520)
     it "correctly loads a PDF via an IO-like object that only responds to read" do
-      data = binread(pdf_spec_file("cairo-unicode"))
+      data = File.binread(pdf_spec_file("cairo-unicode"))
       stream = Object.new
       stream.define_singleton_method(:read) { data }
 

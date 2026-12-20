@@ -729,22 +729,13 @@ class PDF::Reader
         input
       elsif File.file?(input.to_s)
         # checked before read, because a Pathname responds to read but reads in text mode
-        StringIO.new read_as_binary(input.to_s)
+        StringIO.new File.binread(input.to_s)
       elsif input.respond_to?(:read)
         # streams without random access, like a zip entry or a chunked download, are read
         # into memory, the same way a filename is
         StringIO.new(input.read.to_s.b)
       else
         raise ArgumentError, "input must be an IO-like object or a filename (#{input.class})"
-      end
-    end
-
-    #: (String) -> (String)
-    def read_as_binary(input)
-      if File.respond_to?(:binread)
-        File.binread(input.to_s)
-      else
-        File.open(input.to_s,"rb") { |f| f.read }
       end
     end
 
