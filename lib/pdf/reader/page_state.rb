@@ -115,6 +115,7 @@ class PDF::Reader
       def set_text_font_and_size(label, size)
         state[:text_font]      = label
         state[:text_font_size] = size
+        @font_size = @text_rendering_matrix = nil # invalidate cached value
       end
 
       def font_size
