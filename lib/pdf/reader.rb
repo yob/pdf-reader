@@ -132,6 +132,7 @@ module PDF
       @page_count = nil #: Integer | nil
       @root = nil #: Hash[Symbol, untyped] | nil
       @destinations = DestinationResolver.new(@objects) #: PDF::Reader::DestinationResolver
+      @page_labels = PageLabelResolver.new(@objects) #: PDF::Reader::PageLabelResolver
       @outlines = nil #: Array[PDF::Reader::OutlineItem] | nil
       @form_fields = nil #: Array[PDF::Reader::FormField] | nil
     end
@@ -272,7 +273,10 @@ module PDF
 
       (1..self.page_count).map do |num|
         begin
-          PDF::Reader::Page.new(@objects, num, :cache => @cache, :destinations => @destinations)
+          PDF::Reader::Page.new(
+            @objects, num, :cache => @cache, :destinations => @destinations,
+            :page_labels => @page_labels
+          )
         rescue InvalidPageError
           raise MalformedPDFError, "Missing data for page: #{num}"
         end
@@ -297,7 +301,10 @@ module PDF
       if num < 1 || num > self.page_count
         raise InvalidPageError, "Valid pages are 1 .. #{self.page_count}"
       end
-      PDF::Reader::Page.new(@objects, num, :cache => @cache, :destinations => @destinations)
+      PDF::Reader::Page.new(
+        @objects, num, :cache => @cache, :destinations => @destinations,
+        :page_labels => @page_labels
+      )
     end
 
     private
@@ -360,6 +367,7 @@ require 'pdf/reader/lzw'
 require 'pdf/reader/object_cache'
 require 'pdf/reader/object_hash'
 require 'pdf/reader/object_stream'
+require 'pdf/reader/page_label_resolver'
 require 'pdf/reader/pages_strategy'
 require 'pdf/reader/parser'
 require 'pdf/reader/annotation'
