@@ -2534,4 +2534,16 @@ describe PDF::Reader, "integration specs" do
       end
     end
   end
+
+  context "PDF with accented letters drawn in a different font to the rest of the word" do
+    let(:filename) { pdf_spec_file("osx_print_unicode") }
+
+    it "extracts each word without spaces around the accented letters" do
+      PDF::Reader.open(filename) do |reader|
+        text = reader.page(5).text
+        expect(text).to include("Ľudovít Štúr")
+        expect(text).to include("Frane Milčinski - Ježek")
+      end
+    end
+  end
 end

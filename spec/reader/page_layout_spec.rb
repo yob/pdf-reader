@@ -377,6 +377,21 @@ describe PDF::Reader::PageLayout do
         end
       end
 
+      context "with a word split into two runs that touch but are apart on the grid" do
+        let!(:runs) do
+          [
+            PDF::Reader::TextRun.new(30, 700, 45, 12, "Hel"),
+            PDF::Reader::TextRun.new(75, 700, 10, 12, "lo"),
+            PDF::Reader::TextRun.new(30, 680, 15, 12, "abc"),
+          ]
+        end
+        subject { PDF::Reader::PageLayout.new(runs, mediabox)}
+
+        it "joins them without a space" do
+          expect(subject.to_s.lines.first.strip).to eq("Hello")
+        end
+      end
+
       context "with one word and the mediabox is provided as a 4-element array" do
         let!(:runs) do
           [
