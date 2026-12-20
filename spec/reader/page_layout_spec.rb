@@ -403,8 +403,8 @@ describe PDF::Reader::PageLayout do
         end
         subject { PDF::Reader::PageLayout.new(runs, mediabox)}
 
-        it "places them on the line of the text they touch" do
-          expect(subject.to_s.squeeze(" ")).to eq("mc2 3Note")
+        it "places them on the line of the text they touch, in their Unicode forms" do
+          expect(subject.to_s.squeeze(" ")).to eq("mc² ³Note")
         end
       end
 
