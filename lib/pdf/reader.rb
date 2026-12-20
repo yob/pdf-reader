@@ -53,6 +53,7 @@ module PDF
   #   puts reader.metadata
   #   puts reader.page_count
   #   puts reader.permissions.copy?
+  #   puts reader.language
   #   puts reader.form_fields.map(&:name)
   #
   # == Iterating over page content
@@ -194,6 +195,29 @@ module PDF
     #: () -> Array[PDF::Reader::FormField]
     def form_fields
       @form_fields ||= FormFieldExtractor.new(@objects).form_fields
+    end
+
+    # True when this PDF is tagged: it describes its logical structure, like headings,
+    # paragraphs and tables, and its reading order, which makes it accessible. See PDF
+    # 32000-1:2008 section 14.7.
+    #
+    #: () -> bool
+    def tagged?
+      mark_info = @objects.deref_hash(root[:MarkInfo]) || {}
+      @objects.deref(mark_info[:Marked]) == true
+    end
+
+    # The natural language of this PDF's text as a UTF-8 String, like "en-AU". nil when the PDF
+    # doesn't say. See PDF 32000-1:2008 section 14.9.2.
+    #
+    #: () -> String?
+    def language
+      lang = @objects.deref(root[:Lang])
+      return unless lang.is_a?(String)
+
+      # an empty string means the language is unknown
+      lang = EncodingUtils.string_to_utf8(lang)
+      lang.empty? ? nil : lang
     end
 
     # True when this PDF is encrypted. PDF::Reader decrypts it while reading, using the
