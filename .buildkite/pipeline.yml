@@ -116,4 +116,5 @@ steps:
       - specs
       - specs-legacy
       - specs-jruby
+      - specs-truffleruby
     branches: main
