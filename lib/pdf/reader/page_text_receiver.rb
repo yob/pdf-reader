@@ -188,7 +188,7 @@ module PDF
           # apply to glyph displacment for the current glyph so the next
           # glyph will appear in the correct position
           glyph_width = @state.current_font.glyph_width_in_text_space(glyph_code)
-          th = 1
+          th = @state.horizontal_scaling
           scaled_glyph_width = glyph_width * @state.font_size * th
           @characters << TextRun.new(
             text_origin.x, text_origin.y, scaled_glyph_width, @state.font_size, utf8_chars,

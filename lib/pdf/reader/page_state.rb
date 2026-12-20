@@ -309,6 +309,12 @@ class PDF::Reader
         state[:text_mode]
       end
 
+      # the horizontal scaling set by the Tz operator, as a fraction where 1.0 is unscaled (PDF
+      # 32000-1:2008 section 9.3.4)
+      def horizontal_scaling
+        state[:h_scaling]
+      end
+
       def find_font(label)
         dict = @font_stack.detect { |fonts|
           fonts.has_key?(label)
