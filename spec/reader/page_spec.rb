@@ -129,19 +129,19 @@ describe PDF::Reader::Page do
       end
 
       it "returns actual paragraphs" do
-        expect(page.paragraphs).to include(<<~TEXT.strip.gsub(/\n/, " "))
-          PDF page boxes include Media Box, Trim Box and Bleed Box. Imposition
-          in the Sheridan work flow requires a Trim Box and a Bleed Box where
-          bleeds are present with a consistent Media Box.
-        TEXT
+        expect(page.paragraphs).to include(
+          "PDF page boxes include Media Box, Trim Box and Bleed Box. Imposition " +
+          "in the Sheridan work flow requires a Trim Box and a Bleed Box where " +
+          "bleeds are present with a consistent Media Box."
+        )
       end
 
       it "returns paragraphs from multi-column layouts" do
-        expect(page.paragraphs).to include(<<~TEXT.strip.gsub(/\n/, " "))
-          QuarkXPress Enter your trim size of the Width and the Height. Elements that bleed
-          must extend .125" (1/8") beyond the project’s trim edge in your project
-          layout.
-        TEXT
+        expect(page.paragraphs).to include(
+          "QuarkXPress Enter your trim size of the Width and the Height. Elements that bleed " +
+          "must extend .125\" (1/8\") beyond the project’s trim edge in your project " +
+          "layout."
+        )
       end
     end
   end
