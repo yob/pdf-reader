@@ -298,12 +298,10 @@ module PDF
       end
 
       # returns all text on the page as an array of Paragraphs.
+      #
+      #: (?Hash[Symbol, untyped]) -> Array[String]
       def paragraphs(opts = {})
-        minimum_horizontal_overlap_percentage = opts.fetch(:minimum_horizontal_overlap_percentage, 0.80)
-        maximum_multiplied_leading            = opts.fetch(:maximum_multiplied_leading, 1.40)
-        maximum_allowed_font_difference       = opts.fetch(:maximum_allowed_font_difference, 1.00)
-
-        disjoint_set = PDF::Reader::DisjointSet.new
+        disjoint_set = DisjointSet.new #: PDF::Reader::DisjointSet[PDF::Reader::TextRun]
         runs(opts).each { |run| disjoint_set.add(run) }
 
         # Build disjoint set in order to find all text runs that "overlap" by a
@@ -313,30 +311,39 @@ module PDF
             next if l0 == l1
             next if disjoint_set.find(l0) == disjoint_set.find(l1)
 
-            overlap_percentage = l0.horizontal_overlap(l1)
-            leading = (l0.y - l1.y).abs / [l0.font_size, l1.font_size].min
-
-            next unless overlap_percentage >= minimum_horizontal_overlap_percentage
-            next unless leading <= maximum_multiplied_leading
-            next if (l0.font_size - l1.font_size).abs > maximum_allowed_font_difference
-
-            disjoint_set.union(l0, l1)
+            disjoint_set.union(l0, l1) if same_paragraph?(l0, l1, opts)
           end
         end
 
-        paragraphs = disjoint_set.sets.map do |set|
-          # remember, pdf page origin is bottom left corner
-          leftmost_x = set.map(&:x).min
-          topmost_y = set.map(&:y).max
-          text = set.map { |run| run.text.strip }.join(' ')
-
-          PDF::Reader::Paragraph.new(text, PDF::Reader::Point.new(leftmost_x, topmost_y))
-        end
-
-        paragraphs.map(&:text)
+        disjoint_set.sets.map { |set| build_paragraph(set).text }
       end
 
       private
+
+      # true when the two runs are close enough to be part of the same paragraph
+      #
+      #: (PDF::Reader::TextRun, PDF::Reader::TextRun, Hash[Symbol, untyped]) -> bool
+      def same_paragraph?(l0, l1, opts)
+        minimum_overlap = opts.fetch(:minimum_horizontal_overlap_percentage, 0.80)
+        maximum_leading = opts.fetch(:maximum_multiplied_leading, 1.40)
+        maximum_font_difference = opts.fetch(:maximum_allowed_font_difference, 1.00)
+
+        leading = (l0.y - l1.y).abs / [l0.font_size, l1.font_size].min
+
+        l0.horizontal_overlap(l1) >= minimum_overlap &&
+          leading <= maximum_leading &&
+          (l0.font_size - l1.font_size).abs <= maximum_font_difference
+      end
+
+      #: (Array[PDF::Reader::TextRun]) -> PDF::Reader::Paragraph
+      def build_paragraph(runs)
+        # remember, pdf page origin is bottom left corner
+        leftmost_x = runs.map(&:x).min || 0
+        topmost_y = runs.map(&:y).max || 0
+        text = runs.map { |run| run.text.strip }.join(' ')
+
+        PDF::Reader::Paragraph.new(text, PDF::Reader::Point.new(leftmost_x, topmost_y))
+      end
 
       # An annotation's rectangle, rotated to match the coordinates of text runs on this page.
       # nil unless value is an array of four numbers

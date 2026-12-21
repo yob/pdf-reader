@@ -161,6 +161,7 @@ class PDF::Reader
     end
 
     # return what percentage of this text run is overlapped by another run horizontally
+    #: (PDF::Reader::TextRun) -> Numeric
     def horizontal_overlap(other_run)
       # rectangles do not overlap (we are on the left side)
       return 0 if [x, endx].max < [other_run.x, other_run.endx].min
