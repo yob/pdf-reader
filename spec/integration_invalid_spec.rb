@@ -481,6 +481,29 @@ describe PDF::Reader, "integration specs with invalid PDF files" do
     end
   end
 
+  context "form_xobject_fan_out.pdf" do
+    let(:filename) { pdf_spec_file("form_xobject_fan_out") }
+
+    # each of 20 nested forms draws the next one twice, so the page draws about a million forms.
+    # Text extraction used to run for minutes (GHSA-ch63-h7wf-rxf2)
+    it "raises MalformedPDFError" do
+      expect {
+        PDF::Reader.new(filename).page(1).text
+      }.to raise_error(PDF::Reader::MalformedPDFError, /more than 50000 form XObjects/)
+    end
+  end
+
+  context "form_xobject_draws_itself.pdf" do
+    let(:filename) { pdf_spec_file("form_xobject_draws_itself") }
+
+    # a form that draws itself used to raise SystemStackError (GHSA-ch63-h7wf-rxf2)
+    it "raises MalformedPDFError" do
+      expect {
+        PDF::Reader.new(filename).page(1).text
+      }.to raise_error(PDF::Reader::MalformedPDFError, /nested more than 32 deep/)
+    end
+  end
+
   context "page_layout_tiny_text.pdf" do
     let(:filename) { pdf_spec_file("page_layout_tiny_text") }
 

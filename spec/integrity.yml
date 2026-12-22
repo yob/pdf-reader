@@ -215,6 +215,12 @@ data/invalid/flate_bomb_in_xref_stream.pdf:
 data/invalid/font_with_negative_glyph_width.pdf:
   :bytes: 1447
   :md5: d2b8608a6de0b2d5b4d0fd33472a0cb6
+data/invalid/form_xobject_draws_itself.pdf:
+  :bytes: 946
+  :md5: 48dcc029c2fe64ca46ef1d85976c6fc0
+data/invalid/form_xobject_fan_out.pdf:
+  :bytes: 4340
+  :md5: b30d29fa03dca7365dc31c48233d2dff
 data/invalid/gh-217.pdf:
   :bytes: 108807
   :md5: 3739eb2731370bd7923c3f418c0bd73e
