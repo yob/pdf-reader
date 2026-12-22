@@ -383,6 +383,9 @@ data/minimal.pdf:
 data/named_destinations_catalog_dests.pdf:
   :bytes: 1752
   :md5: 5dabd9780dbcab973bf2ba6572f1faa8
+data/negative_horizontal_scaling.pdf:
+  :bytes: 974
+  :md5: be0be792f39d37f972877ebc8f0a5967
 data/nested_form_xobject.pdf:
   :bytes: 30365
   :md5: 441fd2c734e81784d7db0a86bf4c11e5
