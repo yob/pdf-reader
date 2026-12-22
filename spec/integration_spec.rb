@@ -1384,6 +1384,24 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with text mirrored by -100 Tz and a negative font size" do
+    let(:filename) { pdf_spec_file("negative_horizontal_scaling") }
+
+    # the two mirrors cancel out, so the text reads normally. Negative glyph widths used to send
+    # the layout into infinite recursion (#676)
+    it "extracts the text" do
+      PDF::Reader.open(filename) do |reader|
+        lines = reader.page(1).text.lines.map(&:strip).reject(&:empty?)
+        expect(lines).to eq([
+          "This file draws text with -100 Tz and a negative font size (-12 Tf).",
+          "The page is flipped by a 1 0 0 -1 0 200 cm, so y grows downwards.",
+          "The mirrors cancel out, so every line reads normally.",
+          "Page#text should extract these lines instead of recursing forever (#676).",
+        ])
+      end
+    end
+  end
+
   context "PDF with glyph baselines that differ by a tiny fraction of a point" do
     let(:filename) { pdf_spec_file("baseline_jitter") }
 

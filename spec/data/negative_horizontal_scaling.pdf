@@ -1,0 +1,45 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 520 200] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 403 >>
+stream
+q
+1 0 0 -1 0 200 cm -100 Tz
+BT
+/F1 -12 Tf
+1 0 0 1 40 40 Tm
+(This file draws text with -100 Tz and a negative font size \(-12 Tf\).) Tj
+1 0 0 1 40 55 Tm
+(The page is flipped by a 1 0 0 -1 0 200 cm, so y grows downwards.) Tj
+1 0 0 1 40 70 Tm
+(The mirrors cancel out, so every line reads normally.) Tj
+1 0 0 1 40 100 Tm
+(Page#text should extract these lines instead of recursing forever \(#676\).) Tj
+ET
+Q
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000694 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+791
+%%EOF
