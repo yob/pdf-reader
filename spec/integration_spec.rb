@@ -1402,6 +1402,23 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with a font that gives one glyph a negative width" do
+    let(:filename) { pdf_spec_file("font_with_negative_glyph_width") }
+
+    # a negative glyph width would make a TextRun that ends before it starts, which page layout
+    # can't place (#676). The glyph is treated as zero width, so the zero width filter drops it
+    it "extracts the text around the glyph" do
+      PDF::Reader.open(filename) do |reader|
+        lines = reader.page(1).text.lines.map(&:strip).reject(&:empty?)
+        expect(lines[0]).to eq(
+          "This file's font gives one glyph a negative width in its /Widths array."
+        )
+        expect(lines[1]).to eq("Every glyph is 556 units wide, except the tilde, which is -500.")
+        expect(lines[2]).to eq("A negative width")
+      end
+    end
+  end
+
   context "PDF with glyph baselines that differ by a tiny fraction of a point" do
     let(:filename) { pdf_spec_file("baseline_jitter") }
 

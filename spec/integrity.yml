@@ -212,6 +212,9 @@ data/invalid/content_stream_wrong_args.pdf:
 data/invalid/flate_bomb_in_xref_stream.pdf:
   :bytes: 3487
   :md5: 03514bde4494d7c0ad922a232f290ac9
+data/invalid/font_with_negative_glyph_width.pdf:
+  :bytes: 1447
+  :md5: d2b8608a6de0b2d5b4d0fd33472a0cb6
 data/invalid/gh-217.pdf:
   :bytes: 108807
   :md5: 3739eb2731370bd7923c3f418c0bd73e

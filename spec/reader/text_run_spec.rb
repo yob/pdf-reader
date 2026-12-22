@@ -32,6 +32,29 @@ describe PDF::Reader::TextRun do
         expect(subject.text).to eq("Chunky")
       end
     end
+
+    context "when initialized with a negative width" do
+      it "raises an exception" do
+        expect {
+          PDF::Reader::TextRun.new(10, 20, -0.5, 12, "Chunky")
+        }.to raise_error(ArgumentError)
+      end
+    end
+
+    context "when initialized with a negative font_size" do
+      it "raises an exception" do
+        expect {
+          PDF::Reader::TextRun.new(10, 20, 30, -0.5, "Chunky")
+        }.to raise_error(ArgumentError)
+      end
+    end
+
+    context "when initialized with a width and font_size of 0" do
+      it "makes width and font_size accessible" do
+        run = PDF::Reader::TextRun.new(10, 20, 0, 0, "Chunky")
+        expect([run.width, run.font_size]).to eq([0, 0])
+      end
+    end
   end
 
   describe "#endx" do
@@ -181,6 +204,18 @@ describe PDF::Reader::TextRun do
         expect(result.y).to     eq(20)
         expect(result.width).to eq(72)
         expect(result.text).to  eq("A B")
+      end
+    end
+
+    context "when the second run starts and ends before the end of a narrow first run" do
+      let(:one)   { PDF::Reader::TextRun.new(x,   y, 1,   font, "i")}
+      let(:two)   { PDF::Reader::TextRun.new(x-2, y, 0.5, font, "^")}
+
+      it "returns a new TextRun that covers the first run" do
+        result = one + two
+        expect(result.x).to     eq(10)
+        expect(result.width).to eq(1)
+        expect(result.text).to  eq("i^")
       end
     end
 

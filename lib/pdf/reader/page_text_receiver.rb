@@ -185,7 +185,9 @@ module PDF
 
           # apply to glyph displacment for the current glyph so the next
           # glyph will appear in the correct position
-          glyph_width = @state.current_font.glyph_width_in_text_space(glyph_code)
+          # a font with a negative glyph width is malformed, and a negative width would make a
+          # TextRun that ends before it starts. Treat the glyph as zero width
+          glyph_width = [@state.current_font.glyph_width_in_text_space(glyph_code), 0].max
           # a negative scaling mirrors the glyphs, but run widths must stay positive like
           # font_size. Generators pair -100 Tz with a flipped CTM or font size to draw normal text
           th = @state.horizontal_scaling.abs

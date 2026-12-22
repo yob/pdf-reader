@@ -30,6 +30,10 @@ class PDF::Reader
 
     #: (Numeric, Numeric, Numeric, Numeric, String, ?Integer) -> void
     def initialize(x, y, width, font_size, text, rendering_mode = 0)
+      # page layout assumes every run extends right and up from its origin (#676)
+      raise ArgumentError, "width can't be negative (#{width})" if width < 0
+      raise ArgumentError, "font_size can't be negative (#{font_size})" if font_size < 0
+
       @x = x #: Numeric
       @y = y #: Numeric
       @width = width
@@ -124,10 +128,12 @@ class PDF::Reader
       # Some PDFs render explicit space characters, some don't. We'll merge runs with an extra
       # space if we suspect this file is using text positioning as pseudo spaces
       already_spaced = text.end_with?(" ") || other.text.start_with?(" ")
+      # other can start up to 3pt before this run ends, so it may also end before this run does
+      merged_width = [endx, other.endx].max - x
       if already_spaced || (other.x - endx) < (font_size * 0.2)
-        TextRun.new(x, y, other.endx - x, font_size, text + other.text, rendering_mode)
+        TextRun.new(x, y, merged_width, font_size, text + other.text, rendering_mode)
       else
-        TextRun.new(x, y, other.endx - x, font_size, "#{text} #{other.text}", rendering_mode)
+        TextRun.new(x, y, merged_width, font_size, "#{text} #{other.text}", rendering_mode)
       end
     end
 
