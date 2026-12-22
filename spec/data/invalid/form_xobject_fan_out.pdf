@@ -1,0 +1,200 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> /XObject << /X1 6 0 R >> >> >>
+endobj
+4 0 obj
+<<  /Length 308 >>
+stream
+BT
+/F1 12 Tf
+1 0 0 1 40 160 Tm
+(This page draws form XObject /X1, and each form /Xn draws form /Xn+1 twice.) Tj
+1 0 0 1 40 145 Tm
+(There are 20 forms in the chain, and the last one draws nothing.) Tj
+1 0 0 1 40 130 Tm
+(There are no cycles, but the page draws the forms 2^20 - 1 times in total.) Tj
+ET
+/X1 Do
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X2 7 0 R >> >> /Length 14 >>
+stream
+/X2 Do
+/X2 Do
+endstream
+endobj
+7 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X3 8 0 R >> >> /Length 14 >>
+stream
+/X3 Do
+/X3 Do
+endstream
+endobj
+8 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X4 9 0 R >> >> /Length 14 >>
+stream
+/X4 Do
+/X4 Do
+endstream
+endobj
+9 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X5 10 0 R >> >> /Length 14 >>
+stream
+/X5 Do
+/X5 Do
+endstream
+endobj
+10 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X6 11 0 R >> >> /Length 14 >>
+stream
+/X6 Do
+/X6 Do
+endstream
+endobj
+11 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X7 12 0 R >> >> /Length 14 >>
+stream
+/X7 Do
+/X7 Do
+endstream
+endobj
+12 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X8 13 0 R >> >> /Length 14 >>
+stream
+/X8 Do
+/X8 Do
+endstream
+endobj
+13 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X9 14 0 R >> >> /Length 14 >>
+stream
+/X9 Do
+/X9 Do
+endstream
+endobj
+14 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X10 15 0 R >> >> /Length 16 >>
+stream
+/X10 Do
+/X10 Do
+endstream
+endobj
+15 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X11 16 0 R >> >> /Length 16 >>
+stream
+/X11 Do
+/X11 Do
+endstream
+endobj
+16 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X12 17 0 R >> >> /Length 16 >>
+stream
+/X12 Do
+/X12 Do
+endstream
+endobj
+17 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X13 18 0 R >> >> /Length 16 >>
+stream
+/X13 Do
+/X13 Do
+endstream
+endobj
+18 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X14 19 0 R >> >> /Length 16 >>
+stream
+/X14 Do
+/X14 Do
+endstream
+endobj
+19 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X15 20 0 R >> >> /Length 16 >>
+stream
+/X15 Do
+/X15 Do
+endstream
+endobj
+20 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X16 21 0 R >> >> /Length 16 >>
+stream
+/X16 Do
+/X16 Do
+endstream
+endobj
+21 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X17 22 0 R >> >> /Length 16 >>
+stream
+/X17 Do
+/X17 Do
+endstream
+endobj
+22 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X18 23 0 R >> >> /Length 16 >>
+stream
+/X18 Do
+/X18 Do
+endstream
+endobj
+23 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X19 24 0 R >> >> /Length 16 >>
+stream
+/X19 Do
+/X19 Do
+endstream
+endobj
+24 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X20 25 0 R >> >> /Length 16 >>
+stream
+/X20 Do
+/X20 Do
+endstream
+endobj
+25 0 obj
+<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Length 4 >>
+stream
+q Q
+endstream
+endobj
+xref
+0 26
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000266 00000 n 
+0000000625 00000 n 
+0000000722 00000 n 
+0000000873 00000 n 
+0000001024 00000 n 
+0000001175 00000 n 
+0000001327 00000 n 
+0000001480 00000 n 
+0000001633 00000 n 
+0000001786 00000 n 
+0000001939 00000 n 
+0000002095 00000 n 
+0000002251 00000 n 
+0000002407 00000 n 
+0000002563 00000 n 
+0000002719 00000 n 
+0000002875 00000 n 
+0000003031 00000 n 
+0000003187 00000 n 
+0000003343 00000 n 
+0000003499 00000 n 
+0000003655 00000 n 
+trailer
+<< /Size 26 /Root 1 0 R >>
+startxref
+3754
+%%EOF

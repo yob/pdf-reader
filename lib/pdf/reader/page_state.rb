@@ -22,6 +22,13 @@ class PDF::Reader
         :text_knockout  => 0
       } #: Hash[Symbol, Numeric | nil]
 
+      # Limits on drawing form XObjects, to stop a small PDF keeping text extraction busy for
+      # hours (GHSA-ch63-h7wf-rxf2). A form that draws the next form twice doubles the work for
+      # every level of nesting, so the count of forms drawn on a page is what bounds the work. The
+      # nesting limit stops a form that draws itself before it overflows the stack.
+      MAX_FORM_XOBJECTS_DRAWN = 50_000 #: Integer
+      MAX_FORM_XOBJECT_NESTING = 32 #: Integer
+
       # starting a new page
       #: (untyped) -> void
       def initialize(page)
@@ -32,6 +39,7 @@ class PDF::Reader
         @xobject_stack = [page.xobjects]
         @cs_stack      = [page.color_spaces]
         @stack         = [DEFAULT_GRAPHICS_STATE.dup]
+        @forms_drawn   = 0
         state[:ctm]  = identity_matrix
 
         # These are only valid when inside a `BT` block and we re-initialize them on each
@@ -201,6 +209,16 @@ class PDF::Reader
         concatenate_matrix(*matrix) if matrix
 
         if xobject.hash[:Subtype] == :Form
+          @forms_drawn += 1
+          if @forms_drawn > MAX_FORM_XOBJECTS_DRAWN
+            raise MalformedPDFError, "page draws more than #{MAX_FORM_XOBJECTS_DRAWN} form XObjects"
+          end
+          # the page's own xobjects are at the bottom of the stack, then one per form being drawn
+          if @xobject_stack.size > MAX_FORM_XOBJECT_NESTING
+            raise MalformedPDFError,
+                  "form XObjects nested more than #{MAX_FORM_XOBJECT_NESTING} deep"
+          end
+
           form = PDF::Reader::FormXObject.new(@page, xobject, :cache => @cache)
           @font_stack.unshift(form.font_objects)
           @xobject_stack.unshift(form.xobjects)
