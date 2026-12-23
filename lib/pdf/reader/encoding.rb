@@ -1,4 +1,6 @@
 # coding: utf-8
+# typed: strict
+# frozen_string_literal: true
 
 ################################################################################
 #
@@ -30,29 +32,49 @@ class PDF::Reader
   # convert strings of various PDF-dialect encodings into UTF-8.
   class Encoding # :nodoc:
     CONTROL_CHARS = [0,1,2,3,4,5,6,7,8,11,12,14,15,16,17,18,19,20,21,22,23,
-                     24,25,26,27,28,29,30,31]
-    UNKNOWN_CHAR = 0x25AF # ▯
+                     24,25,26,27,28,29,30,31] #: Array[Integer]
+    UNKNOWN_CHAR = 0x25AF #: Integer # ▯
+    DEFAULT_MAPPING = (0..255).each_with_object({}) { |i, h|
+      h[i] = CONTROL_CHARS.include?(i) ? UNKNOWN_CHAR : i
+    }.freeze #: Hash[Integer, Integer]
 
+    # Cache mapping files to avoid re-reading and re-parsing the same file for
+    # every Encoding that uses it (e.g. many fonts sharing StandardEncoding).
+    FILE_MAPPINGS = {} #: Hash[String, Hash[Integer, Integer]]
+
+    #: String
     attr_reader :unpack
 
+    #: (Hash[Symbol, untyped] | Symbol | nil) -> void
     def initialize(enc)
-      @mapping  = default_mapping # maps from character codes to Unicode codepoints
-      @string_cache  = {} # maps from character codes to UTF-8 strings.
+      # maps from character codes to UTF-8 strings.
+      @string_cache  = {} #: Hash[Integer, String]
 
+      @enc_name = :StandardEncoding #: Symbol
       if enc.kind_of?(Hash)
-        self.differences = enc[:Differences] if enc[:Differences]
-        enc = enc[:Encoding] || enc[:BaseEncoding]
-      elsif enc != nil
-        enc = enc.to_sym
-      else
-        enc = nil
+        @enc_name = enc[:Encoding] || enc[:BaseEncoding]
+      elsif enc && enc.respond_to?(:to_sym)
+        @enc_name = enc.to_sym
       end
 
-      @enc_name = enc
-      @unpack   = get_unpack(enc)
-      @map_file = get_mapping_file(enc)
+      @unpack   = get_unpack(@enc_name) #: String
+      @map_file = get_mapping_file(@enc_name) #: String | nil
+      @differences = nil #: Hash[Integer, Integer] | nil
+      @glyphlist = nil #: PDF::Reader::GlyphHash | nil
 
-      load_mapping(@map_file) if @map_file
+      # maps from character codes to Unicode codepoints
+      # If we have a mapping file, use the cached parsed version (loaded once per file)
+      if @map_file
+        @mapping = (
+          FILE_MAPPINGS[@map_file] ||= build_file_mapping(@map_file)
+        ).dup #: Hash[Integer, Integer]
+      else
+        @mapping = DEFAULT_MAPPING.dup
+      end #: Hash[Integer, Integer]
+
+      if enc.is_a?(Hash) && enc[:Differences]
+        self.differences = enc[:Differences]
+      end
     end
 
     # set the differences table for this encoding. should be an array in the following format:
@@ -64,8 +86,9 @@ class PDF::Reader
     # To save space the following array is also valid and equivalent to the previous one
     #
     #   [25, :A, :B]
+    #: (Array[Integer | Symbol]) -> Hash[Integer, Integer]
     def differences=(diff)
-      raise ArgumentError, "diff must be an array" unless diff.kind_of?(Array)
+      PDF::Reader::Error.validate_type(diff, "diff", Array)
 
       @differences = {}
       byte = 0
@@ -73,14 +96,18 @@ class PDF::Reader
         if val.kind_of?(Numeric)
           byte = val.to_i
         else
-          @differences[byte] = val
-          @mapping[byte] = glyphlist.name_to_unicode(val)
+          codepoint = glyphlist.name_to_unicode(val)
+          if codepoint
+            @differences[byte] = val
+            @mapping[byte] = codepoint
+          end
           byte += 1
         end
       end
       @differences
     end
 
+    #: () -> Hash[Integer, Integer]
     def differences
       # this method is only used by the spec tests
       @differences ||= {}
@@ -97,6 +124,7 @@ class PDF::Reader
     # * pack the final array of Unicode codepoints into a utf-8 string
     # * mark the string as utf-8 if we're running on a M17N aware VM
     #
+    #: (String) -> String
     def to_utf8(str)
       if utf8_conversion_impossible?
         little_boxes(str.unpack(unpack).size)
@@ -105,6 +133,7 @@ class PDF::Reader
       end
     end
 
+    #: (Integer) -> String
     def int_to_utf8_string(glyph_code)
       @string_cache[glyph_code] ||= internal_int_to_utf8_string(glyph_code)
     end
@@ -114,13 +143,19 @@ class PDF::Reader
     #     int_to_name(65)
     #     => [:A]
     #
+    #: (Integer) -> Array[Symbol]
     def int_to_name(glyph_code)
-      if @enc_name == "Identity-H" || @enc_name == "Identity-V"
+      if @enc_name == :"Identity-H" || @enc_name == :"Identity-V"
         []
       elsif differences[glyph_code]
         [differences[glyph_code]]
       elsif @mapping[glyph_code]
-        glyphlist.unicode_to_name(@mapping[glyph_code])
+        val = @mapping[glyph_code]
+        if val
+          glyphlist.unicode_to_name(val)
+        else
+          []
+        end
       else
         []
       end
@@ -129,32 +164,25 @@ class PDF::Reader
     private
 
     # returns a hash that:
-    # - maps control chars and nil to the unicode "unknown character"
-    # - leaves all other bytes <= 255 unchaged
-    #
-    # Each specific encoding will change this default as required for their glyphs
-    def default_mapping
-      all_bytes = (0..255).to_a
-      tuples = all_bytes.map {|i|
-        CONTROL_CHARS.include?(i) ? [i, UNKNOWN_CHAR] : [i,i]
-      }
-      mapping = Hash[tuples]
-      mapping[nil] = UNKNOWN_CHAR
-      mapping
-    end
-
+    #: (Integer) -> String
     def internal_int_to_utf8_string(glyph_code)
-      ret = [
-        @mapping[glyph_code.to_i] || glyph_code.to_i
-      ].pack("U*")
+      codepoint = @mapping[glyph_code.to_i] || glyph_code.to_i
+      if valid_unicode_scalar?(codepoint.to_i)
+        codepoints = [codepoint]
+      else
+        codepoints = [UNKNOWN_CHAR]
+      end
+      ret = codepoints.pack("U*")
       ret.force_encoding("UTF-8")
       ret
     end
 
+    #: () -> bool
     def utf8_conversion_impossible?
       @enc_name == :"Identity-H" || @enc_name == :"Identity-V"
     end
 
+    #: (Integer) -> String
     def little_boxes(times)
       codepoints = [ PDF::Reader::Encoding::UNKNOWN_CHAR ] * times
       ret = codepoints.pack("U*")
@@ -162,12 +190,25 @@ class PDF::Reader
       ret
     end
 
+    #: (String) -> String
     def convert_to_utf8(str)
-      ret = str.unpack(unpack).map! { |c| @mapping[c] || c }.pack("U*")
+      ret = str.unpack(unpack).map! { |c|
+        codepoint = @mapping[c.to_i] || c
+        valid_unicode_scalar?(codepoint.to_i) ? codepoint : UNKNOWN_CHAR
+      }.pack("U*")
       ret.force_encoding("UTF-8")
       ret
     end
 
+    # true if the integer is a Unicode scalar value that can be encoded as
+    # UTF-8. Surrogates (U+D800..U+DFFF) and code points above U+10FFFF are
+    # excluded, as packing them produces invalid UTF-8 byte sequences.
+    #: (Integer) -> bool
+    def valid_unicode_scalar?(codepoint)
+      codepoint.between?(0, 0xD7FF) || codepoint.between?(0xE000, 0x10FFFF)
+    end
+
+    #: (Symbol) -> String
     def get_unpack(enc)
       case enc
       when :"Identity-H", :"Identity-V", :UTF16Encoding
@@ -177,6 +218,7 @@ class PDF::Reader
       end
     end
 
+    #: (Symbol) -> String?
     def get_mapping_file(enc)
       case enc
       when :"Identity-H", :"Identity-V", :UTF16Encoding then
@@ -198,21 +240,22 @@ class PDF::Reader
       end
     end
 
-    def has_mapping?
-      @mapping.size > 0
-    end
-
+    #: () -> PDF::Reader::GlyphHash
     def glyphlist
       @glyphlist ||= PDF::Reader::GlyphHash.new
     end
 
-    def load_mapping(file)
+    #: (String) -> Hash[Integer, Integer]
+    def build_file_mapping(file)
+      mapping = DEFAULT_MAPPING.dup
       File.open(file, "r:BINARY") do |f|
         f.each do |l|
-          _m, single_byte, unicode = *l.match(/([0-9A-Za-z]+);([0-9A-F]{4})/)
-          @mapping["0x#{single_byte}".hex] = "0x#{unicode}".hex if single_byte
+          if l =~ /\A([0-9A-Za-z]+);([0-9A-F]{4})/
+            mapping[$1.to_i(16)] = $2.to_i(16)
+          end
         end
       end
+      mapping.freeze
     end
 
   end

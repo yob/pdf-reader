@@ -1,0 +1,58 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 500 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 316 >>
+stream
+BT /F1 11 Tf 50 160 Td (This font has a ToUnicode CMap that only maps the letters P, D and F.) Tj ET
+BT /F1 11 Tf 50 142 Td (Every other character on this page has to come from the font's encoding,) Tj ET
+BT /F1 11 Tf 50 124 Td (WinAnsiEncoding. pdf-reader used to drop them, and extracted only PDF \(#216\).) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding /ToUnicode 6 0 R >>
+endobj
+6 0 obj
+<< /Length 352 >>
+stream
+/CIDInit /ProcSet findresource begin
+12 dict begin
+begincmap
+/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def
+/CMapName /Adobe-Identity-UCS def
+/CMapType 2 def
+1 begincodespacerange
+<00><ff>
+endcodespacerange
+3 beginbfchar
+<44><0044>
+<46><0046>
+<50><0050>
+endbfchar
+endcmap
+CMapName currentdict /CMap defineresource pop
+end
+end
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000607 00000 n 
+0000000721 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1123
+%%EOF

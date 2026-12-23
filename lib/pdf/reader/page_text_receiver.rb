@@ -1,4 +1,6 @@
 # coding: utf-8
+# typed: true
+# frozen_string_literal: true
 
 require 'forwardable'
 require 'pdf/reader/page_layout'
@@ -12,9 +14,13 @@ module PDF
     class PageTextReceiver
       extend Forwardable
 
-      SPACE = " "
+      SPACE = " " #: String
 
-      attr_reader :state, :options
+      #: untyped
+      attr_reader :state
+
+      #: untyped
+      attr_reader :options
 
       ########## BEGIN FORWARDERS ##########
       # Graphics State Operators
@@ -40,13 +46,55 @@ module PDF
       # starting a new page
       def page=(page)
         @state = PageState.new(page)
+        @page = page
         @content = []
         @characters = []
-        @mediabox = page.objects.deref(page.attributes[:MediaBox])
+        @actual_text = nil
+        @actual_text_consumed = false
       end
 
+      def runs(opts = {})
+        runs = @characters
+
+        if rect = opts.fetch(:rect, @page.rectangles[:CropBox])
+          runs = BoundingRectangleRunsFilter.runs_within_rect(runs, rect)
+        end
+
+        # off by default, because OCR'd scans keep their only text in an invisible layer
+        if opts.fetch(:skip_invisible, false)
+          runs = runs.select(&:visible?)
+        end
+
+        if opts.fetch(:skip_zero_width, true)
+          runs = ZeroWidthRunsFilter.exclude_zero_width_runs(runs)
+        end
+
+        if opts.fetch(:skip_overlapping, true)
+          runs = OverlappingRunsFilter.exclude_redundant_runs(runs)
+        end
+
+        runs = NoTextFilter.exclude_empty_strings(runs)
+
+        if opts.fetch(:merge, true)
+          runs = TextRunMerger.merge(runs)
+        end
+
+        if (only_filter = opts.fetch(:only, nil))
+          runs = AdvancedTextRunFilter.only(runs, only_filter)
+        end
+
+        if (exclude_filter = opts.fetch(:exclude, nil))
+          runs = AdvancedTextRunFilter.exclude(runs, exclude_filter)
+        end
+
+        runs
+      end
+
+      # deprecated
+      #: () -> String
       def content
-        PageLayout.new(@characters, @mediabox).to_s
+        mediabox = @page.rectangles[:MediaBox]
+        PageLayout.new(runs, mediabox).to_s
       end
 
       #####################################################
@@ -61,8 +109,10 @@ module PDF
         params.each do |arg|
           if arg.is_a?(String)
             internal_show_text(arg)
-          else
+          elsif arg.is_a?(Numeric)
             @state.process_glyph_displacement(0, arg, false)
+          else
+            # skip it
           end
         end
       end
@@ -79,6 +129,21 @@ module PDF
       end
 
       #####################################################
+      # Marked Content
+      #####################################################
+      def begin_marked_content_with_pl(tag, properties)
+        if properties.is_a?(Hash) && properties[:ActualText]
+          @actual_text = properties[:ActualText]
+          @actual_text_consumed = false
+        end
+      end
+
+      def end_marked_content
+        @actual_text = nil
+        @actual_text_consumed = false
+      end
+
+      #####################################################
       # XObjects
       #####################################################
       def invoke_xobject(label)
@@ -92,28 +157,58 @@ module PDF
 
       private
 
+      #: (String) -> void
       def internal_show_text(string)
+        PDF::Reader::Error.validate_type_as_malformed(string, "string", String)
         if @state.current_font.nil?
           raise PDF::Reader::MalformedPDFError, "current font is invalid"
         end
         glyphs = @state.current_font.unpack(string)
         glyphs.each_with_index do |glyph_code, index|
           # paint the current glyph
-          newx, newy = @state.trm_transform(0,0)
+          bl = @state.trm_transform_point(Point::ZERO_ZERO)
+          text_origin = apply_rotation(bl)
+
           utf8_chars = @state.current_font.to_utf8(glyph_code)
           if !utf8_chars.valid_encoding?
             utf8_chars = utf8_chars.encode("UTF-8", invalid: :replace, undef: :replace)
           end
 
+          # Use ActualText from marked content if available (PDF 32000-1 §14.9.4).
+          # ActualText replaces all text within a BDC/EMC span.
+          if @actual_text
+            if !@actual_text_consumed
+              text = @actual_text
+              utf8_chars = PDF::Reader::EncodingUtils.string_to_utf8(text)
+              @actual_text_consumed = true
+            else
+              utf8_chars = ""
+            end
+          end
+
           # apply to glyph displacment for the current glyph so the next
           # glyph will appear in the correct position
-          glyph_width = @state.current_font.glyph_width(glyph_code) / 1000.0
-          th = 1
+          glyph_width = @state.current_font.glyph_width_in_text_space(glyph_code)
+          th = @state.horizontal_scaling
           scaled_glyph_width = glyph_width * @state.font_size * th
-          unless utf8_chars == SPACE
-            @characters << TextRun.new(newx, newy, scaled_glyph_width, @state.font_size, utf8_chars)
-          end
+          @characters << TextRun.new(
+            text_origin.x, text_origin.y, scaled_glyph_width, @state.font_size, utf8_chars,
+            @state.text_rendering_mode
+          )
           @state.process_glyph_displacement(glyph_width, 0, utf8_chars == SPACE)
+        end
+      end
+
+      #: (Point) -> Point
+      def apply_rotation(pt)
+        if @page.rotate == 90
+          Point.new(pt.y, pt.x * -1)
+        elsif @page.rotate == 180
+          Point.new(pt.x * -1, pt.y * -1)
+        elsif @page.rotate == 270
+          Point.new(pt.y * -1, pt.x)
+        else
+          pt
         end
       end
 

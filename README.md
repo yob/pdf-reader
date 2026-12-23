@@ -1,4 +1,4 @@
-# Release Notes
+# pdf-reader
 
 The PDF::Reader library implements a PDF parser conforming as much as possible
 to the PDF specification from Adobe.
@@ -20,7 +20,7 @@ page.
 The recommended installation method is via Rubygems.
 
 ```ruby
-  gem install pdf-reader
+gem install pdf-reader
 ```
 
 # Usage
@@ -30,71 +30,85 @@ level information (metadata, page count, bookmarks, etc) is available via
 this object.
 
 ```ruby
-    reader = PDF::Reader.new("somefile.pdf")
+reader = PDF::Reader.new("somefile.pdf")
 
-    puts reader.pdf_version
-    puts reader.info
-    puts reader.metadata
-    puts reader.page_count
+puts reader.pdf_version
+puts reader.info
+puts reader.metadata
+puts reader.page_count
  ```
 
 PDF::Reader.new accepts an IO stream or a filename. Here's an example with
 an IO stream:
 
 ```ruby
-    require 'open-uri'
+require 'open-uri'
 
-    io     = open('http://example.com/somefile.pdf')
-    reader = PDF::Reader.new(io)
-    puts reader.info
+io     = open('http://example.com/somefile.pdf')
+reader = PDF::Reader.new(io)
+puts reader.info
  ```
 
 If you open a PDF with File#open or IO#open, I strongly recommend using "rb"
 mode to ensure the file isn't mangled by ruby being 'helpful'. This is
-particularly important on windows and MRI >= 1.9.2.
+particularly important on windows.
 
 ```ruby
-    File.open("somefile.pdf", "rb") do |io|
-      reader = PDF::Reader.new(io)
-      puts reader.info
-    end
+File.open("somefile.pdf", "rb") do |io|
+  reader = PDF::Reader.new(io)
+  puts reader.info
+end
  ```
 
 PDF is a page based file format, so most visible information is available via
 page-based iteration
 
 ```ruby
-    reader = PDF::Reader.new("somefile.pdf")
+reader = PDF::Reader.new("somefile.pdf")
 
-    reader.pages.each do |page|
-      puts page.fonts
-      puts page.text
-      puts page.raw_content
-    end
+reader.pages.each do |page|
+  puts page.fonts
+  puts page.text
+  puts page.raw_content
+end
+```
+
+Page#text lays out the page as it looks, so the lines of side by side columns
+are interleaved. To extract the text from part of a page, like a single column,
+pass a rectangle. Coordinates are in points, measured from the bottom left of
+the page, and Rectangle.new takes the bottom left x and y, then the top right x
+and y. See examples/text_in_region.rb for a complete example.
+
+```ruby
+reader = PDF::Reader.new("somefile.pdf")
+page   = reader.page(1)
+
+left_column = PDF::Reader::Rectangle.new(0, 0, 306, 792)
+puts page.text(rect: left_column)
 ```
 
 If you need to access the full program for rendering a page, use the walk() method
 of PDF::Reader::Page.
 
 ```ruby
-    class RedGreenBlue
-      def set_rgb_color_for_nonstroking(r, g, b)
-        puts "R: #{r}, G: #{g}, B: #{b}"
-      end
-    end
+class RedGreenBlue
+  def set_rgb_color_for_nonstroking(r, g, b)
+    puts "R: #{r}, G: #{g}, B: #{b}"
+  end
+end
 
-    reader   = PDF::Reader.new("somefile.pdf")
-    page     = reader.page(1)
-    receiver = RedGreenBlue.new
-    page.walk(receiver)
+reader   = PDF::Reader.new("somefile.pdf")
+page     = reader.page(1)
+receiver = RedGreenBlue.new
+page.walk(receiver)
 ```
 
 For low level access to the objects in a PDF file, use the ObjectHash class like
 so:
 
 ```ruby
-    reader  = PDF::Reader.new("somefile.pdf")
-    puts reader.objects.inspect
+reader  = PDF::Reader.new("somefile.pdf")
+puts reader.objects.inspect
 ```
 
 # Text Encoding
@@ -141,7 +155,7 @@ the spec folder when you checkout a branch from Git.
 To remove any invalid CRLF characters added while checking out a branch from Git, run:
 
 ```ruby
-    rake fix_integrity
+rake fix_integrity
 ```
 
 # Maintainers
@@ -166,6 +180,19 @@ http://groups.google.com/group/pdf-reader
 The easiest way to explain how this works in practice is to show some examples.
 Check out the examples/ directory for a few files.
 
+# Alternate Decoder
+
+For PDF files containing Ascii85 streams, the [ascii85_native](https://github.com/AnomalousBit/ascii85_native) gem can be used for increased performance. If the ascii85_native gem is detected, pdf-reader will automatically use the gem.
+
+First, run `gem install ascii85_native` and then require the gem alongside pdf-reader:
+
+```ruby
+require "pdf-reader"
+require "ascii85_native"
+```
+
+Another way of enabling native Ascii85 decoding is to place `gem 'ascii85_native'` in your project's `Gemfile`.
+
 # Known Limitations
 
 Occasionally some text cannot be extracted properly due to the way it has been
@@ -176,8 +203,10 @@ little UTF-8 friendly box to indicate an unrecognisable character.
 
 * PDF::Reader Code Repository: http://github.com/yob/pdf-reader
 
-* PDF Specification: http://www.adobe.com/devnet/pdf/pdf_reference.html
+* PDF Specification: https://www.adobe.com/content/dam/acom/en/devnet/pdf/pdfs/PDF32000_2008.pdf
 
-* PDF Tutorial Slide Presentations: http://home.comcast.net/~jk05/presentations/PDFTutorials.html
+* Adobe PDF Developer Resources: http://www.adobe.com/devnet/pdf/pdf_reference.html
+
+* PDF Tutorial Slide Presentations: https://web.archive.org/web/20150110042057/http://home.comcast.net/~jk05/presentations/PDFTutorials.html
 
 * Developing with PDF (book): http://shop.oreilly.com/product/0636920025269.do

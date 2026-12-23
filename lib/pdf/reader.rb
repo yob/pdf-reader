@@ -1,4 +1,6 @@
 # coding: utf-8
+# typed: strict
+# frozen_string_literal: true
 
 ################################################################################
 #
@@ -50,6 +52,9 @@ module PDF
   #   puts reader.info
   #   puts reader.metadata
   #   puts reader.page_count
+  #   puts reader.permissions.copy?
+  #   puts reader.language
+  #   puts reader.form_fields.map(&:name)
   #
   # == Iterating over page content
   #
@@ -93,6 +98,7 @@ module PDF
   class Reader
 
     # lowlevel hash-like access to all objects in the underlying PDF
+    #: PDF::Reader::ObjectHash
     attr_reader :objects
 
     # creates a new document reader for the provided PDF.
@@ -110,19 +116,42 @@ module PDF
     #
     #   reader = PDF::Reader.new("somefile.pdf", :password => "apples")
     #
+    # Decoding a stream raises MalformedPDFError if its output would pass
+    # 200MiB, so a small hostile file can't exhaust memory. Files with larger
+    # streams, such as huge uncompressed images, can raise the limit
+    #
+    #   reader = PDF::Reader.new("somefile.pdf", :max_stream_bytes => 1024 * 1024 * 1024)
+    #
+    # Using this method directly is supported, but it's more common to use
+    # `PDF::Reader.open`
+    #
+    #: (String | Tempfile | IO | StringIO, ?Hash[untyped, untyped]) -> void
     def initialize(input, opts = {})
-      @cache   = PDF::Reader::ObjectCache.new
+      @cache   = PDF::Reader::ObjectCache.new #: PDF::Reader::ObjectCache
       opts.merge!(:cache => @cache)
-      @objects = PDF::Reader::ObjectHash.new(input, opts)
+      @objects = PDF::Reader::ObjectHash.new(input, opts) #: PDF::Reader::ObjectHash
+      @page_count = nil #: Integer | nil
+      @root = nil #: Hash[Symbol, untyped] | nil
+      @destinations = DestinationResolver.new(@objects) #: PDF::Reader::DestinationResolver
+      @page_labels = PageLabelResolver.new(@objects) #: PDF::Reader::PageLabelResolver
+      @outlines = nil #: Array[PDF::Reader::OutlineItem] | nil
+      @form_fields = nil #: Array[PDF::Reader::FormField] | nil
     end
 
+    # Return a Hash with some basic information about the PDF file
+    #
+    #: () -> Hash[untyped, untyped]?
     def info
-      dict = @objects.deref(@objects.trailer[:Info])
-      doc_strings_to_utf8(dict)
+      dict = @objects.deref_hash(@objects.trailer[:Info]) || {}
+      EncodingUtils.obj_to_utf8(dict)
     end
 
+    # Return a String with extra XML metadata provided by the author of the PDF file. Not
+    # always present.
+    #
+    #: () -> String?
     def metadata
-      stream = @objects.deref(root[:Metadata])
+      stream = @objects.deref_stream(root[:Metadata])
       if stream.nil?
         nil
       else
@@ -132,17 +161,106 @@ module PDF
       end
     end
 
-    def page_count
-      pages = @objects.deref(root[:Pages])
-      @page_count ||= @objects.deref(pages[:Count])
+    # Return a Hash of the places in this PDF that links can jump to by name, like the
+    # #glossary in http://example.com/file.pdf#glossary. Keys are the names as UTF-8 Strings,
+    # values are PDF::Reader::Destination objects.
+    #
+    #: () -> Hash[String, PDF::Reader::Destination]
+    def named_destinations
+      @destinations.named_destinations
     end
 
+    # Return the document outline: the bookmarks that viewers show in a sidebar, often a table
+    # of contents. Returns an Array of the top level PDF::Reader::OutlineItem objects, each with
+    # its nested items in children. Empty when the PDF has no outline.
+    #
+    #: () -> Array[PDF::Reader::OutlineItem]
+    def outlines
+      @outlines ||= begin
+        outline = @objects.deref_hash(root[:Outlines]) || {}
+        outline_items(outline[:First], Set.new)
+      end
+    end
+
+    # Return the fields of this PDF's interactive form, like the text boxes and checkboxes of a
+    # fillable form, with the values someone entered. Returns an Array of PDF::Reader::FormField
+    # objects, in the order the form lists them. Empty when the PDF has no form.
+    #
+    # Fields can be grouped under parent fields, like address.street and address.city. Only the
+    # fields that hold values are returned, not the groups.
+    #
+    # XFA forms aren't supported, but most PDFs that use them include the same fields as an
+    # ordinary form too.
+    #
+    #: () -> Array[PDF::Reader::FormField]
+    def form_fields
+      @form_fields ||= FormFieldExtractor.new(@objects).form_fields
+    end
+
+    # True when this PDF is tagged: it describes its logical structure, like headings,
+    # paragraphs and tables, and its reading order, which makes it accessible. See PDF
+    # 32000-1:2008 section 14.7.
+    #
+    #: () -> bool
+    def tagged?
+      mark_info = @objects.deref_hash(root[:MarkInfo]) || {}
+      @objects.deref(mark_info[:Marked]) == true
+    end
+
+    # The natural language of this PDF's text as a UTF-8 String, like "en-AU". nil when the PDF
+    # doesn't say. See PDF 32000-1:2008 section 14.9.2.
+    #
+    #: () -> String?
+    def language
+      lang = @objects.deref(root[:Lang])
+      return unless lang.is_a?(String)
+
+      # an empty string means the language is unknown
+      lang = EncodingUtils.string_to_utf8(lang)
+      lang.empty? ? nil : lang
+    end
+
+    # True when this PDF is encrypted. PDF::Reader decrypts it while reading, using the
+    # :password option when the document needs one.
+    #
+    #: () -> bool
+    def encrypted?
+      @objects.encrypted?
+    end
+
+    # What this PDF allows a user to do with it, such as print or copy text. See
+    # PDF::Reader::Permissions. Everything is allowed when the PDF isn't encrypted, or
+    # its encryption doesn't record permissions.
+    #
+    #: () -> PDF::Reader::Permissions
+    def permissions
+      encrypt = @objects.deref_hash(@objects.trailer[:Encrypt]) || {}
+      PDF::Reader::Permissions.new(
+        @objects.deref_integer(encrypt[:P]),
+        @objects.deref_integer(encrypt[:R])
+      )
+    end
+
+    # To number of pages in this PDF
+    #
+    #: () -> Integer
+    def page_count
+      pages = @objects.deref_hash(root[:Pages])
+      unless pages.kind_of?(::Hash)
+        raise MalformedPDFError, "Pages structure is missing #{pages.class}"
+      end
+      @page_count ||= @objects.deref_integer(pages[:Count]) || 0
+    end
+
+    # The PDF version this file uses
+    #
+    #: () -> Float
     def pdf_version
       @objects.pdf_version
     end
 
-    # syntactic sugar for opening a PDF file. Accepts the same arguments
-    # as new().
+    # syntactic sugar for opening a PDF file and the most common approach. Accepts the
+    # same arguments as new().
     #
     #   PDF::Reader.open("somefile.pdf") do |reader|
     #     puts reader.pdf_version
@@ -154,6 +272,7 @@ module PDF
     #     puts reader.pdf_version
     #   end
     #
+    #: (String | Tempfile | IO, ?Hash[untyped, untyped]) { (PDF::Reader) -> void } -> untyped
     def self.open(input, opts = {}, &block)
       yield PDF::Reader.new(input, opts)
     end
@@ -165,17 +284,27 @@ module PDF
     #
     #   reader.pages.each do |page|
     #     puts page.fonts
-    #     puts page.images
+    #     puts page.rectangles
     #     puts page.text
     #   end
     #
     # See the docs for PDF::Reader::Page to read more about the
     # methods available on each page
     #
+    #: () -> Array[PDF::Reader::Page]
     def pages
-      (1..self.page_count).map { |num|
-        PDF::Reader::Page.new(@objects, num, :cache => @cache)
-      }
+      return [] if page_count <= 0
+
+      (1..self.page_count).map do |num|
+        begin
+          PDF::Reader::Page.new(
+            @objects, num, :cache => @cache, :destinations => @destinations,
+            :page_labels => @page_labels
+          )
+        rescue InvalidPageError
+          raise MalformedPDFError, "Missing data for page: #{num}"
+        end
+      end
     end
 
     # returns a single PDF::Reader::Page for the specified page.
@@ -190,69 +319,60 @@ module PDF
     # See the docs for PDF::Reader::Page to read more about the
     # methods available on each page
     #
+    #: (Integer) -> PDF::Reader::Page
     def page(num)
       num = num.to_i
       if num < 1 || num > self.page_count
-        raise ArgumentError, "valid pages are 1 .. #{self.page_count}"
+        raise InvalidPageError, "Valid pages are 1 .. #{self.page_count}"
       end
-      PDF::Reader::Page.new(@objects, num, :cache => @cache)
+      PDF::Reader::Page.new(
+        @objects, num, :cache => @cache, :destinations => @destinations,
+        :page_labels => @page_labels
+      )
     end
 
     private
 
-    # recursively convert strings from outside a content stream into UTF-8
-    #
-    def doc_strings_to_utf8(obj)
-      case obj
-      when ::Hash then
-        {}.tap { |new_hash|
-          obj.each do |key, value|
-            new_hash[key] = doc_strings_to_utf8(value)
-          end
-        }
-      when Array then
-        obj.map { |item| doc_strings_to_utf8(item) }
-      when String then
-        if obj[0,2].unpack("C*") == [254, 255]
-          utf16_to_utf8(obj)
-        else
-          pdfdoc_to_utf8(obj)
-        end
-      else
-        @objects.deref(obj)
-      end
-    end
-
-    # TODO find a PDF I can use to spec this behaviour
-    #
-    def pdfdoc_to_utf8(obj)
-      obj.force_encoding("utf-8")
-      obj
-    end
-
-    # one day we'll all run on a 1.9 compatible VM and I can just do this with
-    # String#encode
-    #
-    def utf16_to_utf8(obj)
-      str = obj[2, obj.size]
-      str = str.unpack("n*").pack("U*")
-      str.force_encoding("utf-8")
-      str
-    end
-
+    #: () -> Hash[Symbol, untyped]
     def root
-      @root ||= @objects.deref(@objects.trailer[:Root])
+      @root ||= @objects.deref_hash(@objects.trailer[:Root]) || {}
+    end
+
+    # Build the items in one level of the outline, starting at first and following each item's
+    # Next. seen holds the items already built, so a malformed outline that loops back on itself
+    # can't recurse forever
+    #
+    #: (untyped, Set[untyped]) -> Array[PDF::Reader::OutlineItem]
+    def outline_items(first, seen)
+      items = [] #: Array[PDF::Reader::OutlineItem]
+      ref = first
+      while ref && !seen.include?(ref)
+        seen << ref
+        item = @objects.deref_hash(ref) || {}
+        title = @objects.deref(item[:Title])
+        title = title.is_a?(String) ? EncodingUtils.string_to_utf8(title) : ""
+        children = outline_items(item[:First], seen)
+        items << OutlineItem.new(title, @destinations.destination_for(item), children)
+        ref = item[:Next]
+      end
+      items
     end
 
   end
 end
 ################################################################################
 
-require 'pdf/reader/resource_methods'
+require 'pdf/reader/resources'
+require 'pdf/reader/advanced_text_run_filter'
 require 'pdf/reader/buffer'
+require 'pdf/reader/bounding_rectangle_runs_filter'
+require 'pdf/reader/overlapping_runs_filter'
+require 'pdf/reader/zero_width_runs_filter'
+require 'pdf/reader/text_run_merger'
 require 'pdf/reader/cid_widths'
 require 'pdf/reader/cmap'
 require 'pdf/reader/encoding'
+require 'pdf/reader/encoding_utils'
 require 'pdf/reader/error'
 require 'pdf/reader/filter'
 require 'pdf/reader/filter/ascii85'
@@ -264,27 +384,45 @@ require 'pdf/reader/filter/null'
 require 'pdf/reader/filter/run_length'
 require 'pdf/reader/font'
 require 'pdf/reader/font_descriptor'
+require 'pdf/reader/form_field'
+require 'pdf/reader/form_field_extractor'
 require 'pdf/reader/form_xobject'
 require 'pdf/reader/glyph_hash'
 require 'pdf/reader/lzw'
 require 'pdf/reader/object_cache'
 require 'pdf/reader/object_hash'
 require 'pdf/reader/object_stream'
+require 'pdf/reader/page_label_resolver'
 require 'pdf/reader/pages_strategy'
 require 'pdf/reader/parser'
+require 'pdf/reader/annotation'
+require 'pdf/reader/destination'
+require 'pdf/reader/destination_resolver'
+require 'pdf/reader/outline_item'
+require 'pdf/reader/permissions'
+require 'pdf/reader/point'
 require 'pdf/reader/print_receiver'
+require 'pdf/reader/rectangle'
 require 'pdf/reader/reference'
 require 'pdf/reader/register_receiver'
+require 'pdf/reader/no_text_filter'
 require 'pdf/reader/null_security_handler'
-require 'pdf/reader/standard_security_handler'
-require 'pdf/reader/standard_security_handler_v5'
+require 'pdf/reader/security_handler_factory'
+require 'pdf/reader/standard_key_builder'
+require 'pdf/reader/key_builder_v5'
+require 'pdf/reader/aes_v2_security_handler'
+require 'pdf/reader/aes_v3_security_handler'
+require 'pdf/reader/rc4'
+require 'pdf/reader/rc4_security_handler'
 require 'pdf/reader/unimplemented_security_handler'
 require 'pdf/reader/stream'
 require 'pdf/reader/text_run'
+require 'pdf/reader/text_region'
+require 'pdf/reader/type_check'
 require 'pdf/reader/page_state'
 require 'pdf/reader/page_text_receiver'
 require 'pdf/reader/token'
 require 'pdf/reader/xref'
-require 'pdf/reader/orientation_detector'
 require 'pdf/reader/page'
-require 'pdf/hash'
+require 'pdf/reader/validating_receiver'
+

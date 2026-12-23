@@ -2,11 +2,11 @@
 # which will make the gem filesize irritatingly large
 Gem::Specification.new do |spec|
   spec.name = "pdf-reader"
-  spec.version = "2.0.0"
+  spec.version = "2.17.0"
   spec.summary = "A library for accessing the content of PDF files"
   spec.description = "The PDF::Reader library implements a PDF parser conforming as much as possible to the PDF specification from Adobe"
   spec.license = "MIT"
-  spec.files =  Dir.glob("{examples,lib}/**/**/*") + ["Rakefile"]
+  spec.files =  Dir.glob("{examples,lib,sigs}/**/**/*") + ["Rakefile", "rbi/pdf-reader.rbi"]
   spec.executables << "pdf_object"
   spec.executables << "pdf_text"
   spec.executables << "pdf_callbacks"
@@ -14,20 +14,27 @@ Gem::Specification.new do |spec|
   spec.rdoc_options << '--title' << 'PDF::Reader Documentation' <<
                        '--main'  << 'README.md' << '-q'
   spec.authors = ["James Healy"]
-  spec.email   = ["jimmy@deefa.com"]
-  spec.homepage = "http://github.com/yob/pdf-reader"
-  spec.required_ruby_version = ">=1.9.3"
+  spec.email   = ["james@yob.id.au"]
+  spec.homepage = "https://github.com/yob/pdf-reader"
+  spec.required_ruby_version = ">=2.1"
 
-  spec.add_development_dependency("rake")
+  spec.metadata = {
+    "bug_tracker_uri"   => "https://github.com/yob/pdf-reader/issues",
+    "changelog_uri"     => "https://github.com/yob/pdf-reader/blob/v#{spec.version}/CHANGELOG",
+    "documentation_uri" => "https://www.rubydoc.info/gems/pdf-reader/#{spec.version}",
+    "source_code_uri"   => "https://github.com/yob/pdf-reader/tree/v#{spec.version}",
+  }
+
+  spec.add_development_dependency("rake", "< 14.0")
   spec.add_development_dependency("rspec", "~> 3.5")
   spec.add_development_dependency("cane", "~> 3.0")
   spec.add_development_dependency("morecane", "~> 0.2")
-  spec.add_development_dependency("ir_b")
+  spec.add_development_dependency("pry")
   spec.add_development_dependency("rdoc")
 
-  spec.add_dependency('Ascii85', '~> 1.0.0')
-  spec.add_dependency('ruby-rc4')
+  # v2.0.0 has some encoding issues with binary data
+  spec.add_dependency('Ascii85', '>= 1.0', '< 4.0', '!= 2.0.0')
   spec.add_dependency('hashery', '~> 2.0')
   spec.add_dependency('ttfunk')
-  spec.add_dependency('afm', '~> 0.2.1')
+  spec.add_dependency('afm', '>= 0.2.1', '< 2')
 end

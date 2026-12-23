@@ -1,4 +1,6 @@
 # coding: utf-8
+# typed: strict
+# frozen_string_literal: true
 
 ################################################################################
 #
@@ -30,11 +32,38 @@ class PDF::Reader
   # The mapping is read from a data file on disk the first time it's needed.
   #
   class GlyphHash # :nodoc:
+    @@by_codepoint_cache = nil #: Hash[Integer, Array[Symbol]] | nil
+    @@by_name_cache = nil #: Hash[Symbol, Integer] | nil
+
+    # An internal class for returning multiple pieces of data and keep sorbet happy
+    class ReturnData
+      #: Hash[Symbol, Integer]
+      attr_reader :by_name
+
+      #: Hash[Integer, Array[Symbol]]
+      attr_reader :by_codepoint
+
+      #:(Hash[Symbol, Integer], Hash[Integer, Array[Symbol]]) -> void
+      def initialize(by_name, by_codepoint)
+        @by_name = by_name
+        @by_codepoint = by_codepoint
+      end
+    end
+
+    #: () -> void
     def initialize
+      @@by_codepoint_cache ||= nil
+      @@by_name_cache ||= nil
+
       # only parse the glyph list once, and cache the results (for performance)
-      adobe = @@cache ||= load_adobe_glyph_mapping
-      @by_name      = adobe.first
-      @by_codepoint = adobe.last
+      if @@by_codepoint_cache != nil && @@by_name_cache != nil
+        @by_name      = @@by_name_cache #: Hash[Symbol, Integer]
+        @by_codepoint = @@by_codepoint_cache #: Hash[Integer, Array[Symbol]]
+      else
+        res = load_adobe_glyph_mapping
+        @by_name      = @@by_name_cache ||= res.by_name
+        @by_codepoint = @@by_codepoint_cache ||= res.by_codepoint
+      end
     end
 
     # attempt to convert a PDF Name to a unicode codepoint. Returns nil
@@ -57,6 +86,7 @@ class PDF::Reader
     #   h.name_to_unicode(:34)
     #   => 34
     #
+    #: (Symbol | nil) -> (Integer | nil)
     def name_to_unicode(name)
       return nil unless name.is_a?(Symbol)
 
@@ -94,6 +124,7 @@ class PDF::Reader
     #   h.unicode_to_name(34)
     #   => [:34]
     #
+    #: (Integer) -> Array[Symbol]
     def unicode_to_name(codepoint)
       @by_codepoint[codepoint.to_i] || []
     end
@@ -102,24 +133,34 @@ class PDF::Reader
 
     # returns a hash that maps glyph names to unicode codepoints. The mapping is based on
     # a text file supplied by Adobe at:
-    # http://www.adobe.com/devnet/opentype/archives/glyphlist.txt
+    # https://github.com/adobe-type-tools/agl-aglfn
+    #: () -> ReturnData
     def load_adobe_glyph_mapping
-      keyed_by_name      = {}
-      keyed_by_codepoint = {}
+      keyed_by_name      = {} #: Hash[Symbol, Integer]
+      keyed_by_codepoint = {} #: Hash[Integer, Array[Symbol]]
 
-      File.open(File.dirname(__FILE__) + "/glyphlist.txt", "r:BINARY") do |f|
-        f.each do |l|
-          _m, name, code = *l.match(/([0-9A-Za-z]+);([0-9A-F]{4})/)
-          if name && code
-            cp = "0x#{code}".hex
-            keyed_by_name[name.to_sym]   = cp
-            keyed_by_codepoint[cp]     ||= []
-            keyed_by_codepoint[cp]     << name.to_sym
+      paths = [
+        File.dirname(__FILE__) + "/glyphlist.txt",
+        File.dirname(__FILE__) + "/glyphlist-zapfdingbats.txt",
+      ]
+      paths.each do |path|
+        File.open(path, "r:BINARY") do |f|
+          f.each do |l|
+            _m, name, code = *l.match(/([0-9A-Za-z]+);([0-9A-F]{4})/)
+            if name && code
+              cp = "0x#{code}".hex
+              keyed_by_name[name.to_sym]   = cp
+              keyed_by_codepoint[cp]     ||= []
+              arr = keyed_by_codepoint[cp]
+              if arr
+                arr.push(name.to_sym)
+              end
+            end
           end
         end
       end
 
-      [keyed_by_name.freeze, keyed_by_codepoint.freeze]
+      ReturnData.new(keyed_by_name.freeze, keyed_by_codepoint.freeze)
     end
 
   end

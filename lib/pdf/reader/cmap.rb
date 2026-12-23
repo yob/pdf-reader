@@ -1,4 +1,6 @@
 # coding: utf-8
+# typed: strict
+# frozen_string_literal: true
 
 ################################################################################
 #
@@ -31,99 +33,143 @@ class PDF::Reader
   # extracting various useful information.
   #
   class CMap # :nodoc:
+
     CMAP_KEYWORDS = {
-      "begincodespacerange" => 1,
-      "endcodespacerange" => 1,
-      "beginbfchar" => 1,
-      "endbfchar" => 1,
-      "beginbfrange" => 1,
-      "endbfrange" => 1,
-      "begin" => 1,
-      "begincmap" => 1,
-      "def" => 1
-    }
+      "begincodespacerange" => :noop,
+      "endcodespacerange" => :noop,
+      "beginbfchar" => :noop,
+      "endbfchar" => :noop,
+      "beginbfrange" => :noop,
+      "endbfrange" => :noop,
+      "begin" => :noop,
+      "begincmap" => :noop,
+      "def" => :noop
+    } #: Hash[String, Symbol]
 
-    attr_reader :map
+    # Indicates the start of a UTF-16 surrogate pair, see
+    # https://en.wikipedia.org/wiki/Universal_Character_Set_characters
+    HIGH_SURROGATE_RANGE = (0xD800..0xDBFF) #: Range[Integer]
 
+    EMPTY_CODEPOINTS = [].freeze #: Array[Integer]
+
+    #: (String) -> void
     def initialize(data)
-      @map = {}
+      @map = {} #: Hash[Integer, Array[Integer]]
+      # bfrange sections with a single destination string are stored as
+      # [start_code, end_code, destination_codepoints] triples rather than
+      # expanded into one @map entry per code. A hostile range like
+      # <D800DC00> <DBFFDFFF> <0041> spans over a million codes, so expanding
+      # it would let a tiny CMap exhaust memory and CPU. Storing the triple
+      # and resolving codes on demand makes a wide range cost no more than a
+      # narrow one. This mirrors PDF::Reader::CidWidths.
+      @ranges = [] #: Array[[Integer, Integer, Array[Integer]]]
+      @range_cache = {} #: Hash[Integer, Array[Integer]]
       process_data(data)
     end
 
-    def process_data(data)
-      parser = build_parser(data)
-      mode = nil
-      instructions = []
-
-      while token = parser.parse_token(CMAP_KEYWORDS)
-        if token == "beginbfchar"
-          mode = :char
-        elsif token == "endbfchar"
-          process_bfchar_instructions(instructions)
-          instructions = []
-          mode = nil
-        elsif token == "beginbfrange"
-          mode = :range
-        elsif token == "endbfrange"
-          process_bfrange_instructions(instructions)
-          instructions = []
-          mode = nil
-        elsif mode == :char || mode == :range
-          instructions << token
-        end
-      end
-    end
-
+    #: () -> Integer
     def size
-      @map.size
+      @ranges.reduce(@map.size) do |total, (start_code, end_code, _)|
+        total + (end_code - start_code + 1)
+      end
     end
 
     # Convert a glyph code into one or more Codepoints.
     #
     # Returns an array of Integers.
     #
+    #: (Integer) -> Array[Integer]
     def decode(c)
-      # TODO: implement the conversion
-      return c unless Integer === c
-      @map[c]
+      return EMPTY_CODEPOINTS unless c.is_a?(Integer)
+      return @map.fetch(c) if @map.key?(c)
+
+      @range_cache[c] ||= decode_from_ranges(c)
     end
 
     private
 
-    def build_parser(instructions)
-      buffer = Buffer.new(StringIO.new(instructions))
-      Parser.new(buffer)
+    #: (String, ?Symbol) -> void
+    def process_data(data, initial_mode = :none)
+      parser = build_parser(data)
+      mode = initial_mode
+      instructions = []
+
+      while token = parser.parse_token
+        if token.is_a?(String) || token.is_a?(Array)
+          if token == "beginbfchar"
+            mode = :char
+          elsif token == "endbfchar"
+            process_bfchar_instructions(instructions)
+            instructions = []
+            mode = :none
+          elsif token == "beginbfrange"
+            mode = :range
+          elsif token == "endbfrange"
+            process_bfrange_instructions(instructions)
+            instructions = []
+            mode = :none
+          elsif mode == :char
+            instructions << token.to_s
+          elsif mode == :range
+            instructions << token
+          end
+        end
+      end
     end
 
+
+    #: (String) -> PDF::Reader::Parser
+    def build_parser(instructions)
+      buffer = Buffer.new(StringIO.new(instructions))
+      Parser.new(buffer, operators: CMAP_KEYWORDS, relaxed_dictionaries: true)
+    end
+
+    # The following includes some manual decoding of UTF-16BE strings into unicode codepoints. In
+    # theory we could replace all the UTF-16 code with something based on Ruby's encoding support:
+    #
+    #    str.dup.force_encoding("utf-16be").encode!("utf-8").unpack("U*")
+    #
+    # However, some cmaps contain broken surrogate pairs and the ruby encoding support raises an
+    # exception when we try converting broken UTF-16 to UTF-8
+    #
+    #: (String) -> Array[Integer]
     def str_to_int(str)
-      return nil if str.nil? || str.size == 0
-      unpacked_string = if str.size == 1 # UTF-8
+      unpacked_string = if str.bytesize == 1 # UTF-8
         str.unpack("C*")
       else # UTF-16
          str.unpack("n*")
       end
-      if unpacked_string.size == 1
-        unpacked_string
-      elsif unpacked_string.size == 2 && unpacked_string[0] > 0xD800 && unpacked_string[0] < 0xDBFF
-        # this is a Unicode UTF-16 "Surrogate Pair" see Unicode Spec. Chapter 3.7
-        # lets convert to a UTF-32. (the high bit is between 0xD800-0xDBFF, the
-        # low bit is between 0xDC00-0xDFFF) for example: U+1D44E (U+D835 U+DC4E)
-        [(unpacked_string[0] - 0xD800) * 0x400 + (unpacked_string[1] - 0xDC00) + 0x10000]
-      else
-        # it is a bad idea to just return the first 16 bits, as this doesn't allow
-        # for ligatures for example fi (U+0066 U+0069)
-        unpacked_string
+      result = []
+      while unpacked_string.any? do
+        if unpacked_string.size >= 2 && HIGH_SURROGATE_RANGE.include?(unpacked_string.first.to_i)
+          # this is a Unicode UTF-16 "Surrogate Pair" see Unicode Spec. Chapter 3.7
+          # lets convert to a UTF-32. (the high bit is between 0xD800-0xDBFF, the
+          # low bit is between 0xDC00-0xDFFF) for example: U+1D44E (U+D835 U+DC4E)
+          point_one = unpacked_string.shift.to_i
+          point_two = unpacked_string.shift.to_i
+          result << (point_one - 0xD800) * 0x400 + (point_two - 0xDC00) + 0x10000
+        elsif unpacked_string.size == 1 && HIGH_SURROGATE_RANGE.include?(unpacked_string.first.to_i)
+            # the start of a surrogate pair but the pair is missing. Skip it
+            unpacked_string.shift
+        else
+          result << unpacked_string.shift
+        end
       end
+      result
     end
 
+    #: (Array[String]) -> void
     def process_bfchar_instructions(instructions)
       instructions.each_slice(2) do |one, two|
-        find    = str_to_int(one)
-        replace = str_to_int(two)
-        @map[find.first] = replace
+        find    = str_to_int(one.to_s)
+        replace = str_to_int(two.to_s)
+        if find.any? && replace.any?
+          @map[find.first.to_i] = replace
+        end
       end
     end
 
+    #: (Array[Array[String] | String]) -> void
     def process_bfrange_instructions(instructions)
       instructions.each_slice(3) do |start, finish, to|
         if start.kind_of?(String) && finish.kind_of?(String) && to.kind_of?(String)
@@ -131,31 +177,55 @@ class PDF::Reader
         elsif start.kind_of?(String) && finish.kind_of?(String) && to.kind_of?(Array)
           bfrange_type_two(start, finish, to)
         else
-          raise "invalid bfrange section"
+          raise MalformedPDFError, "invalid bfrange section"
         end
       end
     end
 
+    #: (String, String, String) -> void
     def bfrange_type_one(start_code, end_code, dst)
-      start_code = str_to_int(start_code)[0]
-      end_code   = str_to_int(end_code)[0]
+      start_code = str_to_int(start_code).first
+      end_code   = str_to_int(end_code).first
       dst        = str_to_int(dst)
 
-      # add all values in the range to our mapping
-      (start_code..end_code).each_with_index do |val, idx|
-        @map[val] = dst.length == 1 ? [dst[0] + idx] : [dst[0], dst[1] + 1]
+      return if start_code.nil? || end_code.nil? || dst.empty?
+      return if start_code > end_code
+
+      # Store the range rather than expanding it. decode resolves individual
+      # codes by incrementing the last codepoint (PDF 32000-1 §9.10.3).
+      @ranges << [start_code, end_code, dst]
+    end
+
+    #: (String, String, Array[String]) -> void
+    def bfrange_type_two(start_code, end_code, dst)
+      start_code = str_to_int(start_code).first
+      end_code   = str_to_int(end_code).first
+
+      return if start_code.nil? || end_code.nil?
+
+      # The destination array lists one string per code, so it is bounded by
+      # the size of the CMap on disk. Walk the array rather than the range so
+      # a short array paired with a huge range can't spin the CPU.
+      dst.each_with_index do |dst_char, idx|
+        code = start_code + idx
+        break if code > end_code
+
+        @map[code] = str_to_int(dst_char)
       end
     end
 
-    def bfrange_type_two(start_code, end_code, dst)
-      start_code = str_to_int(start_code)[0]
-      end_code   = str_to_int(end_code)[0]
-      from_range = (start_code..end_code)
+    # The explicit codepoints for a code covered by a stored bfrange, or an
+    # empty array when no range matches. The last matching range wins, which
+    # matches the old behaviour of expanding ranges into @map in order.
+    #
+    #: (Integer) -> Array[Integer]
+    def decode_from_ranges(c)
+      @ranges.reverse_each do |start_code, end_code, dst|
+        next unless c >= start_code && c <= end_code
 
-      # add all values in the range to our mapping
-      from_range.each_with_index do |val, idx|
-        @map[val] = str_to_int(dst[idx])
+        return [*dst[0...-1], dst.last.to_i + (c - start_code)]
       end
+      EMPTY_CODEPOINTS
     end
   end
 end

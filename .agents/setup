@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Prepares a fresh Amp orb: installs Ruby (matching CI's default 3.4) and the bundle.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+RUBY_VERSION=3.4
+
+step() {
+  local name=$1
+  shift
+  local start=$SECONDS
+  echo "==> $name"
+  "$@"
+  echo "<== $name ($((SECONDS - start))s)"
+}
+
+install_mise() {
+  if ! command -v mise >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/mise" ]; then
+    curl --compressed -fsSL https://mise.run | MISE_QUIET=1 sh
+  fi
+  # Agent shells find Ruby through the mise shims directory on PATH.
+  local profile
+  for profile in "$HOME/.bash_profile" "$HOME/.profile"; do
+    if ! grep -Fq 'mise/shims' "$profile" 2>/dev/null; then
+      echo 'export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"' >>"$profile"
+    fi
+  done
+}
+
+install_ruby() {
+  # Prefer precompiled Ruby builds so setup does not compile Ruby from source.
+  mise settings set ruby.compile false
+  mise use --global "ruby@$RUBY_VERSION"
+}
+
+install_gems() {
+  bundle check >/dev/null 2>&1 || bundle install --jobs "$(nproc)"
+}
+
+export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
+
+step "mise" install_mise
+step "ruby $RUBY_VERSION" install_ruby
+step "bundle" install_gems

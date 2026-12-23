@@ -1,4 +1,6 @@
 # coding: utf-8
+# typed: strict
+# frozen_string_literal: true
 
 ################################################################################
 #
@@ -27,52 +29,157 @@
 
 require 'pdf/reader/width_calculator'
 
+
 class PDF::Reader
   # Represents a single font PDF object and provides some useful methods
   # for extracting info. Mainly used for converting text to UTF-8.
   #
   class Font
-    attr_accessor :subtype, :encoding, :descendantfonts, :tounicode
-    attr_reader :widths, :first_char, :last_char, :basefont, :font_descriptor,
-                :cid_widths, :cid_default_width
+    #: type widthCalculator = (
+    #|   PDF::Reader::WidthCalculator::TypeZero |
+    #|   PDF::Reader::WidthCalculator::BuiltIn |
+    #|   PDF::Reader::WidthCalculator::TypeOneOrThree |
+    #|   PDF::Reader::WidthCalculator::TrueType |
+    #|   PDF::Reader::WidthCalculator::Composite
+    #| )
 
+    #: Symbol?
+    attr_accessor :subtype
+
+    #: PDF::Reader::Encoding
+    attr_accessor :encoding
+
+    #: Array[PDF::Reader::Font]
+    attr_accessor :descendantfonts
+
+    #: PDF::Reader::CMap | nil
+    attr_accessor :tounicode
+
+    #: Array[Numeric]
+    attr_reader :widths
+
+    #: Integer?
+    attr_reader :first_char
+
+    #: Integer?
+    attr_reader :last_char
+
+    #: Symbol?
+    attr_reader :basefont
+
+    #: PDF::Reader::FontDescriptor?
+    attr_reader :font_descriptor
+
+    #: Array[Numeric]
+    attr_reader :cid_widths
+
+    #: Numeric
+    attr_reader :cid_default_width
+
+    #: (PDF::Reader::ObjectHash, Hash[Symbol, untyped]) -> void
     def initialize(ohash, obj)
       @ohash = ohash
-      @tounicode = nil
+      @tounicode = nil #: PDF::Reader::CMap | nil
+      @descendantfonts = [] #: Array[PDF::Reader::Font]
+      @widths = [] #: Array[Numeric]
+      @first_char = nil #: Integer?
+      @last_char = nil #: Integer?
+      @basefont = nil #: Symbol?
+      @font_descriptor = nil #: PDF::Reader::FontDescriptor?
+      @cid_widths = [] #: Array[Numeric]
+      @cid_default_width = 0 #: Numeric
+      @encoding = PDF::Reader::Encoding.new(:StandardEncoding) #: PDF::Reader::Encoding
+      @cached_widths = {} #: Hash[Integer, Numeric]
+      @font_matrix = nil #: Array[Numeric] | nil
 
-      extract_base_info(obj)
+      # the descriptor comes first, because the default encoding depends on its flags
       extract_descriptor(obj)
+      extract_base_info(obj)
+      extract_type3_info(obj)
       extract_descendants(obj)
-      @width_calc = build_width_calculator
-
-      @encoding ||= PDF::Reader::Encoding.new(:StandardEncoding)
+      @width_calc = build_width_calculator #: widthCalculator
+      @utf8_cache = {} #: Hash[Integer, String]
     end
 
+    #: (Integer | String | Array[Integer | String]) -> String
     def to_utf8(params)
       if @tounicode
-        to_utf8_via_cmap(params)
+        if params.is_a?(Integer)
+          cached = @utf8_cache[params]
+          return cached unless cached.nil?
+          result = to_utf8_via_cmap(params, @tounicode)
+          @utf8_cache[params] = result
+          result
+        else
+          to_utf8_via_cmap(params, @tounicode)
+        end
       else
         to_utf8_via_encoding(params)
       end
     end
 
+    #: (String) -> (Array[Integer | Float | String | nil] | nil)
     def unpack(data)
       data.unpack(encoding.unpack)
     end
 
     # looks up the specified codepoint and returns a value that is in (pdf)
     # glyph space, which is 1000 glyph units = 1 text space unit
+    #: (Integer | String) -> Numeric
     def glyph_width(code_point)
       if code_point.is_a?(String)
-        code_point = code_point.unpack(encoding.unpack).first
+        code_point = unpack_string_to_array_of_ints(code_point, encoding.unpack).first
+        raise MalformedPDFError, "code point missing" if code_point.nil?
       end
 
-      @cached_widths ||= {}
       @cached_widths[code_point] ||= @width_calc.glyph_width(code_point)
+    end
+
+    # In most cases glyph width is converted into text space with a simple divide by 1000.
+    #
+    # However, Type3 fonts provide their own FontMatrix that's used for the transformation.
+    #
+    #: (Integer | String) -> Numeric
+    def glyph_width_in_text_space(code_point)
+      glyph_width_in_glyph_space = glyph_width(code_point)
+
+      if @subtype == :Type3
+        pt1 = font_matrix_transform(Point::ZERO_ZERO)
+        pt2 = font_matrix_transform(Point.new(glyph_width_in_glyph_space, 0))
+        (pt2.x - pt1.x).abs.round(2)
+      else
+        glyph_width_in_glyph_space / 1000.0
+      end
     end
 
     private
 
+    # Only valid for Type3 fonts
+    #
+    # transforming (0,0) is a really common case, so optimise for it to
+    # avoid unnecessary object allocations
+    #
+    #: (PDF::Reader::Point) -> PDF::Reader::Point
+    def font_matrix_transform(pt)
+      return pt if @font_matrix.nil?
+
+      matrix = TransformationMatrix.new(
+        @font_matrix[0] || 0, @font_matrix[1] || 0,
+        @font_matrix[2] || 0, @font_matrix[3] || 0,
+        @font_matrix[4] || 0, @font_matrix[5] || 0,
+      )
+
+      if pt.x == 0 && pt.y == 0
+        Point.new(matrix.e, matrix.f)
+      else
+        Point.new(
+          (matrix.a * pt.x) + (matrix.c * pt.y) + (matrix.e),
+          (matrix.b * pt.x) + (matrix.d * pt.y) + (matrix.f)
+        )
+      end
+    end
+
+    #: (Symbol | String | nil) -> PDF::Reader::Encoding
     def default_encoding(font_name)
       case font_name.to_s
       when "Symbol" then
@@ -80,10 +187,26 @@ class PDF::Reader
       when "ZapfDingbats" then
         PDF::Reader::Encoding.new(:ZapfDingbatsEncoding)
       else
-        PDF::Reader::Encoding.new(:StandardEncoding)
+        if symbolic_truetype?
+          # PDF 32000-1:2008 section 9.6.6.4: a symbolic TrueType font with no Encoding
+          # maps codes to glyphs through the font's own cmap, using the (1,0) Mac Roman
+          # subtable when there's no (3,0) one. Reading the codes as Mac Roman gives the
+          # characters that (1,0) cmap draws (#216)
+          PDF::Reader::Encoding.new(:MacRomanEncoding)
+        else
+          PDF::Reader::Encoding.new(:StandardEncoding)
+        end
       end
     end
 
+    # true for a TrueType font whose descriptor has the Symbolic flag (bit 3)
+    #: () -> bool
+    def symbolic_truetype?
+      fd = @font_descriptor
+      @subtype == :TrueType && !fd.nil? && fd.font_flags & 4 != 0
+    end
+
+    #: () -> widthCalculator
     def build_width_calculator
       if @subtype == :Type0
         PDF::Reader::WidthCalculator::TypeZero.new(self)
@@ -96,7 +219,13 @@ class PDF::Reader
       elsif @subtype == :Type3
         PDF::Reader::WidthCalculator::TypeOneOrThree.new(self)
       elsif @subtype == :TrueType
-        PDF::Reader::WidthCalculator::TrueType.new(self)
+        if @font_descriptor
+          PDF::Reader::WidthCalculator::TrueType.new(self)
+        else
+          # A TrueType font that isn't embedded. Most readers look for a version on the
+          # local system and fallback to a substitute. For now, we go straight to a substitute
+          PDF::Reader::WidthCalculator::BuiltIn.new(self)
+        end
       elsif @subtype == :CIDFontType0 || @subtype == :CIDFontType2
         PDF::Reader::WidthCalculator::Composite.new(self)
       else
@@ -104,69 +233,112 @@ class PDF::Reader
       end
     end
 
-    def extract_base_info(obj)
-      @subtype  = @ohash.object(obj[:Subtype])
-      @basefont = @ohash.object(obj[:BaseFont])
-      if @ohash.object(obj[:Encoding])
-        @encoding = PDF::Reader::Encoding.new(@ohash.object(obj[:Encoding]))
+    #: (Hash[Symbol, untyped]) -> PDF::Reader::Encoding
+    def build_encoding(obj)
+      if obj[:Encoding].is_a?(Symbol)
+        # one of the standard encodings, referenced by name
+        # TODO pass in a standard shape, always a Hash
+        PDF::Reader::Encoding.new(obj[:Encoding])
+      elsif obj[:Encoding].is_a?(Hash) || obj[:Encoding].is_a?(PDF::Reader::Stream)
+        PDF::Reader::Encoding.new(obj[:Encoding])
+      elsif obj[:Encoding].nil?
+        default_encoding(@basefont)
       else
-        @encoding = default_encoding(@basefont)
-      end
-      @widths   = @ohash.object(obj[:Widths]) || []
-      @first_char = @ohash.object(obj[:FirstChar])
-      @last_char = @ohash.object(obj[:LastChar])
-
-      # CID Fonts are not required to have a W or DW entry, if they don't exist,
-      # the default cid width = 1000, see Section 9.7.4.1 PDF 32000-1:2008 pp 269
-      @cid_widths         = @ohash.object(obj[:W])  || []
-      @cid_default_width  = @ohash.object(obj[:DW]) || 1000
-
-      if obj[:ToUnicode]
-        # ToUnicode is optional for Type1 and Type3
-        stream = @ohash.object(obj[:ToUnicode])
-        @tounicode = PDF::Reader::CMap.new(stream.unfiltered_data)
+        raise MalformedPDFError, "Unexpected type for Encoding (#{obj[:Encoding].class})"
       end
     end
 
+    #: (Hash[Symbol, untyped]) -> void
+    def extract_base_info(obj)
+      @subtype  = @ohash.deref_name(obj[:Subtype])
+      @basefont = @ohash.deref_name(obj[:BaseFont])
+      @encoding = build_encoding(obj)
+      @widths   = @ohash.deref_array_of_numbers(obj[:Widths]) || []
+      @first_char = @ohash.deref_integer(obj[:FirstChar])
+      @last_char = @ohash.deref_integer(obj[:LastChar])
+
+      # CID Fonts are not required to have a W or DW entry, if they don't exist,
+      # the default cid width = 1000, see Section 9.7.4.1 PDF 32000-1:2008 pp 269
+      @cid_widths         = @ohash.deref_array(obj[:W])  || []
+      @cid_default_width  = @ohash.deref_number(obj[:DW]) || 1000
+
+      if obj[:ToUnicode]
+        # ToUnicode is optional for Type1 and Type3
+        begin
+          stream = @ohash.deref_stream(obj[:ToUnicode])
+          if stream
+            @tounicode = PDF::Reader::CMap.new(stream.unfiltered_data)
+          end
+        rescue PDF::Reader::MalformedPDFError => e
+          # If ToUnicode exists but isn't a stream, lets pretend it didn't exist. We
+          # can't do anything with it unless it's a stream with a CMap
+          unless e.message == "expected object to be a Stream or nil"
+            raise e
+          end
+        end
+      end
+    end
+
+    #: (Hash[Symbol, untyped]) -> void
+    def extract_type3_info(obj)
+      if @subtype == :Type3
+        @font_matrix = @ohash.deref_array_of_numbers(obj[:FontMatrix]) || [
+          0.001, 0, 0, 0.001, 0, 0
+        ]
+      end
+    end
+
+    #: (Hash[Symbol, untyped]) -> void
     def extract_descriptor(obj)
       if obj[:FontDescriptor]
         # create a font descriptor object if we can, in other words, unless this is
         # a CID Font
-        fd = @ohash.object(obj[:FontDescriptor])
+        fd = @ohash.deref_hash(obj[:FontDescriptor]) || {}
         @font_descriptor = PDF::Reader::FontDescriptor.new(@ohash, fd)
       else
         @font_descriptor = nil
       end
     end
 
+    #: (Hash[Symbol, untyped]) -> void
     def extract_descendants(obj)
-      return unless obj[:DescendantFonts]
       # per PDF 32000-1:2008 pp. 280 :DescendentFonts is:
       # A one-element array specifying the CIDFont dictionary that is the
       # descendant of this Type 0 font.
-      descendants = @ohash.object(obj[:DescendantFonts])
-      @descendantfonts = descendants.map { |desc|
-        PDF::Reader::Font.new(@ohash, @ohash.object(desc))
-      }
-    end
-
-    def to_utf8_via_cmap(params)
-      case params
-      when Integer
-        [
-          @tounicode.decode(params) || PDF::Reader::Encoding::UNKNOWN_CHAR
-        ].flatten.pack("U*")
-      when String
-        params.unpack(encoding.unpack).map { |c|
-          @tounicode.decode(c) || PDF::Reader::Encoding::UNKNOWN_CHAR
-        }.flatten.pack("U*")
-      when Array
-        params.collect { |param| to_utf8_via_cmap(param) }
+      if obj[:DescendantFonts]
+        descendants = @ohash.deref_array(obj[:DescendantFonts]) || []
+        @descendantfonts = descendants.map { |desc|
+          PDF::Reader::Font.new(@ohash, @ohash.deref_hash(desc) || {})
+        }
       else
-        params
+        @descendantfonts = []
       end
     end
 
+    # Convert codepoints to UTF8 text using a ToUnicode CMap. In some rare case a PDF will
+    # only use a ToUnicde CMap for some codepoints when the underlying font is a simple
+    # one - in this case we fallback to using the encoding to convert to utf8
+    #
+    #: (Integer | String | Array[Integer | String], PDF::Reader::CMap) -> String
+    def to_utf8_via_cmap(params, cmap)
+      case params
+      when Integer
+        codepoints = cmap.decode(params)
+        if codepoints.size > 0 || @subtype == :Type0
+          codepoints.pack("U*")
+        else
+          to_utf8_via_encoding(params)
+        end
+      when String
+        unpack_string_to_array_of_ints(params, encoding.unpack).map { |code_point|
+          to_utf8_via_cmap(code_point, cmap)
+        }.join
+      when Array
+        params.collect { |param| to_utf8_via_cmap(param, cmap) }.join("")
+      end
+    end
+
+    #: (Integer | String | Array[Integer | String]) -> String
     def to_utf8_via_encoding(params)
       if encoding.kind_of?(String)
         raise UnsupportedFeatureError, "font encoding '#{encoding}' currently unsupported"
@@ -178,11 +350,15 @@ class PDF::Reader
       when String
         encoding.to_utf8(params)
       when Array
-        params.collect { |param| to_utf8_via_encoding(param) }
-      else
-        params
+        params.collect { |param| to_utf8_via_encoding(param) }.join("")
       end
     end
 
+    #: (String, String) -> Array[Integer]
+    def unpack_string_to_array_of_ints(unpack_me, unpack_arg)
+      unpack_me.unpack(unpack_arg).map { |code_point|
+        code_point = TypeCheck.cast_to_int!(code_point)
+      }
+    end
   end
 end

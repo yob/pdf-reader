@@ -1,4 +1,6 @@
 # coding: utf-8
+# typed: strict
+# frozen_string_literal: true
 
 ################################################################################
 #
@@ -31,7 +33,8 @@ class PDF::Reader
   # them into useable ruby objects (hash's, arrays, true, false, etc)
   class Parser
 
-    TOKEN_STRATEGY = proc { |parser, token| Token.new(token) }
+    TOKEN_STRATEGY = proc { |parser, token| Token.new(token) } #: Proc
+    INTERNED_TOKENS = {} #: Hash[String, PDF::Reader::Token]
 
     STRATEGIES = {
       "/"  => proc { |parser, token| parser.send(:pdf_name) },
@@ -53,34 +56,62 @@ class PDF::Reader
       "]"         => TOKEN_STRATEGY,
       ">"         => TOKEN_STRATEGY,
       ")"         => TOKEN_STRATEGY
-    }
+    } #: Hash[String?, Proc]
 
     ################################################################################
     # Create a new parser around a PDF::Reader::Buffer object
     #
     # buffer - a PDF::Reader::Buffer object that contains PDF data
     # objects  - a PDF::Reader::ObjectHash object that can return objects from the PDF file
-    def initialize(buffer, objects=nil)
+    # operators - a hash of supported operators to read from the underlying buffer.
+    # relaxed_dictionaries - quietly skip unexpected operator tokens inside a dictionary. Useful for
+    #                        handling Postscript dictionaries in CMaps
+    #
+    #: (
+    #|   PDF::Reader::Buffer,
+    #|   ?operators: Hash[String | PDF::Reader::Token, Symbol],
+    #|   ?objects: PDF::Reader::ObjectHash?,
+    #|   ?relaxed_dictionaries: T::Boolean,
+    #|   ?max_stream_bytes: Integer
+    #| ) -> void
+    def initialize(buffer, operators: {}, objects: nil, relaxed_dictionaries: false,
+                   max_stream_bytes: Filter::MAX_OUTPUT_BYTES)
       @buffer = buffer
+      @max_stream_bytes = max_stream_bytes
+      @operators = operators
       @objects  = objects
+      @relaxed_dictionaries = relaxed_dictionaries
+      @hex_pack_buffer = [""] #: Array[String]
     end
     ################################################################################
     # Reads the next token from the underlying buffer and convets it to an appropriate
     # object
     #
-    # operators - a hash of supported operators to read from the underlying buffer.
-    def parse_token(operators={})
+    #: () -> (
+    #|   PDF::Reader::Reference |
+    #|   PDF::Reader::Token |
+    #|   Numeric |
+    #|   String |
+    #|   Symbol |
+    #|   Array[untyped] |
+    #|   Hash[untyped, untyped] |
+    #|   nil
+    #| )
+    def parse_token
       token = @buffer.token
 
-      if STRATEGIES.has_key? token
-        STRATEGIES[token].call(self, token)
+      if token.nil?
+        nil
+      elsif token.is_a?(String) && STRATEGIES.has_key?(token)
+        proc = STRATEGIES[token]
+        proc.call(self, token) if proc
       elsif token.is_a? PDF::Reader::Reference
         token
-      elsif operators.has_key? token
-        Token.new(token)
-      elsif token.respond_to?(:to_token)
-        token.to_token
-      elsif token =~ /\d*\.\d/
+      elsif @operators.has_key? token
+        INTERNED_TOKENS[token] ||= Token.new(token)
+      elsif token.frozen?
+        token
+      elsif match?(token, /\d*\.\d/)
         token.to_f
       else
         token.to_i
@@ -93,15 +124,32 @@ class PDF::Reader
     #
     # id  - the object ID to return
     # gen - the object revision number to return
+    #: (Integer, Integer) -> (
+    #|   PDF::Reader::Reference |
+    #|   PDF::Reader::Token |
+    #|   PDF::Reader::Stream |
+    #|   Numeric |
+    #|   String |
+    #|   Symbol |
+    #|   Array[untyped] |
+    #|   Hash[untyped, untyped] |
+    #|   nil
+    #| )
     def object(id, gen)
-      Error.assert_equal(parse_token, id)
+      idCheck = parse_token
+
+      # Sometimes the xref table is corrupt and points to an offset slightly too early in the file.
+      # check the next token, maybe we can find the start of the object we're looking for
+      if idCheck != id
+        Error.assert_equal(parse_token, id)
+      end
       Error.assert_equal(parse_token, gen)
       Error.str_assert(parse_token, "obj")
 
       obj = parse_token
       post_obj = parse_token
 
-      if post_obj == "stream"
+      if obj.is_a?(Hash) && post_obj == "stream"
         stream(obj)
       else
         obj
@@ -110,16 +158,34 @@ class PDF::Reader
 
     private
 
+    # Once min ruby version is >= 2.4, we can drop this method and just use String#match?
+    #
+    #: (String, Regexp) -> bool
+    def match?(str, regexp)
+      # We prefer match? because fewer objects are allocated, and this code path is hot
+      if str.respond_to?(:match?)
+        str.match?(regexp)
+      else
+        str.match(regexp) != nil
+      end
+    end
+
     ################################################################################
     # reads a PDF dict from the buffer and converts it to a Ruby Hash.
+    #: () -> Hash[Symbol, untyped]
     def dictionary
       dict = {}
 
       loop do
         key = parse_token
         break if key.kind_of?(Token) and key == ">>"
+
+        # Skip operator tokens (e.g. PostScript "def") that appear inside
+        # dictionary blocks in CMap streams parsed with operator keywords.
+        next if @relaxed_dictionaries && key.kind_of?(Token)
+
         raise MalformedPDFError, "unterminated dict" if @buffer.empty?
-        raise MalformedPDFError, "Dictionary key (#{key.inspect}) is not a name" unless key.kind_of?(Symbol)
+        PDF::Reader::Error.validate_type_as_malformed(key, "Dictionary key", Symbol)
 
         value = parse_token
         value.kind_of?(Token) and Error.str_assert_not(value, ">>")
@@ -130,15 +196,27 @@ class PDF::Reader
     end
     ################################################################################
     # reads a PDF name from the buffer and converts it to a Ruby Symbol
+    #: () -> Symbol
     def pdf_name
       tok = @buffer.token
-      tok.gsub!(/#([A-Fa-f0-9]{2})/) do |match|
-        match[1, 2].hex.chr
+
+      if tok.is_a?(String)
+        if tok.include?('#')
+          tok = tok.gsub(/#([A-Fa-f0-9]{2})/) do |match|
+            res = match[1, 2]
+            res ? res.hex.chr : ""
+          end
+        end
+        tok.to_sym
+      elsif tok.is_a?(PDF::Reader::Reference)
+        raise MalformedPDFError, "unexpected reference"
+      else
+        raise MalformedPDFError, "unexpected nil PDF Name"
       end
-      tok.to_sym
     end
     ################################################################################
     # reads a PDF array from the buffer and converts it to a Ruby Array.
+    #: () -> Array[untyped]
     def array
       a = []
 
@@ -153,36 +231,46 @@ class PDF::Reader
     end
     ################################################################################
     # Reads a PDF hex string from the buffer and converts it to a Ruby String
+    #: () -> String
     def hex_string
-      str = ""
+      str = @buffer.token
 
-      loop do
-        token = @buffer.token
-        break if token == ">"
-        raise MalformedPDFError, "unterminated hex string" if @buffer.empty?
-        str << token
+      if str == ">"
+        # empty hex string
+        return "".dup.force_encoding("binary")
       end
+
+      raise MalformedPDFError, "unterminated hex string" if str.nil? || @buffer.empty?
+      raise MalformedPDFError, "invalid hex string" unless str.is_a?(String)
+      @buffer.token # consume the closing ">"
 
       # add a missing digit if required, as required by the spec
       str << "0" unless str.size % 2 == 0
-      str.scan(/../).map {|i| i.hex.chr}.join.force_encoding("binary")
+      @hex_pack_buffer[0] = str
+      @hex_pack_buffer.pack('H*')
     end
     ################################################################################
     # Reads a PDF String from the buffer and converts it to a Ruby String
+    #: () -> String
     def string
       str = @buffer.token
-      return "".force_encoding("binary") if str == ")"
+      raise MalformedPDFError, "unexpected reference" if str.is_a?(PDF::Reader::Reference)
+      raise MalformedPDFError, "unexpected nil PDF String" if str.nil?
+      return "".dup.force_encoding("binary") if str == ")"
       Error.assert_equal(parse_token, ")")
 
-      str.gsub!(/\\([nrtbf()\\\n]|\d{1,3})?|\r\n?|\n\r/m) do |match|
-        MAPPING[match] || ""
+      str.gsub!(/\\(\r\n|[nrtbf()\\\n\r]|([0-7]{1,3}))?|\r\n?/m) do |match|
+        if $2.nil? # not octal digits
+          MAPPING[match] || "".dup
+        else # must be octal digits
+          ($2.oct & 0xff).chr # ignore high level overflow
+        end
       end
       str.force_encoding("binary")
     end
 
     MAPPING = {
       "\r"   => "\n",
-      "\n\r" => "\n",
       "\r\n" => "\n",
       "\\n"  => "\n",
       "\\r"  => "\r",
@@ -193,26 +281,35 @@ class PDF::Reader
       "\\)"  => ")",
       "\\\\" => "\\",
       "\\\n" => "",
-    }
-    0.upto(9)   { |n| MAPPING["\\00"+n.to_s] = ("00"+n.to_s).oct.chr }
-    0.upto(99)  { |n| MAPPING["\\0"+n.to_s]  = ("0"+n.to_s).oct.chr }
-    0.upto(377) { |n| MAPPING["\\"+n.to_s]   = n.to_s.oct.chr }
+      "\\\r" => "",
+      "\\\r\n" => "",
+    } #: Hash[String, String]
 
     ################################################################################
     # Decodes the contents of a PDF Stream and returns it as a Ruby String.
+    #: (Hash[Symbol, untyped]) -> PDF::Reader::Stream
     def stream(dict)
       raise MalformedPDFError, "PDF malformed, missing stream length" unless dict.has_key?(:Length)
       if @objects
-        length = @objects.deref(dict[:Length])
+        length = @objects.deref_integer(dict[:Length])
+        if dict[:Filter]
+          dict[:Filter] = @objects.deref_name_or_array(dict[:Filter])
+        end
       else
         length = dict[:Length] || 0
       end
+
+      PDF::Reader::Error.validate_type_as_malformed(length, "length", Numeric)
+
       data = @buffer.read(length, :skip_eol => true)
 
       Error.str_assert(parse_token, "endstream")
-      Error.str_assert(parse_token, "endobj")
 
-      PDF::Reader::Stream.new(dict, data)
+      # We used to assert that the stream had the correct closing token, but it doesn't *really*
+      # matter if it's missing, and other readers seems to handle its absence just fine
+      # Error.str_assert(parse_token, "endobj")
+
+      PDF::Reader::Stream.new(dict, data || "", @max_stream_bytes)
     end
     ################################################################################
   end

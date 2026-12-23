@@ -1,4 +1,6 @@
 # coding: utf-8
+# typed: true
+# frozen_string_literal: true
 
 require 'pdf/reader/transformation_matrix'
 
@@ -14,13 +16,14 @@ class PDF::Reader
         :h_scaling      => 1.0,
         :text_leading   => 0,
         :text_font      => nil,
-        :text_font_size => nil,
+        :text_font_size => 0,
         :text_mode      => 0,
         :text_rise      => 0,
         :text_knockout  => 0
-      }
+      } #: Hash[Symbol, Numeric | nil]
 
       # starting a new page
+      #: (untyped) -> void
       def initialize(page)
         @page          = page
         @cache         = page.cache
@@ -29,7 +32,13 @@ class PDF::Reader
         @xobject_stack = [page.xobjects]
         @cs_stack      = [page.color_spaces]
         @stack         = [DEFAULT_GRAPHICS_STATE.dup]
-        state[:ctm]    = identity_matrix
+        state[:ctm]  = identity_matrix
+
+        # These are only valid when inside a `BT` block and we re-initialize them on each
+        # `BT`. However, we need the instance variables set so PDFs with the text operators
+        # out order don't trigger NoMethodError when these are nil
+        @text_matrix      = identity_matrix
+        @text_line_matrix = identity_matrix
       end
 
       #####################################################
@@ -40,12 +49,14 @@ class PDF::Reader
       # Any changes that are subsequently made to the state can then by reversed
       # by calling restore_graphics_state.
       #
+      #: () -> untyped
       def save_graphics_state
         @stack.push clone_state
       end
 
       # Restore the state to the previous value on the stack.
       #
+      #: () -> untyped
       def restore_graphics_state
         @stack.pop
       end
@@ -104,13 +115,14 @@ class PDF::Reader
       def set_text_font_and_size(label, size)
         state[:text_font]      = label
         state[:text_font_size] = size
+        @font_size = @text_rendering_matrix = nil # invalidate cached value
       end
 
       def font_size
         @font_size ||= begin
-                         _, zero = trm_transform(0,0)
-                         _, one  = trm_transform(1,1)
-                         (zero - one).abs
+                         bl = trm_transform_point(Point::ZERO_ZERO)
+                         tr = trm_transform_point(Point::ONE_ONE)
+                         (bl.y - tr.y).abs.round(10)
                        end
       end
 
@@ -135,14 +147,7 @@ class PDF::Reader
       #####################################################
 
       def move_text_position(x, y) # Td
-        temp = TransformationMatrix.new(1, 0,
-                                        0, 1,
-                                        x, y)
-        @text_line_matrix = temp.multiply!(
-          @text_line_matrix.a, @text_line_matrix.b,
-          @text_line_matrix.c, @text_line_matrix.d,
-          @text_line_matrix.e, @text_line_matrix.f
-        )
+        @text_line_matrix.prepend_translation!(x, y)
         @text_matrix = @text_line_matrix.dup
         @font_size = @text_rendering_matrix = nil # invalidate cached value
       end
@@ -216,33 +221,99 @@ class PDF::Reader
       # transform x and y co-ordinates from the current user space to the
       # underlying device space.
       #
+      # Deprecated. Prefer ctm_transform_point()
+      #
+      #: (Numeric, Numeric) -> [Numeric]
       def ctm_transform(x, y)
+        # TODO print a deprecation warning
+        res = ctm_transform_point(x, y)
         [
-          (ctm.a * x) + (ctm.c * y) + (ctm.e),
-          (ctm.b * x) + (ctm.d * y) + (ctm.f)
+          res.x,
+          res.y
+        ]
+      end
+
+      # transform x and y co-ordinates from the current user space to the
+      # underlying device space.
+      #
+      # Recommended usage:
+      #
+      #     ctm_transform_point(Point.new(0,1))
+      #
+      # Also supported:
+      #
+      #     ctm_transform_point(0,1)
+      #
+      #: (PDF::Reader::Point | Numeric, ?Numeric) -> PDF::Reader::Point
+      def ctm_transform_point(pt, opt_y = -1)
+        unless pt.is_a?(Point)
+          pt = Point.new(pt.to_i, opt_y.to_i)
+        end
+        Point.new(
+          (ctm.a * pt.x) + (ctm.c * pt.y) + (ctm.e),
+          (ctm.b * pt.x) + (ctm.d * pt.y) + (ctm.f)
+        )
+      end
+
+      # transform x and y co-ordinates from the current text space to the
+      # underlying device space.
+      #
+      # Deprecated. Prefer trm_transform_point()
+      #
+      #: (Numeric, Numeric) -> Array[Numeric]
+      def trm_transform(x, y)
+        # TODO print a deprecation warning
+        res = trm_transform_point(x, y)
+        [
+          res.x,
+          res.y
         ]
       end
 
       # transform x and y co-ordinates from the current text space to the
       # underlying device space.
       #
+      # Recommended usage:
+      #
+      #     trm_transform_point(Point.new(0,1))
+      #
+      # Also supported:
+      #
+      #     trm_transform_point(0,1)
+      #
       # transforming (0,0) is a really common case, so optimise for it to
       # avoid unnecessary object allocations
       #
-      def trm_transform(x, y)
+      #: (PDF::Reader::Point | Numeric, ?Numeric) -> PDF::Reader::Point
+      def trm_transform_point(pt, opt_y = -1)
+        unless pt.is_a?(Point)
+          pt = Point.new(pt.to_i, opt_y.to_i)
+        end
+
         trm = text_rendering_matrix
-        if x == 0 && y == 0
-          [trm.e, trm.f]
+        if pt.x == 0 && pt.y == 0
+          Point.new(trm.e, trm.f)
         else
-          [
-            (trm.a * x) + (trm.c * y) + (trm.e),
-            (trm.b * x) + (trm.d * y) + (trm.f)
-          ]
+          Point.new(
+            (trm.a * pt.x) + (trm.c * pt.y) + (trm.e),
+            (trm.b * pt.x) + (trm.d * pt.y) + (trm.f)
+          )
         end
       end
 
       def current_font
         find_font(state[:text_font])
+      end
+
+      # the text rendering mode set by the Tr operator (PDF 32000-1:2008 section 9.3.6)
+      def text_rendering_mode
+        state[:text_mode]
+      end
+
+      # the horizontal scaling set by the Tz operator, as a fraction where 1.0 is unscaled (PDF
+      # 32000-1:2008 section 9.3.4)
+      def horizontal_scaling
+        state[:h_scaling]
       end
 
       def find_font(label)
@@ -311,7 +382,7 @@ class PDF::Reader
       #                 may need to be added
       #
       def process_glyph_displacement(w0, tj, word_boundary)
-        fs = font_size # font size
+        fs = state[:text_font_size]
         tc = state[:char_spacing]
         if word_boundary
           tw = state[:word_spacing]
@@ -321,23 +392,21 @@ class PDF::Reader
         th = state[:h_scaling]
         # optimise the common path to reduce Float allocations
         if th == 1 && tj == 0 && tc == 0 && tw == 0
-          glyph_width = w0 * fs
-          tx = glyph_width
+          tx = w0 * fs
+        elsif tj != 0
+          # don't apply spacing to TJ displacement
+          tx = (w0 - (tj/1000.0)) * fs * th
         else
-          glyph_width = ((w0 - (tj/1000.0)) * fs) * th
-          tx = glyph_width + ((tc + tw) * th)
+          # apply horizontal scaling to spacing values but not font size
+          tx = ((w0 * fs) + tc + tw) * th
         end
-
-        # TODO: I'm pretty sure that tx shouldn't need to be divided by
-        #       ctm[0] here, but this gets my tests green and I'm out of
-        #       ideas for now
         # TODO: support ty > 0
-        if ctm.a == 1 || ctm.a == 0
-          @text_matrix.horizontal_displacement_multiply!(tx)
-        else
-          @text_matrix.horizontal_displacement_multiply!(tx/ctm.a)
-        end
-        @font_size = @text_rendering_matrix = nil # invalidate cached value
+        ty = 0
+        @text_matrix.prepend_translation!(tx, ty)
+        @text_rendering_matrix = nil # invalidate cached value
+        # we used to invalidate @font_size here too, but it's not required
+        # font_size depends only on trm.b/trm.d (scale/rotation), not trm.e/f (translation),
+        # so it remains valid after a glyph displacement and does not need invalidation
       end
 
       private
@@ -380,7 +449,7 @@ class PDF::Reader
       #
       def build_fonts(raw_fonts)
         wrapped_fonts = raw_fonts.map { |label, font|
-          [label, PDF::Reader::Font.new(@objects, @objects.deref(font))]
+          [label, PDF::Reader::Font.new(@objects, @objects.deref_hash(font) || {})]
         }
 
         ::Hash[wrapped_fonts]

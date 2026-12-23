@@ -1,4 +1,6 @@
 # coding: utf-8
+# typed: strict
+# frozen_string_literal: true
 
 ################################################################################
 #
@@ -29,28 +31,64 @@ class PDF::Reader
   # are valid
   class Error # :nodoc:
     ################################################################################
+    #: (untyped, untyped, ?untyped) -> untyped
     def self.str_assert(lvalue, rvalue, chars=nil)
-      raise MalformedPDFError, "PDF malformed, expected string but found #{lvalue.class} instead" if chars and !lvalue.kind_of?(String)
+      if chars and !lvalue.kind_of?(String)
+        raise MalformedPDFError, "PDF malformed, expected string but found #{lvalue.class} instead"
+      end
       lvalue = lvalue[0,chars] if chars
-      raise MalformedPDFError, "PDF malformed, expected '#{rvalue}' but found #{lvalue} instead"  if lvalue != rvalue
+
+      if lvalue != rvalue
+        raise MalformedPDFError,
+          "PDF malformed, expected '#{rvalue}' but found '#{lvalue}' instead"
+      end
     end
     ################################################################################
+    #: (untyped, untyped, ?untyped) -> untyped
     def self.str_assert_not(lvalue, rvalue, chars=nil)
-      raise MalformedPDFError, "PDF malformed, expected string but found #{lvalue.class} instead" if chars and !lvalue.kind_of?(String)
+      if chars and !lvalue.kind_of?(String)
+        raise MalformedPDFError, "PDF malformed, expected string but found #{lvalue.class} instead"
+      end
       lvalue = lvalue[0,chars] if chars
-      raise MalformedPDFError, "PDF malformed, expected '#{rvalue}' but found #{lvalue} instead"  if lvalue == rvalue
+
+      if lvalue == rvalue
+        raise MalformedPDFError,
+          "PDF malformed, expected '#{rvalue}' but found '#{lvalue}' instead"
+      end
     end
     ################################################################################
+    #: (untyped, untyped) -> untyped
     def self.assert_equal(lvalue, rvalue)
-      raise MalformedPDFError, "PDF malformed, expected #{rvalue} but found #{lvalue} instead" if lvalue != rvalue
+      if lvalue != rvalue
+        raise MalformedPDFError,
+          "PDF malformed, expected '#{rvalue}' but found '#{lvalue}' instead"
+      end
     end
     ################################################################################
+    #: (Object, String, Module[untyped]) -> void
+    def self.validate_type(object, name, klass)
+      raise ArgumentError, "#{name} (#{object}) must be a #{klass}" unless object.is_a?(klass)
+    end
+    ################################################################################
+    #: (Object, String, Module[untyped]) -> void
+    def self.validate_type_as_malformed(object, name, klass)
+      raise MalformedPDFError, "#{name} (#{object}) must be a #{klass}" unless object.is_a?(klass)
+    end
+    ################################################################################
+    #: (Object, String) -> void
+    def self.validate_not_nil(object, name)
+      raise ArgumentError, "#{object} must not be nil" if object.nil?
+    end
   end
 
   ################################################################################
   # an exception that is raised when we believe the current PDF is not following
   # the PDF spec and cannot be recovered
   class MalformedPDFError < RuntimeError; end
+
+  ################################################################################
+  # an exception that is raised when an invalid page number is used
+  class InvalidPageError < ArgumentError; end
 
   ################################################################################
   # an exception that is raised when a PDF object appears to be invalid

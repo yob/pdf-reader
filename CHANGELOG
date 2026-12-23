@@ -1,3 +1,211 @@
+v2.17.0 (20th December 2026)
+- Add PDF::Reader#named_destinations (https://github.com/yob/pdf-reader/pull/646)
+- Add PDF::Reader#outlines (https://github.com/yob/pdf-reader/pull/647)
+- Add PDF::Reader#encrypted? and #permissions (https://github.com/yob/pdf-reader/pull/655)
+- Add PDF::Reader#form_fields for extarcting AcroForm's (https://github.com/yob/pdf-reader/pull/656)
+- Add PDF::Reader#tagged? and #language (https://github.com/yob/pdf-reader/pull/661)
+- Add PDF::Reader::Page#label (https://github.com/yob/pdf-reader/pull/660)
+- Add PDF::Reader::Page#annotations (https://github.com/yob/pdf-reader/pull/654)
+- Add opt-in skip_invisible option to Page#text and Page#runs (https://github.com/yob/pdf-reader/pull/643)
+- Page#text uses Unicode superscript and subscript forms where possible, like "H₂O". Opt out with unicode_scripts: false (https://github.com/yob/pdf-reader/pull/674)
+- Accept IO-like objects without random access, like Zip::InputStream, by reading them into memory (https://github.com/yob/pdf-reader/pull/644)
+- Limit decoded streams to ~200Mb by default, configurable with the :max_stream_bytes option to PDF::Reader.new (CVE-2026-155159)
+  - https://github.com/yob/pdf-reader/pull/625
+  - https://github.com/yob/pdf-reader/pull/631
+- Reduce the risk of denial of service from malicious PDFs that exhaust memory or CPU
+  - https://github.com/yob/pdf-reader/pull/623 (CVE-2026-155652)
+  - https://github.com/yob/pdf-reader/pull/626
+  - https://github.com/yob/pdf-reader/pull/627 (CVE-2026-155651)
+  - https://github.com/yob/pdf-reader/pull/628
+  - https://github.com/yob/pdf-reader/pull/629 (CVE-2026-155158)
+  - https://github.com/yob/pdf-reader/pull/633
+  - https://github.com/yob/pdf-reader/pull/634
+  - https://github.com/yob/pdf-reader/pull/640
+  - https://github.com/yob/pdf-reader/pull/665 (GHSA-rch6-9fhj-fjp3)
+- Improve text layout and spacing in Page#text
+  - https://github.com/yob/pdf-reader/pull/620
+  - https://github.com/yob/pdf-reader/pull/657
+  - https://github.com/yob/pdf-reader/pull/662
+  - https://github.com/yob/pdf-reader/pull/666
+  - https://github.com/yob/pdf-reader/pull/667
+  - https://github.com/yob/pdf-reader/pull/672
+  - https://github.com/yob/pdf-reader/pull/673
+- Fix text extraction for some fonts with unusual encodings or ToUnicode CMaps
+  - https://github.com/yob/pdf-reader/pull/618
+  - https://github.com/yob/pdf-reader/pull/641
+  - https://github.com/yob/pdf-reader/pull/642
+  - https://github.com/yob/pdf-reader/pull/649
+- Fix exceptions when parsing some malformed or unusual PDFs
+  - https://github.com/yob/pdf-reader/pull/610
+  - https://github.com/yob/pdf-reader/pull/635
+  - https://github.com/yob/pdf-reader/pull/636
+  - https://github.com/yob/pdf-reader/pull/637
+  - https://github.com/yob/pdf-reader/pull/639
+- Fix quadratic decoding of PNG-predictor streams (https://github.com/yob/pdf-reader/pull/615)
+- Allow Ascii85 3.x (https://github.com/yob/pdf-reader/pull/622)
+- Allow rake 13 for Ruby 4.0 support (https://github.com/yob/pdf-reader/pull/632)
+- Document extracting text from a region of a page (https://github.com/yob/pdf-reader/pull/645)
+- Fix extract_images example for images inside forms (https://github.com/yob/pdf-reader/pull/638)
+- Add ruby 4.1.0-preview2 to the CI matrix (https://github.com/yob/pdf-reader/pull/630)
+
+v2.16.0 (9th August 2026)
+- Add new method that use Point(x, y) instead of Array[Integer], for improved typing with sorbet (https://github.com/yob/pdf-reader/pull/578)
+- Support extracting text via ActualText annotations (https://github.com/yob/pdf-reader/pull/587)
+- Accept any IO-like object in PDF::Reader.new() (https://github.com/yob/pdf-reader/pull/607)
+- Drop dependency on ruby-rc4 gem (https://github.com/yob/pdf-reader/pull/606)
+- Expanded type annotations
+- Add dynamically generated RBS type signaturesd to published gem (https://github.com/yob/pdf-reader/pull/580)
+- A few bug fixes to CMap parsing and Unicode extraction
+  - https://github.com/yob/pdf-reader/pull/582
+  - https://github.com/yob/pdf-reader/pull/593
+- Fix occasional exception when parsing PDFDoc strings with invalid bytes (https://github.com/yob/pdf-reader/pull/590)
+- Fox occasional exception parsing differnce tables with an unmatched surrgate pair
+  - https://github.com/yob/pdf-reader/pull/604
+  - https://github.com/yob/pdf-reader/pull/605
+- Reduce object allocations when parsing many PDFs
+  - https://github.com/yob/pdf-reader/pull/595
+  - https://github.com/yob/pdf-reader/pull/596
+  - https://github.com/yob/pdf-reader/pull/598
+  - https://github.com/yob/pdf-reader/pull/599
+  - https://github.com/yob/pdf-reader/pull/600
+  - https://github.com/yob/pdf-reader/pull/601
+- Add truffleruby to the test matrix in CI (https://github.com/yob/pdf-reader/pull/583)
+- Add JRuby 10.1 to the test matrix (https://github.com/yob/pdf-reader/pull/597)
+
+v2.15.1 (28th December 2025)
+- Add ruby 4.0 to the CI matrix (https://github.com/yob/pdf-reader/pull/575)
+- Avoiding raising an error when ToUnicode poins to the wrong object type (https://github.com/yob/pdf-reader/pull/573)
+- Skip invalid UTF-16 surrogate pairs in CMaps (https://github.com/yob/pdf-reader/pull/574)
+
+v2.15.0 (13th August 2025)
+- Overhaul sorbet types, moving from an external RBI file to inline comments in RBS syntax
+  - multiple PRs, but mainly https://github.com/yob/pdf-reader/pull/562
+  - See https://railsatscale.com/2025-04-23-rbs-support-for-sorbet/
+  - No impact expected for most users, but projects that use sorbet may find subtle changes in
+    the RBI file that is shipped with the gem
+- Relax version requirements for dependency `afm`, allow 1.x (https://github.com/yob/pdf-reader/pull/557)
+- Improve text positioning logic in some PDFs (https://github.com/yob/pdf-reader/pull/554)
+- Multiple fixes for encrypted files
+  - Some files with passwords > 32 bytes long (https://github.com/yob/pdf-reader/pull/555)
+  - Some files that contain cipher text with a 16 byte IV and no further blocks (https://github.com/yob/pdf-reader/pull/561)
+  - Some files that encrypted data with no padding (https://github.com/yob/pdf-reader/pull/564)
+- Add jruby 10 to CI matrix (https://github.com/yob/pdf-reader/pull/552)
+
+v2.14.1 (4th February 2025)
+- Fix issue in RBI signatures, introduced in v2.14.0(https://github.com/yob/pdf-reader/pull/550)
+
+v2.14.0 (29th January 2025)
+- Raise minimum supported ruby to 2.1 (https://github.com/yob/pdf-reader/pull/543)
+- Add support for filtering to Page#text (https://github.com/yob/pdf-reader/pull/545)
+
+v2.13.0 (2nd November 2024)
+- Permit Ascii86 v1.0 and v2.0 (https://github.com/yob/pdf-reader/pull/539)
+- Allow StringIO type for PDF::Reader input (https://github.com/yob/pdf-reader/pull/535)
+
+v2.12.0 (26th December 2023)
+- Fix a sorbet method signature (http://github.com/yob/pdf-reader/pull/512)
+- Reduce allocations when parsing PDFs with hex strings (http://github.com/yob/pdf-reader/pull/528)
+- Fix text extraction of some rare unicode codepoints (http://github.com/yob/pdf-reader/pull/529)
+
+v2.11.0 (26th October 2022)
+- Various bug fixes
+- Expanded sorbet type annotations
+
+v2.10.0 (12th May 2022)
+- Various bug fixes
+- Expanded sorbet type annotations
+
+v2.9.2 (20th February 2022)
+- Fix PDF::Reader::ObjectHash#page_references to return an Array of PDF::Reader::Reference (http://github.com/yob/pdf-reader/pull/444)
+
+v2.9.1 (4th February 2022)
+- Fix exception in Page#walk introduced in 2.9.0 (http://github.com/yob/pdf-reader/pull/442)
+- Other small bug fixes
+
+v2.9.0 (24th January 2022)
+- Support additional encryption standards (http://github.com/yob/pdf-reader/pull/419)
+- Return CropBox correctly from Page#rectangles (https://github.com/yob/pdf-reader/pull/420)
+- For sorbet users, additional type annotations are included in the gem
+
+v2.8.0 (28th Decemeber 2021)
+- Add PDF::Reader::Page#runs for extracting text from a page with positioning metadata (http://github.com/yob/pdf-reader/pull/411)
+- Add options to PDF::Reader::Page#text to make some behaviour configurable (http://github.com/yob/pdf-reader/pull/411)
+    - including extracting the text for only part of the page
+- Improve text positioning and extraction for Type3 fonts (http://github.com/yob/pdf-reader/pull/412)
+- Skip extracting text that is positioned outside the page (http://github.com/yob/pdf-reader/pull/413)
+- Fix occasional crash when reading some streams (http://github.com/yob/pdf-reader/pull/405)
+
+v2.7.0 (13th December 2021)
+- Include RBI type files in the gem
+  - Downstream users of pdf-reader who also use sorbet *should* find many parts of the API will
+    now be typed checked by sorbet
+- Fix glyph positioning in some rotation scenarios (http://github.com/yob/pdf-reader/pull/403)
+  - Improved text extraction on some rotated pages, and rotated text on normal pages
+- Add PDF::Reader::Page#rectangles (http://github.com/yob/pdf-reader/pull/402)
+  - Returns page boxes (MediaBox, etc) with rotation applied, and as PORO rather than arrays of numbers
+- Add PDF::Reader::Page#origin (http://github.com/yob/pdf-reader/pull/400)
+- Add PDF::Reader::Page#{height,width} (http://github.com/yob/pdf-reader/pull/399)
+- Overlap filter should only drop characters that overlap *and* match (http://github.com/yob/pdf-reader/pull/401)
+
+v2.6.0 (12th November 2021)
+- Text extraction improvements
+  - Improved text layout on pages with a variety of font sizes (http://github.com/yob/pdf-reader/pull/355)
+  - Fixed text positioning for some rotated pages (http://github.com/yob/pdf-reader/pull/356)
+  - Improved character width calculation for PDFs using built-in (non-embedded) ZapfDingbats (http://github.com/yob/pdf-reader/pull/373)
+  - Skip zero-width characters (http://github.com/yob/pdf-reader/pull/372)
+- Performance improvements
+  - Reduced memory pressure when decoding TIFF images (http://github.com/yob/pdf-reader/pull/360)
+  - Optional dependency on ascii81_native gem for faster processing of files using the ascii85 filter (http://github.com/yob/pdf-reader/pull/359)
+- Successfully parse more files
+  - Gracefully handle some non-spec compliant CR/LF issues (http://github.com/yob/pdf-reader/pull/364)
+  - Fix parsing of some escape sequences in content streams (http://github.com/yob/pdf-reader/pull/368)
+  - Increase the amount of junk bytes we detect and skip at the end of a file (382)
+  - Ignore "/Prev 0" in trailers (http://github.com/yob/pdf-reader/pull/383)
+  - Fix parsing of some inline images (BI ID EI tokens) (http://github.com/yob/pdf-reader/pull/389)
+  - Gracefully handle some xref tables that incorrectly start with 1 (http://github.com/yob/pdf-reader/pull/384)
+
+v2.5.0 (6th June 2021)
+- bump minimum ruby version to 2.0
+- Correctly handle trascoding to UTF-8 from some fonts that use a difference table [#344](https://github.com/yob/pdf-reader/pull/344/)
+- Fix some character spacing issues with the TJ operator [#343](https://github.com/yob/pdf-reader/pull/343)
+- Fix crash with some encrypted PDFs [#348](https://github.com/yob/pdf-reader/pull/348/)
+- Fix positions of text on some PDFs with pages rotated 90° [#350](https://github.com/yob/pdf-reader/pull/350/)
+
+v2.4.2 (28th January 2021)
+- relax ASCII85 dependency to allow 1.x
+- improved support for decompressing objects with slightly malformed zlib data
+
+v.2.4.1 (24th September 2020)
+- Re-vendor font metrics from Adobe to clarify their license
+
+v2.4.0 (21st November 2019)
+- Optimise overlapping characters code introduced in 2.3.0. Text extraction of pages with
+  thousands of characters is still slower than it was in 2.2.1, but it might tolerable
+  for now. See https://github.com/yob/pdf-reader/pull/308 for details.
+- Implement very basic font substitution for Type1 and TrueType fonts that aren't embedded
+- Remove PDF::Hash class. It's been deprecated since 2010, and it's hard to believe anyone
+  is still using it.
+- Several small bug fixes
+
+v2.3.0 (7th November 2019)
+- Text extraction now makes an effort to skip duplicate characters that overlap, a
+  common approach used for a fake "bold" effect, This will make text extraction a bit
+  slower - if that turns out to be an issue I'll look into further optimisations or
+  provide a toggle to turn it off
+- Several small bug fixes
+
+v2.2.1 (27th July 2019)
+- Improve utf8 text extraction from CMaps that contain surrogate pair ligatures
+
+v2.2.0 (18th December 2018)
+- Support additional XRef Stream variants (thanks Stefan Wienert)
+- Add frozen_strings pragma to reduce object allocations on ruby 2.3+
+- various bug fixes
+
+v2.1.0 (15th February 2018)
+- Support extra encrypted PDF variants (thanks to Gyuchang Jun)
+- various bug fixes
+
 v2.0.0 (25th February 2017)
 - various bug fixes
 

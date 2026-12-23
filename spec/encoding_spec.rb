@@ -1,3 +1,4 @@
+# typed: false
 # coding: utf-8
 
 describe PDF::Reader::Encoding do
@@ -49,6 +50,17 @@ describe PDF::Reader::Encoding do
       end
     end
 
+    context "when the differences table lists .notdef before a recognised glyph" do
+      let!(:enc) do
+        PDF::Reader::Encoding.new(:Encoding    => :WinAnsiEncoding,
+                                  :Differences => [30, :".notdef", :".notdef", :Eacute]
+                                )
+      end
+      it "records the recognised glyph at the code after the .notdef entries" do
+        expect(enc.differences[32]).to eql(:Eacute)
+      end
+    end
+
   end
 
   describe "#to_utf8" do
@@ -67,11 +79,48 @@ describe PDF::Reader::Encoding do
       end
     end
 
+    context "when a differences table maps to a code point that isn't valid UTF-8" do
+      let!(:enc) do
+        # a glyph name like /L55473 resolves to code point 0xD8B1, a UTF-16
+        # surrogate that can't be encoded as UTF-8 on its own
+        PDF::Reader::Encoding.new(:Encoding    => :MacRomanEncoding,
+                                  :Differences => [2, :L55473]
+                                )
+      end
+      it "returns valid UTF-8 with the unknown char box" do
+        result = enc.to_utf8("\002")
+        expect(result.valid_encoding?).to eql(true)
+        expect(result).to eql("▯")
+      end
+    end
+
+    context "when a differences table lists .notdef before a recognised glyph" do
+      let!(:enc) do
+        PDF::Reader::Encoding.new(:Encoding    => :WinAnsiEncoding,
+                                  :Differences => [30, :".notdef", :".notdef", :Eacute]
+                                )
+      end
+      it "converts the code after the .notdef entries to the recognised glyph" do
+        expect(enc.to_utf8(" ")).to eql("É")
+      end
+    end
+
+    context "when a differences table lists a glyph name that can't be mapped to unicode" do
+      let!(:enc) do
+        PDF::Reader::Encoding.new(:Encoding    => :WinAnsiEncoding,
+                                  :Differences => [65, :unknownglyph, :Eacute]
+                                )
+      end
+      it "converts the code after the unmapped name to the next glyph" do
+        expect(enc.to_utf8("B")).to eql("É")
+      end
+    end
+
     context "when the encoding is Identity-H" do
       it "returns utf-8 squares" do
         e = PDF::Reader::Encoding.new("Identity-H")
         [
-          {:expert => "\x22",             :utf8 => ""},
+          {:expert => "\x22",             :utf8 => "".dup},
           {:expert => "\x22\xF7",         :utf8 => [0x25AF].pack("U*")},
           {:expert => "\x22\xF7\x22\xF7", :utf8 => [0x25AF,0x25AF].pack("U*")}
         ].each do |vals|
@@ -88,7 +137,7 @@ describe PDF::Reader::Encoding do
       it "returns utf-8 squares if to_utf8 is called without a cmap" do
         e = PDF::Reader::Encoding.new("Identity-V")
         [
-          {:expert => "\x22",             :utf8 => ""},
+          {:expert => "\x22",             :utf8 => "".dup},
           {:expert => "\x22\xF7",         :utf8 => [0x25AF].pack("U*")},
           {:expert => "\x22\xF7\x22\xF7", :utf8 => [0x25AF,0x25AF].pack("U*")}
         ].each do |vals|
@@ -218,9 +267,9 @@ describe PDF::Reader::Encoding do
       it "correctly converts various standard strings to utf-8" do
         e = PDF::Reader::Encoding.new(:StandardEncoding)
         [
-          {:standard => "abc",  :utf8 => "abc"},
-          {:standard => "ABC",  :utf8 => "ABC"},
-          {:standard => "123",  :utf8 => "123"},
+          {:standard => "abc",  :utf8 => "abc".dup},
+          {:standard => "ABC",  :utf8 => "ABC".dup},
+          {:standard => "123",  :utf8 => "123".dup},
           {:standard => "\x60", :utf8 => [0x2018].pack("U*")}, # "
           {:standard => "\xA4", :utf8 => [0x2044].pack("U*")}, # fraction sign
           {:standard => "\xBD", :utf8 => [0x2030].pack("U*")}, # per mile sign
@@ -261,7 +310,7 @@ describe PDF::Reader::Encoding do
           {:symbol => "\x41", :utf8 => [0x0391].pack("U*")}, # alpha
           {:symbol => "\x42", :utf8 => [0x0392].pack("U*")}, # beta
           {:symbol => "\x47", :utf8 => [0x0393].pack("U*")}, # gamma
-          {:symbol => "123",  :utf8 => "123"},
+          {:symbol => "123",  :utf8 => "123".dup},
           {:symbol => "\xA0", :utf8 => [0x20AC].pack("U*")}, # € sign
         ].each do |vals|
           result = e.to_utf8(vals[:symbol])

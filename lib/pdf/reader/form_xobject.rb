@@ -1,4 +1,6 @@
 # coding: utf-8
+# typed: true
+# frozen_string_literal: true
 
 require 'digest/md5'
 
@@ -13,15 +15,26 @@ module PDF
     # This behaves and looks much like a limited PDF::Reader::Page class.
     #
     class FormXObject
-      include ResourceMethods
+      extend Forwardable
 
+      #: untyped
       attr_reader :xobject
 
+      def_delegators :resources, :color_spaces
+      def_delegators :resources, :fonts
+      def_delegators :resources, :graphic_states
+      def_delegators :resources, :patterns
+      def_delegators :resources, :procedure_sets
+      def_delegators :resources, :properties
+      def_delegators :resources, :shadings
+      def_delegators :resources, :xobjects
+
+      #: (untyped, untyped, ?Hash[untyped, untyped]) -> void
       def initialize(page, xobject, options = {})
         @page    = page
         @objects = page.objects
         @cache   = options[:cache] || {}
-        @xobject = @objects.deref(xobject)
+        @xobject = @objects.deref_stream(xobject)
       end
 
       # return a hash of fonts used on this form.
@@ -31,10 +44,11 @@ module PDF
       # The values are a PDF::Reader::Font instances that provide access
       # to most available metrics for each font.
       #
+      #: () -> untyped
       def font_objects
-        raw_fonts = @objects.deref(resources[:Font] || {})
+        raw_fonts = @objects.deref_hash(fonts)
         ::Hash[raw_fonts.map { |label, font|
-          [label, PDF::Reader::Font.new(@objects, @objects.deref(font))]
+          [label, PDF::Reader::Font.new(@objects, @objects.deref_hash(font) || {})]
         }]
       end
 
@@ -43,13 +57,18 @@ module PDF
       #
       # See the comments on PDF::Reader::Page#walk for more detail.
       #
+      #: (*untyped) -> untyped
       def walk(*receivers)
+        receivers = receivers.map { |receiver|
+          ValidatingReceiver.new(receiver)
+        }
         content_stream(receivers, raw_content)
       end
 
       # returns the raw content stream for this page. This is plumbing, nothing to
       # see here unless you're a PDF nerd like me.
       #
+      #: () -> untyped
       def raw_content
         @xobject.unfiltered_data
       end
@@ -58,36 +77,45 @@ module PDF
 
       # Returns the resources that accompany this form.
       #
+      #: () -> untyped
       def resources
-        @resources ||= @objects.deref(@xobject.hash[:Resources]) || {}
+        @resources ||= Resources.new(@objects, @objects.deref_hash(@xobject.hash[:Resources]) || {})
       end
 
+      #: (untyped, untyped, ?Array[untyped]) -> untyped
       def callback(receivers, name, params=[])
         receivers.each do |receiver|
           receiver.send(name, *params) if receiver.respond_to?(name)
         end
       end
 
+      #: () -> untyped
       def content_stream_md5
         @content_stream_md5 ||= Digest::MD5.hexdigest(raw_content)
       end
 
+      #: () -> untyped
       def cached_tokens_key
         @cached_tokens_key ||= "tokens-#{content_stream_md5}"
       end
 
+      #: () -> untyped
       def tokens
         @cache[cached_tokens_key] ||= begin
                       buffer = Buffer.new(StringIO.new(raw_content), :content_stream => true)
-                      parser = Parser.new(buffer, @objects)
+                      parser = Parser.new(
+                        buffer,
+                        operators: PagesStrategy::OPERATORS, objects: @objects
+                      )
                       result = []
-                      while (token = parser.parse_token(PagesStrategy::OPERATORS))
+                      while (token = parser.parse_token)
                         result << token
                       end
                       result
                     end
       end
 
+      #: (untyped, untyped) -> untyped
       def content_stream(receivers, instructions)
         params       = []
 

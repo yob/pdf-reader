@@ -1,0 +1,65 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 520 300] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 750 >>
+stream
+BT
+/F1 12 Tf
+1 0 0 1 40 260 Tm
+(Superscripts and subscripts belong to the text next to them.) Tj
+1 0 0 1 40 230 Tm
+(Water is H) Tj
+/F1 8 Tf -3 Ts (2) Tj
+/F1 12 Tf 0 Ts (O and energy is E = mc) Tj
+/F1 8 Tf 5 Ts (2) Tj
+/F1 12 Tf 0 Ts (.) Tj
+1 0 0 1 40 200 Tm
+(Crystals in the P2) Tj
+/F1 8 Tf -3 Ts (1) Tj
+/F1 12 Tf -0.004 Ts ( space group.) Tj
+0 Ts
+1 0 0 1 40 175 Tm
+(As the court held.) Tj
+/F1 8 Tf 5 Ts (3) Tj
+/F1 12 Tf 0 Ts ( The next sentence.) Tj
+1 0 0 1 40 155 Tm
+(The R) Tj
+/F1 8 Tf -3 Ts (merge) Tj
+/F1 12 Tf 0 Ts ( value has no Unicode subscript g.) Tj
+1 0 0 1 40 135 Tm
+(PAGE_SIZES ) Tj
+-1.5 Ts (=) Tj
+/F1 11 Tf 0 Ts ( [1, 2]) Tj
+/F1 36 Tf
+1 0 0 1 40 100 Tm
+(*) Tj
+/F1 12 Tf
+1 0 0 1 62 105 Tm
+(A large glyph stays apart from its text.) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001041 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1138
+%%EOF

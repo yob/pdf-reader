@@ -1,4 +1,6 @@
 # coding: utf-8
+# typed: strict
+# frozen_string_literal: true
 
 module PDF
 
@@ -20,25 +22,31 @@ module PDF
       # Wraps an LZW encoded string
       class BitStream # :nodoc:
 
+        #: (String, Integer) -> void
         def initialize(data, bits_in_chunk)
           @data = data
           @data.force_encoding("BINARY")
-          @bits_in_chunk = bits_in_chunk
-          @current_pos = 0
-          @bits_left_in_byte = 8
+          @current_pos = 0 #: Integer
+          @bits_left_in_byte = 8 #: Integer
+          @bits_in_chunk = 0 #: Integer
+          set_bits_in_chunk(bits_in_chunk)
         end
 
+        #: (Integer) -> void
         def set_bits_in_chunk(bits_in_chunk)
+          raise MalformedPDFError, "invalid LZW bits" if bits_in_chunk < 9 || bits_in_chunk > 12
+
           @bits_in_chunk = bits_in_chunk
         end
 
+        #: () -> Integer
         def read
           bits_left_in_chunk = @bits_in_chunk
-          chunk = nil
+          chunk = -1
           while bits_left_in_chunk > 0 and @current_pos < @data.size
-            chunk = 0 if chunk.nil?
-            codepoint = @data[@current_pos, 1].unpack("C*")[0]
-            current_byte = codepoint & (2**@bits_left_in_byte - 1) #clear consumed bits
+            chunk = 0 if chunk < 0
+            codepoint = @data[@current_pos, 1].to_s.unpack("C*")[0].to_i
+            current_byte = codepoint & (2**@bits_left_in_byte - 1).to_i #clear consumed bits
             dif = bits_left_in_chunk - @bits_left_in_byte
             if dif > 0 then  current_byte <<= dif
             elsif dif < 0 then  current_byte >>= dif.abs
@@ -55,34 +63,51 @@ module PDF
         end
       end
 
-      CODE_EOD = 257 #end of data
-      CODE_CLEAR_TABLE = 256 #clear table
+      CODE_EOD = 257 #: Integer #end of data
+      CODE_CLEAR_TABLE = 256 #: Integer #clear table
+      MAX_CODE = 4095 #: Integer #largest code that fits in 12 bits
 
       # stores de pairs code => string
-      class StringTable < Hash # :nodoc:
+      class StringTable
+        #: Integer
         attr_reader :string_table_pos
 
+        #: () -> void
         def initialize
-          super
-          @string_table_pos = 258 #initial code
+          @data = Hash.new #: Hash[Integer, String]
+          # The initial code
+          @string_table_pos = 258 #: Integer
         end
 
         #if code less than 258 return fixed string
+        #: (Integer) -> String?
         def [](key)
-          if key > 257 then super else key.chr end
+          if key > 257
+            @data[key]
+          else
+            key.chr
+          end
         end
 
+        # Codes are at most 12 bits, so entries past 4095 could never be read.
+        # Valid streams clear the table before it fills; for streams that don't,
+        # storing more entries only wastes memory.
+        #: (String) -> void
         def add(string)
-          store(@string_table_pos, string)
+          return if @string_table_pos > MAX_CODE
+
+          @data.store(@string_table_pos, string)
           @string_table_pos += 1
         end
       end
 
       # Decompresses a LZW compressed string.
       #
-      def self.decode(data)
-        stream = BitStream.new data.to_s, 9 # size of codes between 9 and 12 bits
-        result = ''
+      #: (String, ?Integer) -> String
+      def self.decode(data, max_bytes = PDF::Reader::Filter::MAX_OUTPUT_BYTES)
+        stream = BitStream.new(data.to_s, 9) # size of codes between 9 and 12 bits
+        string_table = StringTable.new
+        result = "".dup
         until (code = stream.read) == CODE_EOD
           if code == CODE_CLEAR_TABLE
             stream.set_bits_in_chunk(9)
@@ -112,15 +137,25 @@ module PDF
               stream.set_bits_in_chunk(12)
             end
           end
+          PDF::Reader::Filter.check_output_size!(result.bytesize, max_bytes)
         end
         result
       end
 
-      private
+      #: (PDF::Reader::LZW::StringTable, Integer?, Integer?) -> String
+      def self.create_new_string(string_table, some_code, other_code)
+        raise MalformedPDFError, "invalid LZW data" if some_code.nil? || other_code.nil?
 
-      def self.create_new_string(string_table,some_code, other_code)
-        string_table[some_code] + string_table[other_code][0].chr
+        item_one = string_table[some_code]
+        item_two = string_table[other_code]
+
+        if item_one && item_two
+          item_one + item_two.chr
+        else
+          raise MalformedPDFError, "invalid LZW data"
+        end
       end
+      private_class_method :create_new_string
 
     end
   end

@@ -1,4 +1,6 @@
 # coding: utf-8
+# typed: strict
+# frozen_string_literal: true
 
 class PDF::Reader
   module WidthCalculator
@@ -9,15 +11,20 @@ class PDF::Reader
     # the descendant font
     class TypeZero
 
+      #: (PDF::Reader::Font) -> void
       def initialize(font)
         @font = font
-        @descendant_font = @font.descendantfonts.first
       end
 
+      #: (Integer?) -> Numeric
       def glyph_width(code_point)
         return 0 if code_point.nil? || code_point < 0
 
-        @descendant_font.glyph_width(code_point).to_f
+        if descendant_font = @font.descendantfonts.first
+          descendant_font.glyph_width(code_point).to_f
+        else
+          0
+        end
       end
     end
   end

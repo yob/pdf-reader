@@ -1,0 +1,35 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 420 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 420 >>
+stream
+BT /F1 11 Tf 40 170 Td (Each amount below has an invisible 6 drawn in front of it.) Tj ET
+BT /F1 11 Tf 40 154 Td (Page#text includes it unless you pass skip_invisible: true \(#290\).) Tj ET
+BT /F1 12 Tf 1 0 0 1 40 110 Tm (Overlapping:) Tj 3 Tr 1 0 0 1 140 110 Tm (6) Tj 0 Tr 1 0 0 1 140 110 Tm (50.00) Tj ET
+BT /F1 12 Tf 1 0 0 1 40 80 Tm (Touching:) Tj 3 Tr 1 0 0 1 133 80 Tm (6) Tj 0 Tr 1 0 0 1 140 80 Tm (75.00) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000711 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+808
+%%EOF

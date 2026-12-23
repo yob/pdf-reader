@@ -1,3 +1,4 @@
+# typed: false
 # coding: utf-8
 
 # some helper methods available to all specs
@@ -13,17 +14,6 @@ module ReaderSpecHelper
       return invalid_filename
     else
       raise ArgumentError, "#{valid_filename} not found"
-    end
-  end
-
-  # a safe method for opening a file and loading the contents as
-  # a binary string.
-  #
-  def binread(filename)
-    if File.respond_to?(:binread)
-      File.binread(filename)
-    else
-      File.open(filename, "rb") { |f| f.read }
     end
   end
 
