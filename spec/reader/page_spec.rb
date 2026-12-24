@@ -303,6 +303,20 @@ describe PDF::Reader::Page do
 
   end
 
+  describe "page size methods" do
+    context "mediabox is a reference" do
+      let!(:page)    { browser.page(1) }
+      let!(:browser) { PDF::Reader.new(pdf_spec_file("mediabox_and_cropbox_are_references")) }
+
+      it "returns the size and position of the referenced box" do
+        expect(page.width).to eq(612)
+        expect(page.height).to eq(792)
+        expect([page.origin.x, page.origin.y]).to eq([0, 0])
+        expect(page.orientation).to eq("portrait")
+      end
+    end
+  end
+
   describe "#patterns" do
 
     it "returns an empty hash from cairo-basic.pdf page 1" do

@@ -107,24 +107,17 @@ module PDF
 
       #: () -> Numeric
       def height
-        rect = Rectangle.new(*attributes[:MediaBox])
-        rect.apply_rotation(rotate) if rotate > 0
-        rect.height
+        rotated_mediabox.height
       end
 
       #: () -> Numeric
       def width
-        rect = Rectangle.new(*attributes[:MediaBox])
-        rect.apply_rotation(rotate) if rotate > 0
-        rect.width
+        rotated_mediabox.width
       end
 
-      #: () -> Array[Numeric]
+      #: () -> PDF::Reader::Point
       def origin
-        rect = Rectangle.new(*attributes[:MediaBox])
-        rect.apply_rotation(rotate) if rotate > 0
-
-        rect.bottom_left
+        rotated_mediabox.bottom_left
       end
 
       # Convenience method to identify the page's orientation.
@@ -298,6 +291,14 @@ module PDF
       end
 
       private
+
+      #: () -> PDF::Reader::Rectangle
+      def rotated_mediabox
+        mediabox = objects.deref_array_of_numbers(attributes[:MediaBox]) #: untyped
+        rect = Rectangle.new(*mediabox)
+        rect.apply_rotation(rotate) if rotate > 0
+        rect
+      end
 
       # An annotation's rectangle, rotated to match the coordinates of text runs on this page.
       # nil unless value is an array of four numbers
