@@ -317,6 +317,18 @@ describe PDF::Reader::Page do
     end
   end
 
+  describe "#rotate" do
+    it "returns 270 when Rotate is -90" do
+      browser = PDF::Reader.new(pdf_spec_file("rotate-minus-90"))
+      expect(browser.page(1).rotate).to eq(270)
+    end
+
+    it "returns 90 when Rotate is 450" do
+      browser = PDF::Reader.new(pdf_spec_file("rotate-450"))
+      expect(browser.page(1).rotate).to eq(90)
+    end
+  end
+
   describe "#patterns" do
 
     it "returns an empty hash from cairo-basic.pdf page 1" do

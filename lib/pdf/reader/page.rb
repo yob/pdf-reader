@@ -208,12 +208,8 @@ module PDF
       #: () -> Integer
       def rotate
         value = attributes[:Rotate].to_i
-        case value
-        when 0, 90, 180, 270
-          value
-        else
-          0
-        end
+        # any multiple of 90 is valid, so files can have values like -90 and 450
+        value % 90 == 0 ? value % 360 : 0
       end
 
       # returns the "boxes" that define the page object.
