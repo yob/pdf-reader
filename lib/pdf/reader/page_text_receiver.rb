@@ -14,7 +14,8 @@ module PDF
     class PageTextReceiver
       extend Forwardable
 
-      SPACE = " " #: String
+      # word spacing applies to this character code only
+      SPACE_CODE = 32 #: Integer
 
       #: untyped
       attr_reader :state
@@ -196,8 +197,16 @@ module PDF
             text_origin.x, text_origin.y, scaled_glyph_width, @state.font_size, utf8_chars,
             @state.text_rendering_mode
           )
-          @state.process_glyph_displacement(glyph_width, 0, utf8_chars == SPACE)
+          @state.process_glyph_displacement(glyph_width, 0, word_space?(glyph_code))
         end
+      end
+
+      # Word spacing depends on the character code in the string, not on the text it stands for.
+      # Composite fonts use multi-byte codes, which never get word spacing (PDF 32000-1 9.3.3).
+      #
+      #: (Integer) -> bool
+      def word_space?(glyph_code)
+        glyph_code == SPACE_CODE && @state.current_font.subtype != :Type0
       end
 
       #: (Point) -> Point
