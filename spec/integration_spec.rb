@@ -2657,4 +2657,34 @@ describe PDF::Reader, "integration specs" do
       end
     end
   end
+
+  context "PDF with page rotation of -90 degrees" do
+    let(:filename) { pdf_spec_file("rotate-minus-90") }
+    let(:text) {
+      "This page has Rotate set to -90 in its page dictionary.\n" +
+      "The PDF specification allows any integer multiple of 90 for Rotate.\n" +
+      "A rotation of -90 degrees is equivalent to 270 degrees clockwise."
+    }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to eq(text)
+      end
+    end
+  end
+
+  context "PDF with page rotation of 450 degrees" do
+    let(:filename) { pdf_spec_file("rotate-450") }
+    let(:text) {
+      "This page has Rotate set to 450 in its page dictionary.\n" +
+      "The PDF specification allows any integer multiple of 90 for Rotate.\n" +
+      "A rotation of 450 degrees is equivalent to 90 degrees clockwise."
+    }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to eq(text)
+      end
+    end
+  end
 end

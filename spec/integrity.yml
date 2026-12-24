@@ -476,12 +476,18 @@ data/rotate-180.pdf:
 data/rotate-270-then-undo-inside-bt.pdf:
   :bytes: 1091
   :md5: 1a27af6fc501499dc89f728db0526240
+data/rotate-450.pdf:
+  :bytes: 885
+  :md5: fd96bb94e9766d2edb3710ccf0df7379
 data/rotate-90-then-undo-with-br-text.pdf:
   :bytes: 1202
   :md5: d86bb1a0cb9b2fdde5bb43d3f7cd1e9a
 data/rotate-90-then-undo.pdf:
   :bytes: 1253
   :md5: 198b5e4197643180a6d4e1659e7baf89
+data/rotate-minus-90.pdf:
+  :bytes: 886
+  :md5: 554cd7b99f9d20dd4e8f56e1bd50fa4d
 data/rotate-then-undo.pdf:
   :bytes: 1191
   :md5: c14ac0c2669d63988c07c71f75c28b39
