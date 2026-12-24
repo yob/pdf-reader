@@ -9,6 +9,7 @@ module PDF
     # in PDF::Reader::Encoding
     class EncodingUtils
 
+      UTF8_BOM = [239, 187, 191] #: Array[Integer]
       UTF16_BOM = [254, 255] #: Array[Integer]
 
       # PDFDocEncoding bytes that map to Unicode codepoints differing from their
@@ -94,6 +95,8 @@ module PDF
       def string_to_utf8(str)
         if has_utf16_bom?(str)
           utf16_to_utf8(str)
+        elsif has_utf8_bom?(str)
+          strip_utf8_bom(str)
         else
           pdfdoc_to_utf8(str)
         end
@@ -110,9 +113,25 @@ module PDF
         first_bytes.unpack("C*") == UTF16_BOM
       end
 
+      # PDF 2.0 also allows text strings in UTF-8, marked with a BOM
+      #
+      #: (String) -> bool
+      def has_utf8_bom?(str)
+        first_bytes = str.byteslice(0,3)
+
+        return false if first_bytes.nil?
+
+        first_bytes.unpack("C*") == UTF8_BOM
+      end
+
       #: (String) -> String
       def pdfdoc_to_utf8(str)
         str.bytes.map { |b| PDFDOC_CODEPOINTS[b] || b }.pack("U*")
+      end
+
+      #: (String) -> String
+      def strip_utf8_bom(str)
+        str.byteslice(3, str.bytesize).to_s.force_encoding(::Encoding::UTF_8).scrub("\uFFFD")
       end
 
       #: (String) -> String

@@ -103,6 +103,29 @@ describe PDF::Reader::EncodingUtils do
       end
     end
 
+    context "with a UTF-8 encoded string (BOM present)" do
+      it "strips the BOM and returns UTF-8" do
+        utf8 = "\xEF\xBB\xBFCaf\xC3\xA9 \xE2\x80\x93 \xE6\x9D\xB1\xE4\xBA\xAC".b
+        result = PDF::Reader::EncodingUtils.string_to_utf8(utf8)
+        expect(result).to eql("Café – 東京")
+        expect(result.valid_encoding?).to be true
+        expect(result.encoding).to eql(Encoding::UTF_8)
+      end
+
+      it "returns an empty string when there is only a BOM" do
+        result = PDF::Reader::EncodingUtils.string_to_utf8("\xEF\xBB\xBF".b)
+        expect(result).to eql("")
+        expect(result.encoding).to eql(Encoding::UTF_8)
+      end
+
+      it "replaces invalid bytes after the BOM with U+FFFD" do
+        result = PDF::Reader::EncodingUtils.string_to_utf8("\xEF\xBB\xBFCaf\xC3".b)
+        expect(result).to eql("Caf\u{FFFD}")
+        expect(result.valid_encoding?).to be true
+        expect(result.encoding).to eql(Encoding::UTF_8)
+      end
+    end
+
     context "with a string without a UTF-16 BOM" do
       it "force-encodes the string as UTF-8" do
         result = PDF::Reader::EncodingUtils.string_to_utf8("D:20101113071546")
