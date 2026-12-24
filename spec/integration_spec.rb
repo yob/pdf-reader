@@ -2645,4 +2645,16 @@ describe PDF::Reader, "integration specs" do
       end
     end
   end
+
+  context "PDF with a LZW compressed page that has EarlyChange set to 0" do
+    let(:filename) { pdf_spec_file("lzw_early_change_0") }
+
+    it "extracts the text" do
+      PDF::Reader.open(filename) do |reader|
+        lines = reader.page(1).text.lines.map(&:strip).reject(&:empty?)
+        expect(lines.first).to eq("The content of this page is compressed with LZW.")
+        expect(lines.last).to eq("This is line 40 of 40.")
+      end
+    end
+  end
 end
