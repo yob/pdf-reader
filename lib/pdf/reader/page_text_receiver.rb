@@ -14,7 +14,6 @@ module PDF
     class PageTextReceiver
       extend Forwardable
 
-      # word spacing applies to this character code only
       SPACE_CODE = 32 #: Integer
 
       #: untyped
@@ -201,8 +200,12 @@ module PDF
         end
       end
 
-      # Word spacing depends on the character code in the string, not on the text it stands for.
-      # Composite fonts use multi-byte codes, which never get word spacing (PDF 32000-1 9.3.3).
+      # Word spacing depends on the character code in the string. Applying word
+      # spacing when processing glyph positions only applies to single byte glyphs,
+      # which in most cases means simple fonts (Type1, TrueType, Type3). Type0 fonts
+      # can have a mix of single and multibyte glyphs, but for now we'll just skip
+      # Type0. In the future we could make this more correct by handling single
+      # byte glyphs in Type0
       #
       #: (Integer) -> bool
       def word_space?(glyph_code)
