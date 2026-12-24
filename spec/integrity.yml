@@ -443,6 +443,9 @@ data/pages_object_missing_type.pdf:
 data/pdf-distiller.pdf:
   :bytes: 121774
   :md5: 94e458dbc3aa7e6890ecfcc5f553592a
+data/pdf20_utf8_title.pdf:
+  :bytes: 1227
+  :md5: d0adc03090e2054aa0a5d8c1a7b3d769
 data/pdflatex.pdf:
   :bytes: 160260
   :md5: 7bdca05d8731da0ea7839b2649ef93c0
