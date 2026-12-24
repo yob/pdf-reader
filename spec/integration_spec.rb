@@ -2687,4 +2687,14 @@ describe PDF::Reader, "integration specs" do
       end
     end
   end
+
+  context "PDF with a font that names glyph variants, like one.oldstyle and a.sc" do
+    let(:filename) { pdf_spec_file("glyph_names_with_suffixes") }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to eq("Small Caps 1984")
+      end
+    end
+  end
 end

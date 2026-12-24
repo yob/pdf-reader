@@ -164,6 +164,9 @@ data/form_xobject_recursive.pdf:
 data/free_object_1_in_xref.pdf:
   :bytes: 360
   :md5: ff6b05be75527ec88cb2efeec79cf8cc
+data/glyph_names_with_suffixes.pdf:
+  :bytes: 1028
+  :md5: ca27d59cbebc5ed3e9bd926dd96d72eb
 data/hard_lock_under_osx.pdf:
   :bytes: 4545
   :md5: 365e2076036b5e2445d1dcde13d6dbb6

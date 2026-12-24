@@ -18,6 +18,21 @@ describe PDF::Reader::GlyphHash do
       expect(map.name_to_unicode(:f_i)).to eql(map.name_to_unicode(:fi))
     end
 
+    it "ignores the suffix of a glyph variant" do
+      map = PDF::Reader::GlyphHash.new
+      expect(map.name_to_unicode(:"A.sc")).to eql(0x0041)
+      expect(map.name_to_unicode(:"one.oldstyle")).to eql(0x0031)
+      expect(map.name_to_unicode(:"seven.lf.tnum")).to eql(0x0037)
+      expect(map.name_to_unicode(:"f_i.alt")).to eql(map.name_to_unicode(:fi))
+      expect(map.name_to_unicode(:"uni0416.sc")).to eql(0x0416)
+    end
+
+    it "returns nil for names that are only a suffix" do
+      map = PDF::Reader::GlyphHash.new
+      expect(map.name_to_unicode(:".notdef")).to be_nil
+      expect(map.name_to_unicode(:".null")).to be_nil
+    end
+
     it "correctly maps a uniHHHH glyph to unicode" do
       map = PDF::Reader::GlyphHash.new
       expect(map.name_to_unicode(:uni0032)).to eql(0x0032)
