@@ -317,6 +317,25 @@ describe PDF::Reader::Page do
     end
   end
 
+  describe "#rotate" do
+    # value replaces the 270 in the file, so has to be three characters
+    def page_with_rotate(value)
+      data = File.binread(pdf_spec_file("rotate-270-then-undo-inside-bt"))
+      data = data.sub("/Rotate 270", "/Rotate #{value}")
+      PDF::Reader.new(StringIO.new(data)).page(1)
+    end
+
+    {"270" => 270, "-90" => 270, "450" => 90, "360" => 0, "-45" => 0}.each do |value, expected|
+      it "returns #{expected} when Rotate is #{value}" do
+        expect(page_with_rotate(value).rotate).to eq(expected)
+      end
+    end
+
+    it "is used to extract the text of a page rotated by -90" do
+      expect(page_with_rotate("-90").text).to eq("This page is rotated 270 degrees")
+    end
+  end
+
   describe "#patterns" do
 
     it "returns an empty hash from cairo-basic.pdf page 1" do
