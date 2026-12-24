@@ -142,6 +142,18 @@ describe PDF::Reader::ObjectHash do
     end
   end
 
+  describe "#deref_array_of_numbers" do
+    let(:hash) do
+      PDF::Reader::ObjectHash.new pdf_spec_file("cairo-unicode")
+    end
+
+    it "returns the referenced number when an item is a reference" do
+      expect(
+        hash.deref_array_of_numbers([0, PDF::Reader::Reference.new(3,0), 1.5])
+      ).to eq([0, 3649, 1.5])
+    end
+  end
+
   describe "#deref!" do
 
     let(:hash) do

@@ -165,6 +165,7 @@ class PDF::Reader
       raise MalformedPDFError, "expected object to be an Array" unless arr.is_a?(Array)
 
       arr.map { |item|
+        item = deref(item)
         if item.is_a?(Numeric)
           item
         elsif item.respond_to?(:to_f)
