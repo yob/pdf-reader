@@ -2626,4 +2626,23 @@ describe PDF::Reader, "integration specs" do
       end
     end
   end
+
+  context "PDF 2.0 file with a UTF-8 title" do
+    let(:filename) { pdf_spec_file("pdf20_utf8_title") }
+
+    # PDF 2.0 allows text strings in UTF-8, marked by a leading EF BB BF
+    it "extracts the title without the byte order mark" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.pdf_version).to eq(2.0)
+        expect(reader.info).to eq(:Title => "Café – 東京")
+      end
+    end
+
+    it "extracts the text" do
+      PDF::Reader.open(filename) do |reader|
+        lines = reader.page(1).text.lines.map(&:strip).reject(&:empty?)
+        expect(lines.first).to eq("This is a PDF 2.0 file with one page.")
+      end
+    end
+  end
 end
