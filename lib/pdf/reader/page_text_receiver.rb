@@ -14,7 +14,7 @@ module PDF
     class PageTextReceiver
       extend Forwardable
 
-      SPACE = " " #: String
+      SPACE_CODE = 32 #: Integer
 
       #: untyped
       attr_reader :state
@@ -196,8 +196,20 @@ module PDF
             text_origin.x, text_origin.y, scaled_glyph_width, @state.font_size, utf8_chars,
             @state.text_rendering_mode
           )
-          @state.process_glyph_displacement(glyph_width, 0, utf8_chars == SPACE)
+          @state.process_glyph_displacement(glyph_width, 0, word_space?(glyph_code))
         end
+      end
+
+      # Word spacing depends on the character code in the string. Applying word
+      # spacing when processing glyph positions only applies to single byte glyphs,
+      # which in most cases means simple fonts (Type1, TrueType, Type3). Type0 fonts
+      # can have a mix of single and multibyte glyphs, but for now we'll just skip
+      # Type0. In the future we could make this more correct by handling single
+      # byte glyphs in Type0
+      #
+      #: (Integer) -> bool
+      def word_space?(glyph_code)
+        glyph_code == SPACE_CODE && @state.current_font.subtype != :Type0
       end
 
       #: (Point) -> Point

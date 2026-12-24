@@ -63,4 +63,59 @@ describe PDF::Reader::PageTextReceiver do
     expect(@receiver.content).to match(/\Aone$.+^two$.+^three$.+^four\Z/m)
   end
 
+  context "with word spacing" do
+    let(:fonts) do
+      {
+        F1: { Subtype: :Type1, BaseFont: :Helvetica, Encoding: :WinAnsiEncoding },
+        F2: {
+          Subtype: :Type0, BaseFont: :Arial, Encoding: :"Identity-H",
+          DescendantFonts: [{ Subtype: :CIDFontType2, BaseFont: :Arial, DW: 500 }],
+          ToUnicode: PDF::Reader::Stream.new(
+            {}, "1 beginbfrange <0020> <005A> <0020> endbfrange"
+          )
+        }
+      }
+    end
+    let(:page) do
+      double(
+        cache: {}, objects: PDF::Reader::ObjectHash.allocate, fonts: fonts,
+        xobjects: {}, color_spaces: {}, rectangles: {}, rotate: 0
+      )
+    end
+    let(:receiver) { PDF::Reader::PageTextReceiver.new.tap { |receiver| receiver.page = page } }
+    let(:last_run) { receiver.runs(rect: nil, merge: false).last }
+
+    before do
+      receiver.begin_text_object
+      receiver.set_word_spacing(100)
+    end
+
+    it "adds the spacing to spaces in a simple font" do
+      receiver.set_text_font_and_size(:F1, 10)
+      receiver.show_text("A B")
+
+      expect(last_run.text).to eql("B")
+      expect(last_run.x).to be_within(0.01).of(6.67 + 2.78 + 100)
+    end
+
+    it "adds the spacing to spaces that ActualText replaces" do
+      receiver.set_text_font_and_size(:F1, 10)
+      receiver.begin_marked_content_with_pl(:Span, { ActualText: "X Y" })
+      receiver.show_text("A B")
+      receiver.end_marked_content
+      receiver.show_text("C")
+
+      expect(last_run.text).to eql("C")
+      expect(last_run.x).to be_within(0.01).of(6.67 + 2.78 + 6.67 + 100)
+    end
+
+    it "does not add the spacing to two-byte codes in a composite font" do
+      receiver.set_text_font_and_size(:F2, 10)
+      receiver.show_text("\x00A\x00 \x00B".b)
+
+      expect(last_run.text).to eql("B")
+      expect(last_run.x).to be_within(0.01).of(10)
+    end
+  end
+
 end
