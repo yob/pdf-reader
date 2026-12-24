@@ -203,6 +203,20 @@ describe PDF::Reader::Buffer, "token method" do
     end
   end
 
+  context "with a comment directly after a token" do
+    it "ends the token at the comment" do
+      buf = parse_string("10 20 m%this is a comment\n30 40 l%another one\rS%last one")
+      expect(buf.token).to eql("10")
+      expect(buf.token).to eql("20")
+      expect(buf.token).to eql("m")
+      expect(buf.token).to eql("30")
+      expect(buf.token).to eql("40")
+      expect(buf.token).to eql("l")
+      expect(buf.token).to eql("S")
+      expect(buf.token).to be_nil
+    end
+  end
+
   context "string with an escaped, unbalanced param correctly" do
     it "tokenises correctly" do
       buf = parse_string("(James \\(Code Monkey)")
