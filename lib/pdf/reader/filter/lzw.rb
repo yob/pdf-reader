@@ -18,7 +18,8 @@ class PDF::Reader
       # Decode the specified data with the LZW compression algorithm
       #: (String) -> String
       def filter(data)
-        data = PDF::Reader::LZW.decode(data, @max_bytes)
+        early_change = @options[:EarlyChange] == 0 ? 0 : 1
+        data = PDF::Reader::LZW.decode(data, @max_bytes, early_change)
         Depredict.new(@options).filter(data)
       end
     end

@@ -374,6 +374,9 @@ data/large_single_line_content_stream.pdf:
 data/ligature_integration_sample.pdf:
   :bytes: 53472
   :md5: 11c29d91e2b6a2ff00b75eb7417ca164
+data/lzw_early_change_0.pdf:
+  :bytes: 1314
+  :md5: 6e73bc56a965a40e45e6ecb0fbc086ed
 data/lzw_stream.pdf:
   :bytes: 2351
   :md5: f728d3746de95834d300480e17083b65

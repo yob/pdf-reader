@@ -103,8 +103,11 @@ module PDF
 
       # Decompresses a LZW compressed string.
       #
-      #: (String, ?Integer) -> String
-      def self.decode(data, max_bytes = PDF::Reader::Filter::MAX_OUTPUT_BYTES)
+      # By default the size of the codes increases one code earlier than necessary.
+      # When early_change is 0, it increases as late as possible.
+      #
+      #: (String, ?Integer, ?Integer) -> String
+      def self.decode(data, max_bytes = PDF::Reader::Filter::MAX_OUTPUT_BYTES, early_change = 1)
         stream = BitStream.new(data.to_s, 9) # size of codes between 9 and 12 bits
         string_table = StringTable.new
         result = "".dup
@@ -129,11 +132,11 @@ module PDF
               old_code = code
             end
             #increase de size of the codes when limit reached
-            if string_table.string_table_pos == 511
+            if string_table.string_table_pos == 512 - early_change
               stream.set_bits_in_chunk(10)
-            elsif string_table.string_table_pos == 1023
+            elsif string_table.string_table_pos == 1024 - early_change
               stream.set_bits_in_chunk(11)
-            elsif string_table.string_table_pos == 2047
+            elsif string_table.string_table_pos == 2048 - early_change
               stream.set_bits_in_chunk(12)
             end
           end
