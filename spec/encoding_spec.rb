@@ -198,6 +198,7 @@ describe PDF::Reader::Encoding do
           {:mac => "\xDB", :utf8 => "\xE2\x82\xAC"}, # € sign
           {:mac => "\xD8", :utf8 => "\xC3\xBF"},     # ÿ sign
           {:mac => "\xE4", :utf8 => "\xE2\x80\xB0"}, # ‰  sign
+          {:mac => "\xF3", :utf8 => "\xC3\x9B"},     # Û sign
           {:mac => "\xFD", :utf8 => "\xCB\x9D"}      # ˝ sign
         ].each do |vals|
           result = e.to_utf8(vals[:mac])
@@ -352,6 +353,8 @@ describe PDF::Reader::Encoding do
           {:win => "\x80", :utf8 => "\xE2\x82\xAC"}, # € sign
           {:win => "\x82", :utf8 => "\xE2\x80\x9A"}, # ‚ sign
           {:win => "\x83", :utf8 => "\xC6\x92"},     # ƒ sign
+          {:win => "\x8C", :utf8 => "\xC5\x92"},     # Œ sign
+          {:win => "\x9C", :utf8 => "\xC5\x93"},     # œ sign
           {:win => "\x9F", :utf8 => "\xC5\xB8"}      # Ÿ sign
         ].each do |vals|
           result = e.to_utf8(vals[:win])
@@ -431,6 +434,33 @@ describe PDF::Reader::Encoding do
           vals[:utf8].force_encoding("UTF-8")
 
           expect(result).to eql(vals[:utf8])
+        end
+      end
+    end
+
+    context "when the encoding is MacExpert" do
+      it "converts characters to the codepoint in the Adobe glyph list" do
+        enc = PDF::Reader::Encoding.new(:MacExpertEncoding)
+
+        expect(enc.to_utf8("\x29").codepoints).to eql([0x207E]) # parenrightsuperior
+        expect(enc.to_utf8("\x90").codepoints).to eql([0xF7EA]) # Ecircumflexsmall
+        expect(enc.to_utf8("\xF5").codepoints).to eql([0xF6EA]) # bsuperior
+      end
+    end
+
+    context "when the encoding is ZapfDingbats" do
+      it "converts every character in the font metrics to the codepoint of its glyph" do
+        root = File.dirname(__FILE__) + "/../lib/pdf/reader"
+        enc = PDF::Reader::Encoding.new(:ZapfDingbatsEncoding)
+        glyphs = File.readlines("#{root}/glyphlist-zapfdingbats.txt").grep(/\A\w+;/).map { |line|
+          name, codepoint = line.strip.split(";")
+          [name, codepoint.hex]
+        }.to_h
+        chars = File.read("#{root}/afm/ZapfDingbats.afm").scan(/^C (\d+) ;.* N (a\d+) ;/)
+
+        expect(chars.size).to eql(201)
+        chars.each do |code, name|
+          expect(enc.to_utf8([code.to_i].pack("C")).codepoints).to eql([glyphs.fetch(name)])
         end
       end
     end
