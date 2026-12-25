@@ -59,7 +59,8 @@ module PDF
               @bits_left_in_byte = 8
             end
           end
-          chunk
+          # The bits left over at the end of the data are padding, not a code
+          bits_left_in_chunk > 0 ? -1 : chunk
         end
       end
 
@@ -111,13 +112,17 @@ module PDF
         stream = BitStream.new(data.to_s, 9) # size of codes between 9 and 12 bits
         string_table = StringTable.new
         result = "".dup
+        old_code = nil #: Integer?
         until (code = stream.read) == CODE_EOD
+          break if code < 0 # the data ended without an EOD code
+
           if code == CODE_CLEAR_TABLE
             stream.set_bits_in_chunk(9)
             string_table = StringTable.new
-            code = stream.read
-            break if code == CODE_EOD
-            result << string_table[code]
+            old_code = nil
+          elsif old_code.nil? && code < CODE_CLEAR_TABLE
+            # The first code after the table is cleared has no previous code to build an entry from
+            result << string_table[code].to_s
             old_code = code
           else
             string = string_table[code]
