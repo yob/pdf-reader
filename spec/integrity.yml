@@ -311,6 +311,12 @@ data/invalid/no_trailer.pdf:
 data/invalid/object_stream_huge_n.pdf:
   :bytes: 230
   :md5: 673d0f308218206995cd8dfc63d93a0a
+data/invalid/object_stream_length_inside_itself.pdf:
+  :bytes: 446
+  :md5: 5c9b17bfef0f7a5a6a56351dd5321b31
+data/invalid/object_stream_self_reference.pdf:
+  :bytes: 356
+  :md5: 87f3801ddaf299668891de140646d87c
 data/invalid/page_layout_tiny_text.pdf:
   :bytes: 14823
   :md5: 03f47f1e5ebba1846404372229b5d249
@@ -320,6 +326,9 @@ data/invalid/page_reference_is_not_a_dict.pdf:
 data/invalid/pages_tree_cycle.pdf:
   :bytes: 517
   :md5: 8e106e4d309a35759e3cbcf2259493b3
+data/invalid/stream_length_self_reference.pdf:
+  :bytes: 440
+  :md5: 1132807fb2de3f23cf62d14c75a5e15b
 data/invalid/stream_missing_endobj.pdf:
   :bytes: 998
   :md5: 624687838f3445a4bd8a1f8dafe65810

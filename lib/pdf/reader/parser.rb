@@ -62,7 +62,6 @@ class PDF::Reader
     # Create a new parser around a PDF::Reader::Buffer object
     #
     # buffer - a PDF::Reader::Buffer object that contains PDF data
-    # objects  - a PDF::Reader::ObjectHash object that can return objects from the PDF file
     # operators - a hash of supported operators to read from the underlying buffer.
     # relaxed_dictionaries - quietly skip unexpected operator tokens inside a dictionary. Useful for
     #                        handling Postscript dictionaries in CMaps
@@ -70,16 +69,14 @@ class PDF::Reader
     #: (
     #|   PDF::Reader::Buffer,
     #|   ?operators: Hash[String | PDF::Reader::Token, Symbol],
-    #|   ?objects: PDF::Reader::ObjectHash?,
     #|   ?relaxed_dictionaries: T::Boolean,
     #|   ?max_stream_bytes: Integer
     #| ) -> void
-    def initialize(buffer, operators: {}, objects: nil, relaxed_dictionaries: false,
+    def initialize(buffer, operators: {}, relaxed_dictionaries: false,
                    max_stream_bytes: Filter::MAX_OUTPUT_BYTES)
       @buffer = buffer
       @max_stream_bytes = max_stream_bytes
       @operators = operators
-      @objects  = objects
       @relaxed_dictionaries = relaxed_dictionaries
       @hex_pack_buffer = [""] #: Array[String]
     end
@@ -124,7 +121,10 @@ class PDF::Reader
     #
     # id  - the object ID to return
     # gen - the object revision number to return
-    #: (Integer, Integer) -> (
+    # allow_stream - when false, raises MalformedPDFError if the object is a stream
+    # block - optional. When provided and the extracted object will be a stream, the will be
+    #         called with the dictionary and should return the Length value.
+    #: (Integer, Integer, ?allow_stream: bool) ?{ (Hash[Symbol, untyped]) -> untyped } -> (
     #|   PDF::Reader::Reference |
     #|   PDF::Reader::Token |
     #|   PDF::Reader::Stream |
@@ -135,7 +135,7 @@ class PDF::Reader
     #|   Hash[untyped, untyped] |
     #|   nil
     #| )
-    def object(id, gen)
+    def object(id, gen, allow_stream: true, &block)
       idCheck = parse_token
 
       # Sometimes the xref table is corrupt and points to an offset slightly too early in the file.
@@ -150,7 +150,11 @@ class PDF::Reader
       post_obj = parse_token
 
       if obj.is_a?(Hash) && post_obj == "stream"
-        stream(obj)
+        raise MalformedPDFError, "unexpected stream object" unless allow_stream
+        raise MalformedPDFError, "PDF malformed, missing stream length" unless obj.has_key?(:Length)
+
+        length = block ? block.call(obj) : (obj[:Length] || 0)
+        stream(obj, length)
       else
         obj
       end
@@ -287,18 +291,8 @@ class PDF::Reader
 
     ################################################################################
     # Decodes the contents of a PDF Stream and returns it as a Ruby String.
-    #: (Hash[Symbol, untyped]) -> PDF::Reader::Stream
-    def stream(dict)
-      raise MalformedPDFError, "PDF malformed, missing stream length" unless dict.has_key?(:Length)
-      if @objects
-        length = @objects.deref_integer(dict[:Length])
-        if dict[:Filter]
-          dict[:Filter] = @objects.deref_name_or_array(dict[:Filter])
-        end
-      else
-        length = dict[:Length] || 0
-      end
-
+    #: (Hash[Symbol, untyped], untyped) -> PDF::Reader::Stream
+    def stream(dict, length)
       PDF::Reader::Error.validate_type_as_malformed(length, "length", Numeric)
 
       data = @buffer.read(length, :skip_eol => true)

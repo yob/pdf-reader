@@ -232,19 +232,7 @@ class PDF::Reader
     # Some effort to cast to an int is made when the reference points to a non-integer.
     #: (untyped) -> Integer?
     def deref_integer(key)
-      obj = deref(key)
-
-      return obj if obj.nil?
-
-      if !obj.is_a?(Integer)
-        if obj.respond_to?(:to_i)
-          obj = obj.to_i
-        else
-          raise MalformedPDFError, "expected object to be an Integer"
-        end
-      end
-
-      obj
+      cast_to_integer(deref(key))
     end
 
     # If key is a PDF::Reader::Reference object, lookup the corresponding
@@ -327,15 +315,7 @@ class PDF::Reader
     # expecting a Name or Array and no other type will do.
     #: (untyped) -> (Symbol | Array[untyped] | nil)
     def deref_name_or_array(key)
-      obj = deref(key)
-
-      return obj if obj.nil?
-
-      obj.tap { |obj|
-        if !obj.is_a?(Symbol) && !obj.is_a?(Array)
-          raise MalformedPDFError, "expected object to be an Array or Name"
-        end
-      }
+      cast_to_name_or_array(deref(key))
     end
 
     # If key is a PDF::Reader::Reference object, lookup the corresponding
@@ -553,7 +533,7 @@ class PDF::Reader
     # parse a traditional object from the PDF, starting from the byte offset indicated
     # in the xref table
     #
-    #: (PDF::Reader::Reference) -> (
+    #: (PDF::Reader::Reference, ?allow_stream: bool, ?allow_object_stream: bool) -> (
     #|   PDF::Reader::Reference |
     #|   PDF::Reader::Token |
     #|   PDF::Reader::Stream |
@@ -564,15 +544,70 @@ class PDF::Reader
     #|   Hash[untyped, untyped] |
     #|   nil
     #| )
-    def fetch_object(key)
+    def fetch_object(key, allow_stream: true, allow_object_stream: true)
       if xref[key].is_a?(Integer)
         buf = new_buffer(xref[key])
-        parser = Parser.new(buf, objects: self, max_stream_bytes: @max_stream_bytes)
-        decrypt(key, parser.object(key.id, key.gen))
+        parser = Parser.new(buf, max_stream_bytes: @max_stream_bytes)
+        obj = parser.object(key.id, key.gen, allow_stream: allow_stream) do |dict|
+          resolve_stream_dict(dict, allow_object_stream: allow_object_stream)
+        end
+        decrypt(key, obj)
       end
     end
 
-    # parse a object that's embedded in an object stream in the PDF
+    # Resolve indirect /Length and /Filter references for a stream dictionary without
+    # allowing those references to point to another stream.
+    #: (Hash[Symbol, untyped], allow_object_stream: bool) -> Integer?
+    def resolve_stream_dict(dict, allow_object_stream:)
+      raw_length = deref_stream_attribute(dict[:Length], allow_object_stream: allow_object_stream)
+      length = cast_to_integer(raw_length)
+      if dict[:Filter]
+        raw_filter = deref_stream_attribute(dict[:Filter], allow_object_stream: allow_object_stream)
+        dict[:Filter] = cast_to_name_or_array(raw_filter)
+      end
+      length
+    end
+
+    #: (untyped, allow_object_stream: bool) -> untyped
+    def deref_stream_attribute(value, allow_object_stream:)
+      return value unless value.is_a?(PDF::Reader::Reference)
+      return default if value.to_i <= 0
+
+      @cache[value] ||= fetch_object(value, allow_stream: false) ||
+                        (allow_object_stream ? fetch_object_stream(value) : nil)
+    rescue InvalidObjectError
+      default
+    end
+
+    #: (untyped) -> Integer?
+    def cast_to_integer(obj)
+      return obj if obj.nil?
+
+      if !obj.is_a?(Integer)
+        if obj.respond_to?(:to_i)
+          obj = obj.to_i
+        else
+          raise MalformedPDFError, "expected object to be an Integer"
+        end
+      end
+
+      obj
+    end
+
+    #: (untyped) -> (Symbol | Array[untyped] | nil)
+    def cast_to_name_or_array(obj)
+      return obj if obj.nil?
+
+      obj.tap { |val|
+        if !val.is_a?(Symbol) && !val.is_a?(Array)
+          raise MalformedPDFError, "expected object to be an Array or Name"
+        end
+      }
+    end
+
+    # parse a object that's embedded in an object stream in the PDF.
+    # Per ISO 32000-1 7.5.7, an object stream cannot itself be stored in another object
+    # stream, nor can its /Length entry be stored in an object stream.
     #
     #: (PDF::Reader::Reference) -> (
     #|   PDF::Reader::Reference |
@@ -588,12 +623,24 @@ class PDF::Reader
     def fetch_object_stream(key)
       if xref[key].is_a?(PDF::Reader::Reference)
         container_key = xref[key]
-        stream = deref_stream(container_key)
+        stream = fetch_object_stream_container(container_key)
         raise MalformedPDFError, "Object Stream cannot be nil" if stream.nil?
+        unless stream.is_a?(PDF::Reader::Stream)
+          raise MalformedPDFError, "expected object to be a Stream or nil"
+        end
         if objstream = object_streams[container_key] ||= PDF::Reader::ObjectStream.new(stream)
           objstream[key.id]
         end
       end
+    end
+
+    #: (PDF::Reader::Reference) -> untyped
+    def fetch_object_stream_container(container_key)
+      return default if container_key.to_i <= 0
+
+      @cache[container_key] ||= fetch_object(container_key, allow_object_stream: false)
+    rescue InvalidObjectError
+      default
     end
 
     # Private implementation of deref!, which exists to ensure the `seen` argument

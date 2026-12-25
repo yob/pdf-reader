@@ -121,6 +121,152 @@ describe PDF::Reader::ObjectHash do
 
       expect(h[ref]).to eql(3649)
     end
+
+    context "with cyclic or deeply nested indirect references" do
+      def build_pdf(objs, trailer_extra = "")
+        out = "%PDF-1.4\n".dup
+        positions = []
+        objs.each_with_index do |body, i|
+          positions << out.bytesize
+          out << "#{i + 1} 0 obj\n#{body}\nendobj\n"
+        end
+        xref_pos = out.bytesize
+        out << "xref\n0 #{objs.size + 1}\n0000000000 65535 f \n"
+        positions.each { |pos| out << format("%010d 00000 n \n", pos) }
+        out << "trailer\n<< /Size #{objs.size + 1} /Root 1 0 R #{trailer_extra}>>\n"
+        out << "startxref\n#{xref_pos}\n%%EOF\n"
+        StringIO.new(out)
+      end
+
+      it "loads a stream whose /Length is a valid indirect reference" do
+        io = build_pdf([
+          "<< /Type /Catalog >>",
+          "<< /Length 3 0 R >>\nstream\nBT ET\nendstream",
+          "5",
+        ])
+        h = PDF::Reader::ObjectHash.new(io)
+
+        expect(h[2]).to be_a(PDF::Reader::Stream)
+        expect(h[2].data).to eq("BT ET")
+      end
+
+      it "loads a stream whose /Length is stored in an object stream" do
+        out = "%PDF-1.5\n".dup
+        objstm_body = "3 0 5"
+        objstm_pos = out.bytesize
+        out << "2 0 obj\n<< /Type /ObjStm /N 1 /First 4 /Length #{objstm_body.bytesize} >>\n"
+        out << "stream\n#{objstm_body}\nendstream\nendobj\n"
+        stream_pos = out.bytesize
+        out << "4 0 obj\n<< /Length 3 0 R >>\nstream\nBT ET\nendstream\nendobj\n"
+        xref_pos = out.bytesize
+        entries = [
+          [0, 0, 255],
+          [1, xref_pos, 0],
+          [1, objstm_pos, 0],
+          [2, 2, 0],
+          [1, stream_pos, 0],
+        ].map { |type, f2, f3| [type, f2, f3].pack("CnC") }.join
+        out << "1 0 obj\n<< /Type /XRef /Size 5 /W [1 2 1] /Length #{entries.bytesize} >>\n"
+        out << "stream\n#{entries}\nendstream\nendobj\n"
+        out << "startxref\n#{xref_pos}\n%%EOF\n"
+        h = PDF::Reader::ObjectHash.new(StringIO.new(out))
+
+        expect(h[4]).to be_a(PDF::Reader::Stream)
+        expect(h[4].data).to eq("BT ET")
+      end
+
+      it "raises MalformedPDFError when a stream's /Length references itself" do
+        io = build_pdf([
+          "<< /Type /Catalog >>",
+          "<< /Length 2 0 R >>\nstream\nBT ET\nendstream",
+        ])
+        h = PDF::Reader::ObjectHash.new(io)
+
+        expect { h[2] }.to raise_error(PDF::Reader::MalformedPDFError, /unexpected stream/)
+        expect(h[1]).to eq({ :Type => :Catalog })
+      end
+
+      it "raises MalformedPDFError when a stream's /Filter references itself" do
+        io = build_pdf([
+          "<< /Type /Catalog >>",
+          "<< /Length 5 /Filter 2 0 R >>\nstream\nBT ET\nendstream",
+        ])
+        h = PDF::Reader::ObjectHash.new(io)
+
+        expect { h[2] }.to raise_error(PDF::Reader::MalformedPDFError, /unexpected stream/)
+      end
+
+      it "raises MalformedPDFError when two streams reference each other's /Length" do
+        io = build_pdf([
+          "<< /Type /Catalog >>",
+          "<< /Length 3 0 R >>\nstream\nBT ET\nendstream",
+          "<< /Length 2 0 R >>\nstream\nBT ET\nendstream",
+        ])
+        h = PDF::Reader::ObjectHash.new(io)
+
+        expect { h[2] }.to raise_error(PDF::Reader::MalformedPDFError, /unexpected stream/)
+      end
+
+      it "raises MalformedPDFError when an object stream entry references itself" do
+        out = "%PDF-1.5\n".dup
+        xref_pos = out.bytesize
+        entries = [
+          0, 0, 255,
+          1, xref_pos, 0,
+          2, 2, 0,
+        ].pack("C*")
+        out << "1 0 obj\n<< /Type /XRef /Size 3 /W [1 1 1] /Length #{entries.bytesize} >>\n"
+        out << "stream\n#{entries}\nendstream\nendobj\n"
+        out << "startxref\n#{xref_pos}\n%%EOF\n"
+        h = PDF::Reader::ObjectHash.new(StringIO.new(out))
+
+        expect { h[2] }.to raise_error(PDF::Reader::MalformedPDFError)
+      end
+
+      it "raises MalformedPDFError when an object stream's /Length lives inside itself" do
+        out = "%PDF-1.5\n".dup
+        objstm_body = "3 0 5"
+        objstm_pos = out.bytesize
+        out << "2 0 obj\n<< /Type /ObjStm /N 1 /First 4 /Length 3 0 R >>\n"
+        out << "stream\n#{objstm_body}\nendstream\nendobj\n"
+        xref_pos = out.bytesize
+        entries = [
+          [0, 0, 255],
+          [1, xref_pos, 0],
+          [1, objstm_pos, 0],
+          [2, 2, 0],
+        ].map { |type, f2, f3| [type, f2, f3].pack("CnC") }.join
+        out << "1 0 obj\n<< /Type /XRef /Size 4 /W [1 2 1] /Length #{entries.bytesize} >>\n"
+        out << "stream\n#{entries}\nendstream\nendobj\n"
+        out << "startxref\n#{xref_pos}\n%%EOF\n"
+        h = PDF::Reader::ObjectHash.new(StringIO.new(out))
+
+        expect { h[2] }.to raise_error(PDF::Reader::MalformedPDFError)
+        expect { h[3] }.to raise_error(PDF::Reader::MalformedPDFError)
+      end
+
+      it "raises MalformedPDFError for a non-cyclic chain of streams" do
+        objs = ["<< /Type /Catalog >>"]
+        (2..50).each do |i|
+          len = (i < 50) ? "#{i + 1} 0 R" : "0"
+          objs << "<< /Length #{len} >>\nstream\n\nendstream"
+        end
+        h = PDF::Reader::ObjectHash.new(build_pdf(objs))
+
+        expect { h[2] }.to raise_error(PDF::Reader::MalformedPDFError, /unexpected stream/)
+      end
+
+      it "raises MalformedPDFError when trailer /Encrypt points to a self-referential stream" do
+        io = build_pdf([
+          "<< /Type /Catalog >>",
+          "<< /Length 2 0 R >>\nstream\nBT ET\nendstream",
+        ], "/Encrypt 2 0 R ")
+
+        expect {
+          PDF::Reader::ObjectHash.new(io)
+        }.to raise_error(PDF::Reader::MalformedPDFError, /unexpected stream/)
+      end
+    end
   end
 
   describe "#object" do
