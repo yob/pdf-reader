@@ -96,7 +96,7 @@ class PDF::Reader
         if val.kind_of?(Numeric)
           byte = val.to_i
         else
-          codepoint = glyphlist.name_to_unicode(val)
+          codepoint = name_to_codepoint(val, byte)
           if codepoint
             @differences[byte] = val
             @mapping[byte] = codepoint
@@ -162,6 +162,20 @@ class PDF::Reader
     end
 
     private
+
+    # Look up the Unicode codepoint for a glyph name in the differences table.
+    #
+    # pdfTeX names the glyphs in its bitmap fonts after their character code, so code 73 is
+    # called a73. The same names are in the ZapfDingbats glyph list, but ZapfDingbats never uses
+    # them for the matching code: there, a73 is code 110.
+    #: (Symbol, Integer) -> Integer?
+    def name_to_codepoint(name, byte)
+      if name.to_s == "a#{byte}"
+        byte.between?(32, 126) || byte.between?(160, 255) ? byte : UNKNOWN_CHAR
+      else
+        glyphlist.name_to_unicode(name)
+      end
+    end
 
     # returns a hash that:
     #: (Integer) -> String

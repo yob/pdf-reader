@@ -569,6 +569,9 @@ data/type1-arial.pdf:
 data/type3_font.pdf:
   :bytes: 2203
   :md5: ef2a3eb57d5996c4a33681e1aec98f2c
+data/type3_font_with_pdftex_glyph_names.pdf:
+  :bytes: 1261
+  :md5: 24dc34bb85e0ce4c44691c1fd94ab0aa
 data/type3_font_with_rare_font_matrix.pdf:
   :bytes: 11541
   :md5: '08f69084d72dabc5dfdcf5c1ff2a719f'
