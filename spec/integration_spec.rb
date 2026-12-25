@@ -1320,6 +1320,17 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF that uses a type3 bitmap font with the glyph names that pdfTeX writes" do
+    let(:filename) { pdf_spec_file("type3_font_with_pdftex_glyph_names") }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        page = reader.page(1)
+        expect(page.text).to eq("Ideology as ritual")
+      end
+    end
+  end
+
   context "PDF with a Type0 font and Encoding is a CMap called OneByteIdentityH" do
     let(:filename) { pdf_spec_file("one-byte-identity") }
 

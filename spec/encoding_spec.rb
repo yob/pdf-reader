@@ -116,6 +116,19 @@ describe PDF::Reader::Encoding do
       end
     end
 
+    context "when a differences table lists ZapfDingbats glyph names" do
+      it "converts them to dingbats with the dingbats glyph list" do
+        differences = {:Differences => [33, :a1, :a2, 110, :a73]}
+        enc = PDF::Reader::Encoding.new(differences, PDF::Reader::GlyphHash.new(dingbats: true))
+        expect(enc.to_utf8("!\"n")).to eql("✁✂■")
+      end
+
+      it "converts them to the code in their name by default, as pdfTeX's bitmap fonts need" do
+        enc = PDF::Reader::Encoding.new(:Differences => [73, :a73, 97, :a97])
+        expect(enc.to_utf8("Ia")).to eql("Ia")
+      end
+    end
+
     context "when the encoding is Identity-H" do
       it "returns utf-8 squares" do
         e = PDF::Reader::Encoding.new("Identity-H")

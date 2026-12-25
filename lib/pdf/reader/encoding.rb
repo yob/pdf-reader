@@ -45,8 +45,11 @@ class PDF::Reader
     #: String
     attr_reader :unpack
 
-    #: (Hash[Symbol, untyped] | Symbol | nil) -> void
-    def initialize(enc)
+    # glyphlist converts the glyph names in the Differences table to unicode. The font
+    # passes one when its names need a particular list, such as the ZapfDingbats names.
+    #
+    #: (Hash[Symbol, untyped] | Symbol | nil, ?PDF::Reader::GlyphHash?) -> void
+    def initialize(enc, glyphlist = nil)
       # maps from character codes to UTF-8 strings.
       @string_cache  = {} #: Hash[Integer, String]
 
@@ -60,7 +63,7 @@ class PDF::Reader
       @unpack   = get_unpack(@enc_name) #: String
       @map_file = get_mapping_file(@enc_name) #: String | nil
       @differences = nil #: Hash[Integer, Integer] | nil
-      @glyphlist = nil #: PDF::Reader::GlyphHash | nil
+      @glyphlist = glyphlist || PDF::Reader::GlyphHash.new #: PDF::Reader::GlyphHash
 
       # maps from character codes to Unicode codepoints
       # If we have a mapping file, use the cached parsed version (loaded once per file)
@@ -96,7 +99,7 @@ class PDF::Reader
         if val.kind_of?(Numeric)
           byte = val.to_i
         else
-          codepoint = glyphlist.name_to_unicode(val)
+          codepoint = @glyphlist.name_to_unicode(val)
           if codepoint
             @differences[byte] = val
             @mapping[byte] = codepoint
@@ -152,7 +155,7 @@ class PDF::Reader
       elsif @mapping[glyph_code]
         val = @mapping[glyph_code]
         if val
-          glyphlist.unicode_to_name(val)
+          @glyphlist.unicode_to_name(val)
         else
           []
         end
@@ -238,11 +241,6 @@ class PDF::Reader
       else
         File.dirname(__FILE__) + "/encodings/standard.txt"
       end
-    end
-
-    #: () -> PDF::Reader::GlyphHash
-    def glyphlist
-      @glyphlist ||= PDF::Reader::GlyphHash.new
     end
 
     #: (String) -> Hash[Integer, Integer]

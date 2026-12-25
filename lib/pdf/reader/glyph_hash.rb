@@ -34,36 +34,46 @@ class PDF::Reader
   class GlyphHash # :nodoc:
     @@by_codepoint_cache = nil #: Hash[Integer, Array[Symbol]] | nil
     @@by_name_cache = nil #: Hash[Symbol, Integer] | nil
+    @@dingbats_by_name_cache = nil #: Hash[Symbol, Integer] | nil
 
     # An internal class for returning multiple pieces of data and keep sorbet happy
     class ReturnData
       #: Hash[Symbol, Integer]
       attr_reader :by_name
 
+      #: Hash[Symbol, Integer]
+      attr_reader :dingbats_by_name
+
       #: Hash[Integer, Array[Symbol]]
       attr_reader :by_codepoint
 
-      #:(Hash[Symbol, Integer], Hash[Integer, Array[Symbol]]) -> void
-      def initialize(by_name, by_codepoint)
+      #:(Hash[Symbol, Integer], Hash[Symbol, Integer], Hash[Integer, Array[Symbol]]) -> void
+      def initialize(by_name, dingbats_by_name, by_codepoint)
         @by_name = by_name
+        @dingbats_by_name = dingbats_by_name
         @by_codepoint = by_codepoint
       end
     end
 
-    #: () -> void
-    def initialize
+    # We need special behaviour for ZapfDingbats, where names like a1-a191 map to different
+    # unicode values than other fonts.
+    #
+    #: (?dingbats: bool) -> void
+    def initialize(dingbats: false)
       @@by_codepoint_cache ||= nil
       @@by_name_cache ||= nil
+      @@dingbats_by_name_cache ||= nil
 
       # only parse the glyph list once, and cache the results (for performance)
-      if @@by_codepoint_cache != nil && @@by_name_cache != nil
-        @by_name      = @@by_name_cache #: Hash[Symbol, Integer]
-        @by_codepoint = @@by_codepoint_cache #: Hash[Integer, Array[Symbol]]
-      else
+      if @@by_codepoint_cache.nil? || @@by_name_cache.nil? || @@dingbats_by_name_cache.nil?
         res = load_adobe_glyph_mapping
-        @by_name      = @@by_name_cache ||= res.by_name
-        @by_codepoint = @@by_codepoint_cache ||= res.by_codepoint
+        @@by_name_cache          = res.by_name
+        @@dingbats_by_name_cache = res.by_name.merge(res.dingbats_by_name).freeze
+        @@by_codepoint_cache     = res.by_codepoint
       end
+      by_name = dingbats ? @@dingbats_by_name_cache : @@by_name_cache
+      @by_name      = by_name #: Hash[Symbol, Integer]
+      @by_codepoint = @@by_codepoint_cache #: Hash[Integer, Array[Symbol]]
     end
 
     # attempt to convert a PDF Name to a unicode codepoint. Returns nil
@@ -136,20 +146,21 @@ class PDF::Reader
     # https://github.com/adobe-type-tools/agl-aglfn
     #: () -> ReturnData
     def load_adobe_glyph_mapping
-      keyed_by_name      = {} #: Hash[Symbol, Integer]
-      keyed_by_codepoint = {} #: Hash[Integer, Array[Symbol]]
+      keyed_by_name          = {} #: Hash[Symbol, Integer]
+      keyed_by_dingbats_name = {} #: Hash[Symbol, Integer]
+      keyed_by_codepoint     = {} #: Hash[Integer, Array[Symbol]]
 
-      paths = [
-        File.dirname(__FILE__) + "/glyphlist.txt",
-        File.dirname(__FILE__) + "/glyphlist-zapfdingbats.txt",
-      ]
-      paths.each do |path|
+      paths = {
+        File.dirname(__FILE__) + "/glyphlist.txt" => keyed_by_name,
+        File.dirname(__FILE__) + "/glyphlist-zapfdingbats.txt" => keyed_by_dingbats_name,
+      }
+      paths.each do |path, names|
         File.open(path, "r:BINARY") do |f|
           f.each do |l|
             _m, name, code = *l.match(/([0-9A-Za-z]+);([0-9A-F]{4})/)
             if name && code
               cp = "0x#{code}".hex
-              keyed_by_name[name.to_sym]   = cp
+              names[name.to_sym]           = cp
               keyed_by_codepoint[cp]     ||= []
               arr = keyed_by_codepoint[cp]
               if arr
@@ -160,7 +171,7 @@ class PDF::Reader
         end
       end
 
-      ReturnData.new(keyed_by_name.freeze, keyed_by_codepoint.freeze)
+      ReturnData.new(keyed_by_name.freeze, keyed_by_dingbats_name.freeze, keyed_by_codepoint.freeze)
     end
 
   end

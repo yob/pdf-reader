@@ -240,7 +240,10 @@ class PDF::Reader
         # TODO pass in a standard shape, always a Hash
         PDF::Reader::Encoding.new(obj[:Encoding])
       elsif obj[:Encoding].is_a?(Hash) || obj[:Encoding].is_a?(PDF::Reader::Stream)
-        PDF::Reader::Encoding.new(obj[:Encoding])
+        # ZapfDingbats glyph names (a1 to a191) only mean dingbats in a dingbats font, as in
+        # pdf.js. Other fonts can use names like a73 for different characters.
+        glyphlist = PDF::Reader::GlyphHash.new(dingbats: @basefont.to_s.match?(/Dingbats/i))
+        PDF::Reader::Encoding.new(obj[:Encoding], glyphlist)
       elsif obj[:Encoding].nil?
         default_encoding(@basefont)
       else
