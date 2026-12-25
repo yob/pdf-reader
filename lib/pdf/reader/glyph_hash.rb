@@ -86,11 +86,17 @@ class PDF::Reader
     #   h.name_to_unicode(:34)
     #   => 34
     #
+    # Anything after the first full stop only identifies a variant of the glyph, so it's ignored
+    # (https://github.com/adobe-type-tools/agl-specification)
+    #
+    #   h.name_to_unicode(:"one.oldstyle")
+    #   => 49
+    #
     #: (Symbol | nil) -> (Integer | nil)
     def name_to_unicode(name)
       return nil unless name.is_a?(Symbol)
 
-      name = name.to_s.gsub('_', '').intern
+      name = name.to_s.sub(/\..*/, '').gsub('_', '').intern
       str = name.to_s
 
       if @by_name.has_key?(name)

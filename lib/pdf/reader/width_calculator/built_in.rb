@@ -45,7 +45,7 @@ class PDF::Reader
 
         names = @font.encoding.int_to_name(code_point)
         metrics = names.map { |name|
-          @metrics.char_metrics[name.to_s]
+          @metrics.char_metrics[name.to_s.sub(/\..*/, '')]
         }.compact.first
 
         if metrics

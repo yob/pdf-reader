@@ -28,6 +28,22 @@ describe PDF::Reader::WidthCalculator::BuiltIn do
       end
     end
 
+    context "With Helvetica and a custom encoding that uses a glyph variant" do
+      let(:encoding)     { PDF::Reader::Encoding.new({:Differences => [65, :"A.sc"]}) }
+      let(:font)         { double(:basefont => :Helvetica,
+                                  :subtype => :Type1,
+                                  :encoding => encoding,
+                                  :widths => []) }
+
+      let(:width_calculator) {
+        PDF::Reader::WidthCalculator::BuiltIn.new(font)
+      }
+
+      it "returns the width of the base glyph" do
+        expect(width_calculator.glyph_width(65)).to eq(667)
+      end
+    end
+
     context "With Helvetica and a custom encoding that overwrites standard codepoints" do
       # Codepoint 196 (tilde) is mapped to German umlaut Ä
       let(:encoding)     { PDF::Reader::Encoding.new({:Differences => [196, :Adieresis]}) }
