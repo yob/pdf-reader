@@ -171,6 +171,26 @@ describe PDF::Reader::CMap do
       end
     end
 
+    context "cmap with 2-byte source codes in the D800 to DBFF range" do
+      it "maps those codes" do
+        cmap_data = <<-CMAP
+          begincmap
+          1 beginbfchar
+          <D800> <4E00>
+          endbfchar
+          1 beginbfrange
+          <D7FE> <D801> <5000>
+          endbfrange
+          endcmap
+        CMAP
+
+        map = PDF::Reader::CMap.new(cmap_data)
+        expect(map.decode(0xD800)).to eq([0x4E00])
+        expect(map.decode(0xD7FE)).to eq([0x5000])
+        expect(map.decode(0xD801)).to eq([0x5003])
+      end
+    end
+
     context "cmap with bfchar and a surrogate codepoint that's missing its pair" do
       it "correctly loads character mapping" do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_invalid_surrogate_pair.txt"
