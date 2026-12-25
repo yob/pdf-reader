@@ -37,6 +37,14 @@ describe PDF::Reader::Font do
         str = "abc\xA8"
         expect(font.to_utf8(str)).to eql("abc\xC2\xA4")
       end
+
+      it "reads ZapfDingbats glyph names in the Differences only for a dingbats font" do
+        encoding = {:Differences => [110, :a73]}
+        dingbats = PDF::Reader::Font.new(object_hash, BaseFont: :ZapfDingbats, Encoding: encoding)
+        other    = PDF::Reader::Font.new(object_hash, BaseFont: :CMR10, Encoding: encoding)
+        expect(dingbats.to_utf8("n")).to eql("■")
+        expect(other.to_utf8("n")).to eql("I")
+      end
     end
 
     context "with a ToUnicode CMap" do

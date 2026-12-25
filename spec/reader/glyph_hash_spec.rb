@@ -76,9 +76,14 @@ describe PDF::Reader::GlyphHash do
       expect(map.name_to_unicode(:GG20000)).to eql(20000)
     end
 
-    it "correctly maps a zaph dingbats name to unicode" do
+    it "maps a zapf dingbats name to unicode when asked to" do
+      map = PDF::Reader::GlyphHash.new(dingbats: true)
+      expect(map.name_to_unicode(:a73)).to     eql(0x25A0)
+    end
+
+    it "maps a name like pdfTeX's a73 to its code by default" do
       map = PDF::Reader::GlyphHash.new
-      expect(map.name_to_unicode(:a3)).to     eql(0x2704)
+      expect(map.name_to_unicode(:a73)).to     eql(73)
     end
 
   end
