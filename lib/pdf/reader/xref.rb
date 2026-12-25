@@ -253,7 +253,9 @@ class PDF::Reader
           # Don't trust the number in Index or Size, it might be lying and we'll run out of objects
           break if entry.nil? || entry.empty?
 
-          f1    = unpack_bytes(entry[0,widths[0]])
+          # ISO 32000-1:2008 7.5.8.2: if the first element of W is 0, the type
+          # field is omitted and defaults to 1 (uncompressed in-use object)
+          f1    = widths[0] == 0 ? 1 : unpack_bytes(entry[0,widths[0]])
           f2    = unpack_bytes(entry[widths[0],widths[1]])
           f3    = unpack_bytes(entry[widths[0]+widths[1],widths[2]])
           if f1 == 1 && f2 > 0
