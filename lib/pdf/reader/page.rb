@@ -343,7 +343,7 @@ module PDF
       #: (Array[untyped], String) -> void
       def content_stream(receivers, instructions)
         buffer       = Buffer.new(StringIO.new(instructions), :content_stream => true)
-        parser       = Parser.new(buffer, operators: PagesStrategy::OPERATORS, objects: @objects)
+        parser       = Parser.new(buffer, operators: PagesStrategy::OPERATORS)
         params       = []
 
         while (token = parser.parse_token)
