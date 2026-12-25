@@ -2697,4 +2697,19 @@ describe PDF::Reader, "integration specs" do
       end
     end
   end
+
+  context "PDF with an xref stream whose /W array omits the type field" do
+    let(:filename) { pdf_spec_file("xref_stream_default_type") }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page_count).to eq(1)
+        lines = reader.page(1).text.lines.map(&:strip).reject(&:empty?)
+        expect(lines).to eq([
+          "This PDF has a cross-reference stream with /W [0 2 0].",
+          "When the first width is 0, the type field defaults to 1.",
+        ])
+      end
+    end
+  end
 end
