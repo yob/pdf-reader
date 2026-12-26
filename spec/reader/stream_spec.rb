@@ -37,6 +37,14 @@ describe PDF::Reader::Stream do
     expect(obj.unfiltered_data).to eql(binary_string(decoded_stream))
   end
 
+  it "decodes streams with null DecodeParms" do
+    stream = PDF::Reader::Stream.new(
+      {:Filter => :FlateDecode, :DecodeParms => nil}, Zlib::Deflate.deflate("BT ET")
+    )
+
+    expect(stream.unfiltered_data).to eql("BT ET")
+  end
+
   context "with a zlib stream (RFC1950) that fails an adler32 CRC check" do
     let(:decoded_stream) { <<EOF
 /CIDInit /ProcSet findresource begin

@@ -555,17 +555,58 @@ class PDF::Reader
       end
     end
 
-    # Resolve indirect /Length and /Filter references for a stream dictionary without
-    # allowing those references to point to another stream.
+    # The entries of /DecodeParms that our filters use. The others are left alone, they can
+    # refer to another stream (eg. JBIG2Globals).
+    DECODE_PARMS = [
+      :Predictor, :Colors, :BitsPerComponent, :Columns, :EarlyChange
+    ].freeze #: Array[Symbol]
+
+    # Resolve indirect /Length, /Filter and /DecodeParms references for a stream dictionary
+    # without allowing those references to point to another stream.
     #: (Hash[Symbol, untyped], allow_object_stream: bool) -> Integer?
     def resolve_stream_dict(dict, allow_object_stream:)
       raw_length = deref_stream_attribute(dict[:Length], allow_object_stream: allow_object_stream)
       length = cast_to_integer(raw_length)
       if dict[:Filter]
         raw_filter = deref_stream_attribute(dict[:Filter], allow_object_stream: allow_object_stream)
-        dict[:Filter] = cast_to_name_or_array(raw_filter)
+        filter = cast_to_name_or_array(raw_filter)
+        if filter.is_a?(Array)
+          filter = filter.map { |name|
+            deref_stream_attribute(name, allow_object_stream: allow_object_stream)
+          }
+        end
+        dict[:Filter] = filter
+      end
+      if dict[:DecodeParms]
+        dict[:DecodeParms] = resolve_decode_parms(
+          dict[:DecodeParms], allow_object_stream: allow_object_stream
+        )
       end
       length
+    end
+
+    #: (untyped, allow_object_stream: bool) -> untyped
+    def resolve_decode_parms(value, allow_object_stream:)
+      parms = deref_stream_attribute(value, allow_object_stream: allow_object_stream)
+      if parms.is_a?(Array)
+        return parms.map { |item|
+          resolve_parms_dict(item, allow_object_stream: allow_object_stream)
+        }
+      end
+      resolve_parms_dict(parms, allow_object_stream: allow_object_stream)
+    end
+
+    #: (untyped, allow_object_stream: bool) -> untyped
+    def resolve_parms_dict(value, allow_object_stream:)
+      parms = deref_stream_attribute(value, allow_object_stream: allow_object_stream)
+      return parms unless parms.is_a?(Hash)
+
+      parms.to_h { |key, item|
+        if DECODE_PARMS.include?(key)
+          item = deref_stream_attribute(item, allow_object_stream: allow_object_stream)
+        end
+        [key, item]
+      }
     end
 
     #: (untyped, allow_object_stream: bool) -> untyped
