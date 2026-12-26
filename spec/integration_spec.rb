@@ -2723,4 +2723,35 @@ describe PDF::Reader, "integration specs" do
       end
     end
   end
+
+  context "PDF with Thai vowel signs and tone marks, which have no width" do
+    let(:filename) { pdf_spec_file("cairo-unicode") }
+
+    it "extracts the marks with the characters they're drawn on" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(3).text).to include("แผ่นดินฮั่นเสื่อมโทรมแสนสังเวช")
+      end
+    end
+  end
+
+  context "PDF with Hindi and Khmer vowel signs that have no width" do
+    let(:filename) { pdf_spec_file("distiller_unicode") }
+
+    it "extracts the vowel signs with the characters they're drawn on" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(2).text).to include("ប្រទេស កម្ពុជា")
+        expect(reader.page(3).text).to include("माधुरी")
+      end
+    end
+  end
+
+  context "PDF with Latin text where the accents are combining marks that have no width" do
+    let(:filename) { pdf_spec_file("zero_width_combining_accents") }
+
+    it "extracts the accents with the letters they're drawn on" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to eq("Cafe\u0301 cre\u0300me, nai\u0308ve fac\u0327ade")
+      end
+    end
+  end
 end
