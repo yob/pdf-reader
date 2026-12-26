@@ -2733,4 +2733,14 @@ describe PDF::Reader, "integration specs" do
       end
     end
   end
+
+  context "PDF with Latin text where the accents are combining marks that have no width" do
+    let(:filename) { pdf_spec_file("zero_width_combining_accents") }
+
+    it "extracts the accents with the letters they're drawn on" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to eq("Cafe\u0301 cre\u0300me, nai\u0308ve fac\u0327ade")
+      end
+    end
+  end
 end

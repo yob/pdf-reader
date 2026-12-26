@@ -587,6 +587,9 @@ data/xref_subsections.pdf:
 data/zapf.pdf:
   :bytes: 1075
   :md5: b32fde3801069861ecb974cf7c825802
+data/zero_width_combining_accents.pdf:
+  :bytes: 1884
+  :md5: c132ff30ef8959459fb521e6a51d7f12
 data/zeroed_xref_entry.pdf:
   :bytes: 955
   :md5: c951b17cfca59178fee1447643b512be
