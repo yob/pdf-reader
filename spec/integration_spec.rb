@@ -480,6 +480,18 @@ describe PDF::Reader, "integration specs" do
         end
       end
     end
+
+    context "encrypted PDF with a comment" do
+      it "decrypts the comment's text" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.page(1).annotations.map { |annot| [annot.subtype, annot.contents] }).to eq([
+            [:Text, "This document was created with Prince, a great way of getting web content " \
+                    "onto paper."],
+            [:Popup, nil],
+          ])
+        end
+      end
+    end
   end
 
   context "encrypted_version2_revision3_128bit_rc4_blank_user_pass" do
@@ -506,6 +518,15 @@ describe PDF::Reader, "integration specs" do
             :copy? => true, :annotate? => true, :fill_forms? => true,
             :extract_for_accessibility? => true, :assemble? => false
           )
+        end
+      end
+    end
+
+    context "encrypted PDF with a language and no MarkInfo" do
+      it "isn't tagged and reports its decrypted language" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.tagged?).to eq(false)
+          expect(reader.language).to eq("en-AU")
         end
       end
     end
@@ -1137,35 +1158,45 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
-  context "PDF with inline images" do
+  context "inline_image" do
     let(:filename) { pdf_spec_file("inline_image") }
 
-    it "extracts inline images correctly" do
-      @browser = PDF::Reader.new(filename)
-      @page    = @browser.page(1)
+    context "PDF with inline images" do
+      it "extracts inline images correctly" do
+        @browser = PDF::Reader.new(filename)
+        @page    = @browser.page(1)
 
-      receiver = PDF::Reader::RegisterReceiver.new
-      @page.walk(receiver)
+        receiver = PDF::Reader::RegisterReceiver.new
+        @page.walk(receiver)
 
-      callbacks = receiver.series(:begin_inline_image, :begin_inline_image_data, :end_inline_image)
+        callbacks = receiver.series(:begin_inline_image, :begin_inline_image_data, :end_inline_image)
 
-      # inline images should trigger 3 callbacks. The first with no args.
-      expect(callbacks[0]).to eql(:name => :begin_inline_image, :args => [])
+        # inline images should trigger 3 callbacks. The first with no args.
+        expect(callbacks[0]).to eql(:name => :begin_inline_image, :args => [])
 
-      # the second with the image header (colorspace, etc)
-      expect(callbacks[1]).to eql(
-        :name => :begin_inline_image_data,
-        :args => [:CS, :RGB, :I, true, :W, 234, :H, 70, :BPC, 8]
-      )
+        # the second with the image header (colorspace, etc)
+        expect(callbacks[1]).to eql(
+          :name => :begin_inline_image_data,
+          :args => [:CS, :RGB, :I, true, :W, 234, :H, 70, :BPC, 8]
+        )
 
-      # the last with the image data
-      expect(callbacks[2][:name]).to eql :end_inline_image
-      image_data =  callbacks[2][:args].first
+        # the last with the image data
+        expect(callbacks[2][:name]).to eql :end_inline_image
+        image_data =  callbacks[2][:args].first
 
-      expect(image_data).to be_a(String)
-      expect(image_data.size).to  eql 49140
-      expect(image_data[0,3].unpack("C*")).to   eql [255,255,255]
-      expect(image_data[-3,3].unpack("C*")).to  eql [255,255,255]
+        expect(image_data).to be_a(String)
+        expect(image_data.size).to  eql 49140
+        expect(image_data[0,3].unpack("C*")).to   eql [255,255,255]
+        expect(image_data[-3,3].unpack("C*")).to  eql [255,255,255]
+      end
+    end
+
+    context "PDF that repeats the start of a page label range" do
+      it "numbers the pages from that range" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.pages.map(&:label)).to eq(["1", "2", "3"])
+        end
+      end
     end
   end
 
@@ -1265,13 +1296,24 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
-  context "PDF with a ToUnicode CMap that maps ligatures via bfrange to multiple codepoints" do
+  context "cmap_bfrange_multi_codepoint" do
     let(:filename) { pdf_spec_file("cmap_bfrange_multi_codepoint") }
 
-    it "extracts the ligatures" do
-      PDF::Reader.open(filename) do |reader|
-        page = reader.page(1)
-        expect(page.text).to eq("Netflix five office")
+    context "PDF with a ToUnicode CMap that maps ligatures via bfrange to multiple codepoints" do
+      it "extracts the ligatures" do
+        PDF::Reader.open(filename) do |reader|
+          page = reader.page(1)
+          expect(page.text).to eq("Netflix five office")
+        end
+      end
+    end
+
+    context "tagged PDF with a language" do
+      it "is tagged and reports its language" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.tagged?).to eq(true)
+          expect(reader.language).to eq("en")
+        end
       end
     end
   end
@@ -1505,20 +1547,58 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
-  context "PDF with named destinations in a nested name tree" do
+  context "pdflatex" do
     let(:filename) { pdf_spec_file("pdflatex") }
 
-    it "returns every destination with its page, type and position" do
-      PDF::Reader.open(filename) do |reader|
-        dests = reader.named_destinations
+    context "PDF with named destinations in a nested name tree" do
+      it "returns every destination with its page, type and position" do
+        PDF::Reader.open(filename) do |reader|
+          dests = reader.named_destinations
 
-        expect(dests.size).to eq(90)
-        expect(dests["Doc-Start"]).to eq(
-          PDF::Reader::Destination.new(1, :XYZ, 40.592, 639.814)
-        )
-        expect(dests["cite.book:bsdrootkit"]).to eq(
-          PDF::Reader::Destination.new(10, :XYZ, 303.606, 266.113)
-        )
+          expect(dests.size).to eq(90)
+          expect(dests["Doc-Start"]).to eq(
+            PDF::Reader::Destination.new(1, :XYZ, 40.592, 639.814)
+          )
+          expect(dests["cite.book:bsdrootkit"]).to eq(
+            PDF::Reader::Destination.new(10, :XYZ, 303.606, 266.113)
+          )
+        end
+      end
+    end
+
+    context "PDF with an outline that links to named destinations" do
+      it "resolves each item's named destination" do
+        PDF::Reader.open(filename) do |reader|
+          outlines = reader.outlines
+          data_structures = outlines[4]
+
+          expect(outlines.size).to eq(12)
+          expect(data_structures.title).to eq("Data Structures")
+          expect(data_structures.destination).to eq(
+            PDF::Reader::Destination.new(3, :XYZ, 303.606, 215.825)
+          )
+          expect(data_structures.children.map(&:title)).to eq(["Lists and Queues", "Hash Tables"])
+          expect(data_structures.children.first.destination).to eq(
+            reader.named_destinations.fetch("subsection.5.1")
+          )
+        end
+      end
+    end
+
+    context "PDF with links to named destinations and URLs" do
+      it "resolves each link's destination" do
+        PDF::Reader.open(filename) do |reader|
+          links = reader.page(1).annotations
+
+          expect(links.map(&:uri).first(2)).to eq(
+            ["mailto:lastewart@swin.edu.au", "mailto:jhealy@swin.edu.au"]
+          )
+          expect(links[2].rect.to_a).to eq([157.431, 575.636, 164.405, 586.52])
+          expect(links[2].destination).to eq(reader.named_destinations.fetch("cite.www:newtcp"))
+          expect(links[2].destination).to eq(
+            PDF::Reader::Destination.new(10, :XYZ, 303.606, 464.834)
+          )
+        end
       end
     end
   end
@@ -1564,39 +1644,44 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
-  context "PDF with an outline that links to named destinations" do
-    let(:filename) { pdf_spec_file("pdflatex") }
-
-    it "resolves each item's named destination" do
-      PDF::Reader.open(filename) do |reader|
-        outlines = reader.outlines
-        data_structures = outlines[4]
-
-        expect(outlines.size).to eq(12)
-        expect(data_structures.title).to eq("Data Structures")
-        expect(data_structures.destination).to eq(
-          PDF::Reader::Destination.new(3, :XYZ, 303.606, 215.825)
-        )
-        expect(data_structures.children.map(&:title)).to eq(["Lists and Queues", "Hash Tables"])
-        expect(data_structures.children.first.destination).to eq(
-          reader.named_destinations.fetch("subsection.5.1")
-        )
-      end
-    end
-  end
-
-  context "PDF with no named destinations" do
+  context "cairo-basic" do
     let(:filename) { pdf_spec_file("cairo-basic") }
 
-    it "returns an empty Hash" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.named_destinations).to eq({})
+    context "PDF with no named destinations" do
+      it "returns an empty Hash" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.named_destinations).to eq({})
+        end
+      end
+
+      it "returns an empty outline" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.outlines).to eq([])
+        end
       end
     end
 
-    it "returns an empty outline" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.outlines).to eq([])
+    context "PDF with no annotations" do
+      it "returns an empty Array" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.page(1).annotations).to eq([])
+        end
+      end
+    end
+
+    context "PDF with no page labels" do
+      it "returns nil" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.page(1).label).to be_nil
+        end
+      end
+    end
+
+    context "PDF with no form" do
+      it "returns no form fields" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.form_fields).to eq([])
+        end
       end
     end
   end
@@ -1629,78 +1714,25 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
-  context "PDF with links to named destinations and URLs" do
-    let(:filename) { pdf_spec_file("pdflatex") }
-
-    it "resolves each link's destination" do
-      PDF::Reader.open(filename) do |reader|
-        links = reader.page(1).annotations
-
-        expect(links.map(&:uri).first(2)).to eq(
-          ["mailto:lastewart@swin.edu.au", "mailto:jhealy@swin.edu.au"]
-        )
-        expect(links[2].rect.to_a).to eq([157.431, 575.636, 164.405, 586.52])
-        expect(links[2].destination).to eq(reader.named_destinations.fetch("cite.www:newtcp"))
-        expect(links[2].destination).to eq(
-          PDF::Reader::Destination.new(10, :XYZ, 303.606, 464.834)
-        )
-      end
-    end
-  end
-
-  context "encrypted PDF with a comment" do
-    let(:filename) { pdf_spec_file("encrypted_version1_revision2_128bit_rc4_blank_user_password") }
-
-    it "decrypts the comment's text" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).annotations.map { |annot| [annot.subtype, annot.contents] }).to eq([
-          [:Text, "This document was created with Prince, a great way of getting web content " \
-                  "onto paper."],
-          [:Popup, nil],
-        ])
-      end
-    end
-  end
-
-  context "PDF with no annotations" do
-    let(:filename) { pdf_spec_file("cairo-basic") }
-
-    it "returns an empty Array" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).annotations).to eq([])
-      end
-    end
-  end
-
-  context "tagged PDF with a language" do
-    let(:filename) { pdf_spec_file("cmap_bfrange_multi_codepoint") }
-
-    it "is tagged and reports its language" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.tagged?).to eq(true)
-        expect(reader.language).to eq("en")
-      end
-    end
-  end
-
-  context "encrypted PDF with a language and no MarkInfo" do
-    let(:filename) { pdf_spec_file("encrypted_version2_revision3_128bit_rc4_blank_user_pass") }
-
-    it "isn't tagged and reports its decrypted language" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.tagged?).to eq(false)
-        expect(reader.language).to eq("en-AU")
-      end
-    end
-  end
-
-  context "PDF with an empty MarkInfo and no language" do
+  context "clearscan" do
     let(:filename) { pdf_spec_file("clearscan") }
 
-    it "isn't tagged and has no language" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.tagged?).to eq(false)
-        expect(reader.language).to be_nil
+    context "PDF with an empty MarkInfo and no language" do
+      it "isn't tagged and has no language" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.tagged?).to eq(false)
+          expect(reader.language).to be_nil
+        end
+      end
+    end
+
+    context "Scanned PDF with invisible text added by ClearScan" do
+      it "extracts text correctly" do
+        PDF::Reader.open(filename) do |reader|
+          page = reader.page(1)
+          # ClearScan writes a space glyph inside "ClearScan" and moves the next glyph back over it
+          expect(page.text).to eq("This document was scanned and then OCRd with Adobe ClearS can")
+        end
       end
     end
   end
@@ -1711,26 +1743,6 @@ describe PDF::Reader, "integration specs" do
     it "labels each page from the range it falls in" do
       PDF::Reader.open(filename) do |reader|
         expect(reader.pages.map(&:label)).to eq(["Cover", "i", "ii", "1", "2", "A-8", "Z", "AA"])
-      end
-    end
-  end
-
-  context "PDF that repeats the start of a page label range" do
-    let(:filename) { pdf_spec_file("inline_image") }
-
-    it "numbers the pages from that range" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.pages.map(&:label)).to eq(["1", "2", "3"])
-      end
-    end
-  end
-
-  context "PDF with no page labels" do
-    let(:filename) { pdf_spec_file("cairo-basic") }
-
-    it "returns nil" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).label).to be_nil
       end
     end
   end
@@ -1814,16 +1826,6 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
-  context "PDF with no form" do
-    let(:filename) { pdf_spec_file("cairo-basic") }
-
-    it "returns no form fields" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.form_fields).to eq([])
-      end
-    end
-  end
-
   context "PDF with invisible digits drawn in front of amounts" do
     let(:filename) { pdf_spec_file("invisible_text_overlapping_amounts") }
 
@@ -1843,18 +1845,6 @@ describe PDF::Reader, "integration specs" do
         expect(text).to match(/Touching: +75\.00/)
         expect(text).not_to include("650.00")
         expect(text).not_to include("675.00")
-      end
-    end
-  end
-
-  context "Scanned PDF with invisible text added by ClearScan" do
-    let(:filename) { pdf_spec_file("clearscan") }
-
-    it "extracts text correctly" do
-      PDF::Reader.open(filename) do |reader|
-        page = reader.page(1)
-        # ClearScan writes a space glyph inside "ClearScan" and moves the next glyph back over it
-        expect(page.text).to eq("This document was scanned and then OCRd with Adobe ClearS can")
       end
     end
   end
