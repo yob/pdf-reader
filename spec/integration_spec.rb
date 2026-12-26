@@ -1169,7 +1169,9 @@ describe PDF::Reader, "integration specs" do
         receiver = PDF::Reader::RegisterReceiver.new
         @page.walk(receiver)
 
-        callbacks = receiver.series(:begin_inline_image, :begin_inline_image_data, :end_inline_image)
+        callbacks = receiver.series(
+          :begin_inline_image, :begin_inline_image_data, :end_inline_image
+        )
 
         # inline images should trigger 3 callbacks. The first with no args.
         expect(callbacks[0]).to eql(:name => :begin_inline_image, :args => [])
