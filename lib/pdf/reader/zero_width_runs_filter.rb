@@ -7,8 +7,7 @@ class PDF::Reader
   # signs and tone marks of Thai. They're drawn on the character before them, so they join its run
   class ZeroWidthRunsFilter
 
-    # Unicode classes the Thai and Lao vowel am (U+0E33 and U+0EB3) as letters, but they can be
-    # drawn on the consonant before them too
+    # Some characters have no width because they're drawn on top of the character before them
     COMBINING_MARKS = /\A[\p{M}\u0E33\u0EB3]+\z/ #: Regexp
 
     #: (Array[PDF::Reader::TextRun]) -> Array[PDF::Reader::TextRun]
