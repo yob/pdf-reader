@@ -1,3 +1,28 @@
+v2.18.0
+- Support UTF-8 text strings from PDF 2.0 in info, outlines, form fields, page labels and annotations (https://github.com/yob/pdf-reader/pull/682)
+- Reduce the risk of denial of service from malicious PDFs that exhaust memory or CPU
+  - https://github.com/yob/pdf-reader/pull/680 (CVE-2026-159134, GHSA-ch63-h7wf-rxf2)
+  - https://github.com/yob/pdf-reader/pull/691 (GHSA-gw54-prvv-3882)
+  - https://github.com/yob/pdf-reader/pull/701 (GHSA-8pfq-4m37-x9h7)
+- Improve text layout and spacing in Page#text
+  - https://github.com/yob/pdf-reader/pull/677
+  - https://github.com/yob/pdf-reader/pull/678
+  - https://github.com/yob/pdf-reader/pull/690
+  - https://github.com/yob/pdf-reader/pull/702
+- Fix text extraction for some fonts with unusual encodings, glyph names or ToUnicode CMaps
+  - https://github.com/yob/pdf-reader/pull/692
+  - https://github.com/yob/pdf-reader/pull/694
+  - https://github.com/yob/pdf-reader/pull/695
+  - https://github.com/yob/pdf-reader/pull/700
+- Fix decoding of some LZW, ASCII85 and xref streams
+  - https://github.com/yob/pdf-reader/pull/684
+  - https://github.com/yob/pdf-reader/pull/696
+  - https://github.com/yob/pdf-reader/pull/697
+  - https://github.com/yob/pdf-reader/pull/698
+- Fix parsing of content where a comment directly follows a token (https://github.com/yob/pdf-reader/pull/688)
+- Fix Page#width, #height and #origin when the MediaBox is an indirect object (https://github.com/yob/pdf-reader/pull/685)
+- Fix page rotation when Rotate is less than 0 or greater than 360 (https://github.com/yob/pdf-reader/pull/687)
+
 v2.17.0 (20th December 2026)
 - Add PDF::Reader#named_destinations (https://github.com/yob/pdf-reader/pull/646)
 - Add PDF::Reader#outlines (https://github.com/yob/pdf-reader/pull/647)
@@ -9,15 +34,15 @@ v2.17.0 (20th December 2026)
 - Add opt-in skip_invisible option to Page#text and Page#runs (https://github.com/yob/pdf-reader/pull/643)
 - Page#text uses Unicode superscript and subscript forms where possible, like "H₂O". Opt out with unicode_scripts: false (https://github.com/yob/pdf-reader/pull/674)
 - Accept IO-like objects without random access, like Zip::InputStream, by reading them into memory (https://github.com/yob/pdf-reader/pull/644)
-- Limit decoded streams to ~200Mb by default, configurable with the :max_stream_bytes option to PDF::Reader.new (CVE-2026-155159)
+- Limit decoded streams to ~200Mb by default, configurable with the :max_stream_bytes option to PDF::Reader.new (CVE-2026-155159, GHSA-5pv3-cj7j-2x53)
   - https://github.com/yob/pdf-reader/pull/625
   - https://github.com/yob/pdf-reader/pull/631
 - Reduce the risk of denial of service from malicious PDFs that exhaust memory or CPU
-  - https://github.com/yob/pdf-reader/pull/623 (CVE-2026-155652)
-  - https://github.com/yob/pdf-reader/pull/626 (CVE-2026-155650)
-  - https://github.com/yob/pdf-reader/pull/627 (CVE-2026-155651)
-  - https://github.com/yob/pdf-reader/pull/628 (CVE-2026-155649)
-  - https://github.com/yob/pdf-reader/pull/629 (CVE-2026-155158)
+  - https://github.com/yob/pdf-reader/pull/623 (CVE-2026-155652, GHSA-422v-w96h-7fwf)
+  - https://github.com/yob/pdf-reader/pull/626 (CVE-2026-155650, GHSA-3hcv-pcvp-4p4v)
+  - https://github.com/yob/pdf-reader/pull/627 (CVE-2026-155651, GHSA-cfvq-g9f3-26jg)
+  - https://github.com/yob/pdf-reader/pull/628 (CVE-2026-155649, GHSA-j68v-w98v-5pqv)
+  - https://github.com/yob/pdf-reader/pull/629 (CVE-2026-155158, GHSA-4f58-q683-746g)
   - https://github.com/yob/pdf-reader/pull/633
   - https://github.com/yob/pdf-reader/pull/634
   - https://github.com/yob/pdf-reader/pull/640
