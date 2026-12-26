@@ -6,7 +6,7 @@
 # has a context belong inside it.
 describe "spec/integration_spec.rb" do
   it "uses each fixture in only one context" do
-    source = File.read(File.expand_path("integration_spec.rb", __dir__))
+    source = File.read(File.expand_path("integration_spec.rb", __dir__), :encoding => "UTF-8")
     fixtures = source.scan(/pdf_spec_file\(\s*["']([^"']+)["']\s*\)/).flatten
     repeated = fixtures.group_by { |name| name }.select { |_, uses| uses.size > 1 }.keys
 
