@@ -43,11 +43,21 @@ describe PDF::Reader::ZeroWidthRunsFilter, ".exclude_zero_width_runs" do
     end
   end
 
-  context "when a combining mark isn't drawn next to the character before it" do
-    let(:runs) { [glyph(200, 40, "a"), glyph(10, 20, "\u0301", 0), glyph(10, 20, "b")] }
+  context "when combining marks are drawn up to a quarter em from the character before them" do
+    let(:runs) { [glyph(10, 20, "a"), glyph(19, 20, "\u0301", 0), glyph(7, 23, "\u0300", 0)] }
 
-    it "excludes the mark" do
-      expect(result.map(&:text)).to eq(["a", "b"])
+    it "adds the marks to the character" do
+      expect(result.map(&:text)).to eq(["a\u0301\u0300"])
+    end
+  end
+
+  context "when combining marks are drawn more than a quarter em from the character before them" do
+    let(:runs) {
+      [glyph(10, 20, "a"), glyph(19.5, 20, "\u0301", 0), glyph(6.5, 20, "\u0301", 0), glyph(10, 23.5, "\u0301", 0)]
+    }
+
+    it "excludes the marks" do
+      expect(result.map(&:text)).to eq(["a"])
     end
   end
 

@@ -26,14 +26,16 @@ class PDF::Reader
       kept
     end
 
-    # true when run is a combining mark that's drawn on base, or right next to it
+    # true when run is a combining mark that's drawn on base, or right next to it. Marks are
+    # usually within 0.03 em of their base, so a quarter em leaves room for rounding and kerning
     #
     #: (PDF::Reader::TextRun, PDF::Reader::TextRun) -> bool
     def self.mark_on?(base, run)
+      tolerance = base.font_size * 0.25
       # a broken ToUnicode CMap can result in text that isn't valid UTF-8
       run.text.valid_encoding? && COMBINING_MARKS === run.text &&
-        (run.y - base.y).abs < base.font_size &&
-        run.x.between?(base.x - base.font_size, base.endx + base.font_size)
+        (run.y - base.y).abs <= tolerance &&
+        run.x.between?(base.x - tolerance, base.endx + tolerance)
     end
   end
 end
