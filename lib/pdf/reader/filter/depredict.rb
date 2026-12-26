@@ -84,7 +84,7 @@ class PDF::Reader
         row = 0
         prev_row = data
         paeth, pa, pb, pc = 0, 0, 0, 0
-        unfiltered = []
+        unfiltered = String.new
         pos = 0
         until pos >= data.size do
           row_data = data[pos, scanline_length]
@@ -148,7 +148,7 @@ class PDF::Reader
           row += 1
         end
 
-        unfiltered.join("")
+        unfiltered
       end
 
       # A row length of zero or less stops the depredict loops advancing, so
