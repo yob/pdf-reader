@@ -51,6 +51,7 @@ module PDF
         @characters = []
         @actual_text = nil
         @actual_text_consumed = false
+        @actual_text_start = 0
       end
 
       def runs(opts = {})
@@ -135,10 +136,12 @@ module PDF
         if properties.is_a?(Hash) && properties[:ActualText]
           @actual_text = properties[:ActualText]
           @actual_text_consumed = false
+          @actual_text_start = @characters.size
         end
       end
 
       def end_marked_content
+        widen_actual_text_run if @actual_text_consumed
         @actual_text = nil
         @actual_text_consumed = false
       end
@@ -198,6 +201,26 @@ module PDF
           )
           @state.process_glyph_displacement(glyph_width, 0, word_space?(glyph_code))
         end
+      end
+
+      # ActualText is in the run of the first glyph it replaces, and the runs of the others are
+      # empty. Widen that run to cover the others on its line, or they'd leave a gap that looks
+      # like a space. Text that's only whitespace, like a tab drawn as dots, should stay a gap
+      #
+      #: () -> void
+      def widen_actual_text_run
+        run, *others = @characters.drop(@actual_text_start)
+        endx = others.select { |other| same_line?(run, other) }.map(&:endx).max
+        return if endx.nil? || endx <= run.endx || run.text.strip.empty?
+
+        @characters[@actual_text_start] = TextRun.new(
+          run.x, run.y, endx - run.x, run.font_size, run.text, run.rendering_mode
+        )
+      end
+
+      #: (PDF::Reader::TextRun, PDF::Reader::TextRun) -> bool
+      def same_line?(run, other)
+        other.y <= run.endy && other.endy >= run.y
       end
 
       # Word spacing depends on the character code in the string. Applying word

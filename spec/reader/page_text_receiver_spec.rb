@@ -118,4 +118,50 @@ describe PDF::Reader::PageTextReceiver do
     end
   end
 
+  context "with ActualText that replaces several glyphs" do
+    let(:page) do
+      double(
+        cache: {}, objects: PDF::Reader::ObjectHash.allocate,
+        fonts: { F1: { Subtype: :Type1, BaseFont: :Helvetica, Encoding: :WinAnsiEncoding } },
+        xobjects: {}, color_spaces: {}, rectangles: {}, rotate: 0
+      )
+    end
+    let(:receiver) { PDF::Reader::PageTextReceiver.new.tap { |receiver| receiver.page = page } }
+    let(:runs) { receiver.runs(rect: nil, merge: false) }
+
+    before do
+      receiver.begin_text_object
+      receiver.set_text_font_and_size(:F1, 10)
+    end
+
+    it "makes the run as wide as all of the glyphs" do
+      receiver.begin_marked_content_with_pl(:Span, { ActualText: "X" })
+      receiver.show_text("ABC")
+      receiver.end_marked_content
+
+      expect(runs.map(&:text)).to eql(["X"])
+      expect(runs.first.width).to be_within(0.01).of(6.67 + 6.67 + 7.22)
+    end
+
+    it "doesn't include glyphs on another line in the width" do
+      receiver.begin_marked_content_with_pl(:Span, { ActualText: "X" })
+      receiver.show_text("AB")
+      receiver.move_text_position(100, -20)
+      receiver.show_text("C")
+      receiver.end_marked_content
+
+      expect(runs.map(&:text)).to eql(["X"])
+      expect(runs.first.width).to be_within(0.01).of(6.67 + 6.67)
+    end
+
+    it "leaves a gap when a tab replaces a row of dots" do
+      receiver.begin_marked_content_with_pl(:Span, { ActualText: "\t" })
+      receiver.show_text("....")
+      receiver.end_marked_content
+
+      expect(runs.map(&:text)).to eql(["\t"])
+      expect(runs.first.width).to be_within(0.01).of(2.78)
+    end
+  end
+
 end
