@@ -124,11 +124,11 @@ describe PDF::Reader::ObjectHash do
 
     context "with cyclic or deeply nested indirect references" do
       def build_pdf(objs, trailer_extra = "")
-        out = "%PDF-1.4\n".dup
+        out = "%PDF-1.4\n".b
         positions = []
         objs.each_with_index do |body, i|
           positions << out.bytesize
-          out << "#{i + 1} 0 obj\n#{body}\nendobj\n"
+          out << "#{i + 1} 0 obj\n#{body}\nendobj\n".b
         end
         xref_pos = out.bytesize
         out << "xref\n0 #{objs.size + 1}\n0000000000 65535 f \n"
@@ -173,6 +173,69 @@ describe PDF::Reader::ObjectHash do
 
         expect(h[4]).to be_a(PDF::Reader::Stream)
         expect(h[4].data).to eq("BT ET")
+      end
+
+      # "BT ET" in rows of 5 columns, with PNG predictor "None"
+      let(:predicted) { Zlib::Deflate.deflate("\x00BT ET") }
+
+      def flate_stream(entries)
+        "<< /Length #{predicted.bytesize} #{entries} >>\nstream\n".b + predicted + "\nendstream".b
+      end
+
+      it "decodes a stream whose /DecodeParms is an indirect reference" do
+        io = build_pdf([
+          "<< /Type /Catalog >>",
+          flate_stream("/Filter /FlateDecode /DecodeParms 3 0 R"),
+          "<< /Predictor 12 /Columns 5 >>",
+        ])
+        h = PDF::Reader::ObjectHash.new(io)
+
+        expect(h[2].unfiltered_data).to eq("BT ET")
+      end
+
+      it "decodes a stream with indirect references in the /Filter and /DecodeParms arrays" do
+        io = build_pdf([
+          "<< /Type /Catalog >>",
+          flate_stream("/Filter [3 0 R] /DecodeParms [4 0 R]"),
+          "/FlateDecode",
+          "<< /Predictor 12 /Columns 5 >>",
+        ])
+        h = PDF::Reader::ObjectHash.new(io)
+
+        expect(h[2].unfiltered_data).to eq("BT ET")
+      end
+
+      it "decodes a stream with an indirect reference in the /DecodeParms dictionary" do
+        io = build_pdf([
+          "<< /Type /Catalog >>",
+          flate_stream("/Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 3 0 R >>"),
+          "5",
+        ])
+        h = PDF::Reader::ObjectHash.new(io)
+
+        expect(h[2].unfiltered_data).to eq("BT ET")
+      end
+
+      it "keeps a reference to a stream in the /DecodeParms dictionary" do
+        io = build_pdf([
+          "<< /Type /Catalog >>",
+          "<< /Length 5 /Filter /JBIG2Decode /DecodeParms << /JBIG2Globals 3 0 R >> >>\n" \
+            "stream\nBT ET\nendstream",
+          "<< /Length 5 >>\nstream\nBT ET\nendstream",
+        ])
+        h = PDF::Reader::ObjectHash.new(io)
+
+        expect(h[2].hash[:DecodeParms]).to eq(JBIG2Globals: PDF::Reader::Reference.new(3, 0))
+      end
+
+      it "raises MalformedPDFError when a stream's /DecodeParms references itself" do
+        io = build_pdf([
+          "<< /Type /Catalog >>",
+          "<< /Length 5 /Filter /FlateDecode /DecodeParms 2 0 R >>\nstream\nBT ET\nendstream",
+        ])
+        h = PDF::Reader::ObjectHash.new(io)
+
+        expect { h[2] }.to raise_error(PDF::Reader::MalformedPDFError, /unexpected stream/)
       end
 
       it "raises MalformedPDFError when a stream's /Length references itself" do

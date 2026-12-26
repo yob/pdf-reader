@@ -73,7 +73,7 @@ class PDF::Reader
           if hash[:DecodeParms].is_a?(Hash)
             options = [hash[:DecodeParms]]
           else
-            options = hash[:DecodeParms]
+            options = hash[:DecodeParms] || []
           end
         end
 
