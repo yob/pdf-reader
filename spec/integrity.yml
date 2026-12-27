@@ -521,12 +521,18 @@ data/standard_font_with_a_difference.pdf:
 data/standard_font_with_no_difference.pdf:
   :bytes: 856
   :md5: 1d59995aefe22d8a8859c1c217dddcc9
+data/stream-with-float-length.pdf:
+  :bytes: 859
+  :md5: 0096fd13b7f7c52ece93ba695fc85d4e
 data/stream-with-indirect-decode-parms.pdf:
   :bytes: 1095
   :md5: 4122a022fc853e49d9901f48332a88f1
 data/stream-with-indirect-filters.pdf:
   :bytes: 1089
   :md5: 1c3a3b5454d39a5ee6886ef3e81cc266
+data/stream-with-length-and-filter-in-object-stream.pdf:
+  :bytes: 913
+  :md5: b47c2ebd734e981b9078c7ab9513052a
 data/sub_superscripts.pdf:
   :bytes: 1322
   :md5: 5776a418449e43bc619fce21dd902d76

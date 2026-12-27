@@ -2396,6 +2396,30 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "Content stream with a float length" do
+    let(:filename) { pdf_spec_file("stream-with-float-length") }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to eql(
+          "The content stream for this page has a float length"
+        )
+      end
+    end
+  end
+
+  context "Content stream with indirect objects for length and filter in an object stream" do
+    let(:filename) { pdf_spec_file("stream-with-length-and-filter-in-object-stream") }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to eql(
+          "The length and filter for this content stream are in an object stream"
+        )
+      end
+    end
+  end
+
   context "PDF with text outside the CropBox and MediaBox" do
     let(:filename) { pdf_spec_file("text_outside_cropbox_and_mediabox") }
 
