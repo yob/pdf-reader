@@ -153,7 +153,13 @@ class PDF::Reader
         raise MalformedPDFError, "unexpected stream object" unless allow_stream
         raise MalformedPDFError, "PDF malformed, missing stream length" unless obj.has_key?(:Length)
 
-        length = block ? block.call(obj) : (obj[:Length] || 0)
+        length = if obj[:Length].is_a?(Integer)
+          obj[:Length]
+        elsif obj[:Length].is_a?(PDF::Reader::Reference) && block
+          block.call(obj[:Length])
+        else
+          raise MalformedPDFError, "Unable to parse stream length"
+        end
         stream(obj, length)
       else
         obj
