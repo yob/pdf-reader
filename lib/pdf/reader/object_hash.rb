@@ -554,9 +554,10 @@ class PDF::Reader
         end
         if obj.is_a?(PDF::Reader::Stream)
           # Consumers working with a PDF::Reader::Stream needs some key items in the dict to be
-          # resolved and never indirect. Particularly Length, Filter, and DecodeParams, so they
-          # don't point to another object stream
-          obj.hash.merge!(resolve_stream_dict_essentials(obj.hash, allow_object_stream: false))
+          # resolved and never indirect. Particularly Length, Filter, and DecodeParams
+          obj.hash.merge!(
+            resolve_stream_dict_essentials(obj.hash, allow_object_stream: allow_object_stream)
+          )
         end
         decrypt(key, obj)
       end
