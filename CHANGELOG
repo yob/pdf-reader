@@ -1,4 +1,4 @@
-v2.18.0
+v2.18.0 (27th December 2026)
 - Support UTF-8 text strings from PDF 2.0 in info, outlines, form fields, page labels and annotations (https://github.com/yob/pdf-reader/pull/682)
 - Reduce the risk of denial of service from malicious PDFs that exhaust memory or CPU
   - https://github.com/yob/pdf-reader/pull/680 (CVE-2026-159134, GHSA-ch63-h7wf-rxf2)
@@ -9,6 +9,8 @@ v2.18.0
   - https://github.com/yob/pdf-reader/pull/678
   - https://github.com/yob/pdf-reader/pull/690
   - https://github.com/yob/pdf-reader/pull/702
+  - https://github.com/yob/pdf-reader/pull/707
+  - https://github.com/yob/pdf-reader/pull/715
 - Fix text extraction for some fonts with unusual encodings, glyph names or ToUnicode CMaps
   - https://github.com/yob/pdf-reader/pull/692
   - https://github.com/yob/pdf-reader/pull/694
@@ -19,9 +21,13 @@ v2.18.0
   - https://github.com/yob/pdf-reader/pull/696
   - https://github.com/yob/pdf-reader/pull/697
   - https://github.com/yob/pdf-reader/pull/698
+  - https://github.com/yob/pdf-reader/pull/714
+- Fix parsing of streams whose Length, Filter or DecodeParms are indirect objects (https://github.com/yob/pdf-reader/pull/710)
+- Fix PDF::Reader#info when its values are indirect objects (https://github.com/yob/pdf-reader/pull/708)
 - Fix parsing of content where a comment directly follows a token (https://github.com/yob/pdf-reader/pull/688)
 - Fix Page#width, #height and #origin when the MediaBox is an indirect object (https://github.com/yob/pdf-reader/pull/685)
 - Fix page rotation when Rotate is less than 0 or greater than 360 (https://github.com/yob/pdf-reader/pull/687)
+- Fix missing text on rotated pages when the CropBox or MediaBox doesn't start at 0,0 (https://github.com/yob/pdf-reader/pull/711)
 
 v2.17.0 (20th December 2026)
 - Add PDF::Reader#named_destinations (https://github.com/yob/pdf-reader/pull/646)
