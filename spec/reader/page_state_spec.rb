@@ -217,6 +217,42 @@ describe PDF::Reader::PageState do
     end
   end
 
+  describe "#font_size" do
+    let!(:state)  {PDF::Reader::PageState.new(page) }
+
+    before do
+      state.begin_text_object
+      state.set_text_font_and_size(:Test, 12)
+    end
+
+    [0, 30, 45, 90, 135, 180, 270, 315].each do |degrees|
+      it "isn't changed by text rotated #{degrees} degrees" do
+        sin, cos = Math.sin(degrees * Math::PI / 180), Math.cos(degrees * Math::PI / 180)
+        state.set_text_matrix_and_text_line_matrix(cos, sin, -sin, cos, 100, 200)
+
+        expect(state.font_size).to be_within(0.0001).of(12)
+      end
+    end
+
+    it "is scaled by the text matrix" do
+      state.set_text_matrix_and_text_line_matrix(2, 0, 0, 2, 100, 200)
+
+      expect(state.font_size).to eq(24)
+    end
+
+    it "isn't changed by slanted text" do
+      state.set_text_matrix_and_text_line_matrix(1, 0, 0.33, 1, 100, 200)
+
+      expect(state.font_size).to eq(12)
+    end
+
+    it "isn't changed by horizontal scaling" do
+      state.set_horizontal_text_scaling(0)
+
+      expect(state.font_size).to eq(12)
+    end
+  end
+
   describe "#move_text_position" do
     context "with an empty page" do
       let!(:state)  {PDF::Reader::PageState.new(page) }

@@ -128,9 +128,15 @@ class PDF::Reader
 
       def font_size
         @font_size ||= begin
-                         bl = trm_transform_point(Point::ZERO_ZERO)
-                         tr = trm_transform_point(Point::ONE_ONE)
-                         (bl.y - tr.y).abs.round(10)
+                         trm = text_rendering_matrix
+                         baseline = Math.hypot(trm.a, trm.b)
+                         if baseline.zero?
+                           Math.hypot(trm.c, trm.d).round(10)
+                         else
+                           # the height of the text at a right angle to its baseline, so that it
+                           # is the same at any rotation and isn't changed by a slant
+                           (((trm.a * trm.d) - (trm.b * trm.c)) / baseline).abs.round(10)
+                         end
                        end
       end
 
@@ -423,7 +429,7 @@ class PDF::Reader
         @text_matrix.prepend_translation!(tx, ty)
         @text_rendering_matrix = nil # invalidate cached value
         # we used to invalidate @font_size here too, but it's not required
-        # font_size depends only on trm.b/trm.d (scale/rotation), not trm.e/f (translation),
+        # font_size depends only on trm.a/b/c/d (scale/rotation), not trm.e/f (translation),
         # so it remains valid after a glyph displacement and does not need invalidation
       end
 
