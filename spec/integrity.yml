@@ -11,6 +11,9 @@ data/TJ_starts_with_a_number.pdf:
 data/actual_text_marked_content.pdf:
   :bytes: 6651
   :md5: 3fa1e5422adb93486eaad8a75bd3323c
+data/actual_text_several_glyphs.pdf:
+  :bytes: 642
+  :md5: d949dc54ad842e0e3c09e433652f8e58
 data/adobe_sample.pdf:
   :bytes: 378345
   :md5: 07ab19345bfd5d22af6301a5751f94c2
