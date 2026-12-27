@@ -75,11 +75,13 @@ class PDF::Reader
       @trailer     = @xref.trailer #: Hash[Symbol, untyped]
       @cache       = opts[:cache] || PDF::Reader::ObjectCache.new #: PDF::Reader::ObjectCache
       @sec_handler = NullSecurityHandler.new #: securityHandler
+      encrypt = deref(trailer[:Encrypt])
       @sec_handler = SecurityHandlerFactory.build(
-        deref(trailer[:Encrypt]),
+        encrypt,
         deref(trailer[:ID]),
         opts[:password]
       )
+      @cleartext_metadata = cleartext_metadata?(encrypt) #: bool
       @page_references = nil #: Array[PDF::Reader::Reference | Hash[Symbol, untyped]]?
       @object_streams = nil #: Hash[PDF::Reader::Reference, PDF::Reader::ObjectStream]?
     end
@@ -727,9 +729,7 @@ class PDF::Reader
     def decrypt(ref, obj)
       case obj
       when PDF::Reader::Stream then
-        # PDF 32000-1:2008 7.5.8.2: "The cross-reference stream shall not be encrypted [...]."
-        # Therefore we shouldn't try to decrypt it.
-        obj.data = sec_handler.decrypt(obj.data, ref) unless obj.hash[:Type] == :XRef
+        obj.data = sec_handler.decrypt(obj.data, ref) unless cleartext_stream?(obj.hash)
         obj
       when Hash                then
         arr = obj.map { |key,val| [key, decrypt(ref, val)] }
@@ -743,6 +743,29 @@ class PDF::Reader
       else
         obj
       end
+    end
+
+    # Some streams are stored in the clear, even when the rest of the file is encrypted.
+    #
+    #: (Hash[Symbol, untyped]) -> bool
+    def cleartext_stream?(dict)
+      # PDF 32000-1:2008 7.5.8.2: "The cross-reference stream shall not be encrypted [...]."
+      return true if dict[:Type] == :XRef
+      return true if dict[:Type] == :Metadata && @cleartext_metadata
+
+      # PDF 32000-1:2008 7.4.10: a Crypt filter must come first, and it's Identity by default
+      return false unless Array(dict[:Filter]).first == :Crypt
+      parms = dict[:DecodeParms]
+      parms = parms.first if parms.is_a?(Array)
+      !parms.is_a?(Hash) || parms.fetch(:Name, :Identity) == :Identity
+    end
+
+    # EncryptMetadata only has a meaning from version 4 of the encryption algorithm
+    #
+    #: (untyped) -> bool
+    def cleartext_metadata?(encrypt)
+      encrypt.is_a?(Hash) && encrypt.fetch(:V, 0).to_i >= 4 &&
+        encrypt[:EncryptMetadata].to_s == "false"
     end
 
     #: (?Integer) -> PDF::Reader::Buffer
