@@ -67,15 +67,8 @@ class PDF::Reader
       @udata = data.dup
 
       if hash.has_key?(:Filter)
-        options = []
-
-        if hash.has_key?(:DecodeParms)
-          if hash[:DecodeParms].is_a?(Hash)
-            options = [hash[:DecodeParms]]
-          else
-            options = hash[:DecodeParms]
-          end
-        end
+        parms = hash[:DecodeParms]
+        options = parms.is_a?(Hash) ? [parms] : Array(parms)
 
         filters = Array(hash[:Filter])
         if filters.size > MAX_FILTERS
