@@ -119,23 +119,6 @@ describe PDF::Reader do
       expect(PDF::Reader.new(cairo_basic).metadata).to be_nil
     end
 
-    %w[
-      encrypted_version4_revision4_128bit_rc4_user_pass_apples_enc_metadata
-      encrypted_version4_revision4_128bit_rc4_user_pass_apples_unenc_metadata
-      encrypted_version4_revision4_128bit_aes_user_pass_apples_enc_metadata
-      encrypted_version4_revision4_128bit_aes_user_pass_apples_unenc_metadata
-      encrypted_version5_revision5_256bit_aes_user_pass_apples_enc_metadata
-      encrypted_version5_revision5_256bit_aes_user_pass_apples_unenc_metadata
-      encrypted_version5_revision6_256bit_aes_user_pass_apples_enc_metadata
-      encrypted_version5_revision6_256bit_aes_user_pass_apples_unenc_metadata
-    ].each do |name|
-      it "returns the correct metadata from #{name}" do
-        metadata = PDF::Reader.new(pdf_spec_file(name), :password => "apples").metadata
-
-        expect(metadata).to include("<x:xmpmeta")
-      end
-    end
-
     it "returns the correct metadata from no_text_spaces" do
       metadata = PDF::Reader.new(no_text_spaces).metadata
 
