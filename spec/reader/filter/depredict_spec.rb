@@ -31,30 +31,20 @@ describe PDF::Reader::Filter::Depredict do
       end
 
       context "with missing Colors" do
-        let(:options) { { Predictor: 2, BitsPerComponent: 8, Columns: 3} }
-        let(:data) { "123" }
+        let(:options) { { Predictor: 2, BitsPerComponent: 8, Columns: 3 } }
+        let(:data) { [10, 5, 251, 20, 1, 1].pack("C*") }
 
-        it "raises an error" do
-          expect {
-            result
-          }.to raise_error(
-            PDF::Reader::MalformedPDFError,
-            "TIFF predictor requires Colors to be set"
-          )
+        it "uses the default of 1" do
+          expect(result).to eql([10, 15, 10, 20, 21, 22].pack("C*"))
         end
       end
 
       context "with missing Columns" do
-        let(:options) { { Predictor: 2, BitsPerComponent: 8, Colors: 3} }
-        let(:data) { "123" }
+        let(:options) { { Predictor: 2, BitsPerComponent: 8, Colors: 3 } }
+        let(:data) { [10, 20, 30, 5, 5, 5].pack("C*") }
 
-        it "raises an error" do
-          expect {
-            result
-          }.to raise_error(
-            PDF::Reader::MalformedPDFError,
-            "TIFF predictor requires Columns to be set"
-          )
+        it "uses the default of 1" do
+          expect(result).to eql([10, 20, 30, 5, 5, 5].pack("C*"))
         end
       end
 
@@ -99,6 +89,15 @@ describe PDF::Reader::Filter::Depredict do
     end
 
     context "png (Predictor: 10,11,12,13,14,15)" do
+
+      context "with missing Colors and Columns" do
+        let(:options) { { Predictor: 12 } }
+        let(:data) { [0, 10, 2, 5, 2, 251].pack("C*") }
+
+        it "uses the default of 1" do
+          expect(result).to eql([10, 15, 10].pack("C*"))
+        end
+      end
 
       context "with input that has one row for each filter type" do
         let(:options) { { Predictor: 12,Colors: 3, Columns: 3 } }
