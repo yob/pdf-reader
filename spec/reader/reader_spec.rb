@@ -103,6 +103,15 @@ describe PDF::Reader do
       expect(info[:Producer].encoding).to     eql Encoding::UTF_8
       expect(info[:CreationDate].encoding).to eql Encoding::UTF_8
     end
+
+    it "returns the values from a file that stores each one as an indirect object" do
+      info = PDF::Reader.new(pdf_spec_file("gh-232")).info
+
+      expect(info[:Title]).to eql "Hoe"
+      expect(info[:Author]).to eql "Ryan Davis"
+      expect(info[:Producer]).to eql "Mac OS X 10.6.2 Quartz PDFContext"
+      expect(info[:CreationDate]).to eql "D:20091209001746Z00'00'"
+    end
   end
 
   describe "#metadata" do

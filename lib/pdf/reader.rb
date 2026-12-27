@@ -143,6 +143,8 @@ module PDF
     #: () -> Hash[untyped, untyped]?
     def info
       dict = @objects.deref_hash(@objects.trailer[:Info]) || {}
+      # the values can be indirect objects, like in PDFs made on macOS 10.14 and older
+      dict = Hash[dict.map { |key, value| [key, @objects.deref(value)] }]
       EncodingUtils.obj_to_utf8(dict)
     end
 
