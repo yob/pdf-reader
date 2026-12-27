@@ -503,6 +503,9 @@ data/rotate-minus-90.pdf:
 data/rotate-then-undo.pdf:
   :bytes: 1191
   :md5: c14ac0c2669d63988c07c71f75c28b39
+data/rotated_pages_with_offset_boxes.pdf:
+  :bytes: 2866
+  :md5: 04e333fd84af9e6e0279172bf5d66a54
 data/rotated_text.pdf:
   :bytes: 936
   :md5: 86ba3d60315a0986c9a06d6d313dab6f
