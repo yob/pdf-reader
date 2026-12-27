@@ -51,8 +51,9 @@ class PDF::Reader
     #
     #: (?String) -> String
     def key(pass = "")
-      encrypt_key   = auth_owner_pass(pass)
-      encrypt_key ||= auth_user_pass(pass)
+      pass_bytes    = EncodingUtils.string_to_pdfdoc(pass)
+      encrypt_key   = auth_owner_pass(pass_bytes)
+      encrypt_key ||= auth_user_pass(pass_bytes)
 
       raise PDF::Reader::EncryptedPDFError, "Invalid password (#{pass})" if encrypt_key.nil?
       encrypt_key

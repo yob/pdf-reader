@@ -170,4 +170,21 @@ describe PDF::Reader::EncodingUtils do
       end
     end
   end
+
+  describe ".string_to_pdfdoc" do
+    it "converts a UTF-8 string to PDFDocEncoding" do
+      result = PDF::Reader::EncodingUtils.string_to_pdfdoc("aä€")
+      expect(result).to eql("a\xE4\xA0".b)
+    end
+
+    it "returns the bytes of a string with a character that isn't in PDFDocEncoding" do
+      result = PDF::Reader::EncodingUtils.string_to_pdfdoc("äя")
+      expect(result).to eql("äя".b)
+    end
+
+    it "returns the bytes of a string that isn't valid UTF-8" do
+      result = PDF::Reader::EncodingUtils.string_to_pdfdoc("a\xE4")
+      expect(result).to eql("a\xE4".b)
+    end
+  end
 end
