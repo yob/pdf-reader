@@ -108,6 +108,31 @@ describe PDF::Reader::Page do
         )
       end
     end
+
+    context "rotated pages with a CropBox or MediaBox away from 0,0" do
+      let!(:browser) { PDF::Reader.new(pdf_spec_file("rotated_pages_with_offset_boxes")) }
+
+      it "rotates the boxes around 0,0, like the text" do
+        expect(browser.pages.first(3).map { |page| page.rectangles[:CropBox].to_a }).to eq([
+          [100, -400, 500, -100],
+          [-400, -500, -100, -100],
+          [-500, 100, -100, 400],
+        ])
+        expect(browser.pages.last(3).map { |page| page.rectangles[:MediaBox].to_a }).to eq([
+          [100, -712, 892, -100],
+          [-712, -892, -100, -100],
+          [-892, 100, -100, 712],
+        ])
+      end
+
+      it "keeps origin, width and height in line with the MediaBox" do
+        browser.pages.each do |page|
+          mediabox = page.rectangles[:MediaBox]
+          expect(page.origin).to eq(mediabox.bottom_left)
+          expect([page.width, page.height]).to eq([mediabox.width, mediabox.height])
+        end
+      end
+    end
   end
 
   describe "#walk" do

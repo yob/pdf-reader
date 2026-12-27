@@ -1389,6 +1389,28 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with rotated pages that have a CropBox or MediaBox away from 0,0" do
+    let(:filename) { pdf_spec_file("rotated_pages_with_offset_boxes") }
+
+    [
+      [1, 90, "CropBox"],
+      [2, 180, "CropBox"],
+      [3, 270, "CropBox"],
+      [4, 90, "MediaBox"],
+      [5, 180, "MediaBox"],
+      [6, 270, "MediaBox"],
+    ].each do |number, degrees, box|
+      it "extracts the text inside the #{box} when the page is rotated #{degrees} degrees" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.page(number).text.split(/\n+/)).to eq([
+            "First line, Rotate is #{degrees}",
+            "Last line, #{box} is not at 0,0",
+          ])
+        end
+      end
+    end
+  end
+
   context "PDF with rotated text" do
     let(:filename) { pdf_spec_file("rotated_text") }
 
