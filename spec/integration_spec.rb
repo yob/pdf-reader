@@ -1287,6 +1287,17 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with ActualText that replaces several glyphs" do
+    let(:filename) { pdf_spec_file("actual_text_several_glyphs") }
+
+    it "doesn't add a space after the glyphs" do
+      PDF::Reader.open(filename) do |reader|
+        page = reader.page(1)
+        expect(page.text).to eq("Wait…what?")
+      end
+    end
+  end
+
   context "PDF that uses a standatd font and a ligature" do
     let(:filename) { pdf_spec_file("standard_font_with_a_difference") }
 
