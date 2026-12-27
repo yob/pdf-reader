@@ -555,17 +555,36 @@ class PDF::Reader
       end
     end
 
-    # Resolve indirect /Length and /Filter references for a stream dictionary without
-    # allowing those references to point to another stream.
+    # Resolve indirect /Length, /Filter and /DecodeParms references for a stream dictionary
+    # without allowing those references to point to another stream. /Filter and /DecodeParms
+    # can be arrays with indirect entries too. Values inside a /DecodeParms dictionary are left
+    # alone, because some of them (eg. /JBIG2Globals) are references to streams.
     #: (Hash[Symbol, untyped], allow_object_stream: bool) -> Integer?
     def resolve_stream_dict(dict, allow_object_stream:)
       raw_length = deref_stream_attribute(dict[:Length], allow_object_stream: allow_object_stream)
       length = cast_to_integer(raw_length)
       if dict[:Filter]
         raw_filter = deref_stream_attribute(dict[:Filter], allow_object_stream: allow_object_stream)
-        dict[:Filter] = cast_to_name_or_array(raw_filter)
+        dict[:Filter] = deref_stream_attribute_items(
+          cast_to_name_or_array(raw_filter), allow_object_stream: allow_object_stream
+        )
+      end
+      if dict[:DecodeParms]
+        raw_parms = deref_stream_attribute(
+          dict[:DecodeParms], allow_object_stream: allow_object_stream
+        )
+        dict[:DecodeParms] = deref_stream_attribute_items(
+          raw_parms, allow_object_stream: allow_object_stream
+        )
       end
       length
+    end
+
+    #: (untyped, allow_object_stream: bool) -> untyped
+    def deref_stream_attribute_items(value, allow_object_stream:)
+      return value unless value.is_a?(Array)
+
+      value.map { |item| deref_stream_attribute(item, allow_object_stream: allow_object_stream) }
     end
 
     #: (untyped, allow_object_stream: bool) -> untyped
