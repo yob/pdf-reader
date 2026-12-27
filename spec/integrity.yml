@@ -521,6 +521,9 @@ data/standard_font_with_a_difference.pdf:
 data/standard_font_with_no_difference.pdf:
   :bytes: 856
   :md5: 1d59995aefe22d8a8859c1c217dddcc9
+data/stream-with-indirect-decode-parms.pdf:
+  :bytes: 1052
+  :md5: 3dff1beea63c79da557f4edb40c01ab2
 data/stream-with-indirect-filters.pdf:
   :bytes: 1089
   :md5: 1c3a3b5454d39a5ee6886ef3e81cc266

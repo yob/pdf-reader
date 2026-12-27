@@ -2384,6 +2384,18 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "Content stream with indirect objects for a filter and decode parms" do
+    let(:filename) { pdf_spec_file("stream-with-indirect-decode-parms") }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to eql(
+          "The content stream for this page has an indirect filter and indirect decode parms"
+        )
+      end
+    end
+  end
+
   context "PDF with text outside the CropBox and MediaBox" do
     let(:filename) { pdf_spec_file("text_outside_cropbox_and_mediabox") }
 
