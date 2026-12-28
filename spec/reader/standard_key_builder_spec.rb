@@ -4,7 +4,7 @@
 describe PDF::Reader::StandardKeyBuilder do
   describe "#key" do
     context "with passwords that have accented letters" do
-      # from a file that qpdf encrypted with the user password pässwörd and owner password öwner
+      # from a file encrypted with the user password pässwörd and owner password öwner
       let(:builder) {
         PDF::Reader::StandardKeyBuilder.new(
           key_length: 40,
@@ -33,6 +33,34 @@ describe PDF::Reader::StandardKeyBuilder do
         expect { builder.key("wröng") }.to raise_error(
           PDF::Reader::EncryptedPDFError, "Invalid password (wröng)"
         )
+      end
+    end
+
+    context "with accented passwords that were encrypted as UTF-8 bytes" do
+      # from a file encrypted with the UTF-8 bytes of the user password pässwörd and owner
+      # password öwnér, as Ghostscript and pypdf do
+      let(:builder) {
+        PDF::Reader::StandardKeyBuilder.new(
+          key_length: 128,
+          revision: 3,
+          owner_key: [
+            "ae9dcdf0a304b782d17b04448b845c1d3367f09f6f9af2d45ce3d6ed35f66584"
+          ].pack("H*"),
+          user_key: [
+            "25ad1e67dc343fe99f622837c427bf0d0122456a91bae5134273a6db134c87c4"
+          ].pack("H*"),
+          permissions: -4,
+          file_id: ["837f777419ea83f816b784a541956b43"].pack("H*"),
+        )
+      }
+      let(:expected) { ["db9bd85c1ba23dad9545d4370d8b13be"].pack("H*") }
+
+      it "returns the key for the user password" do
+        expect(builder.key("pässwörd")).to eql(expected)
+      end
+
+      it "returns the key for the owner password" do
+        expect(builder.key("öwnér")).to eql(expected)
       end
     end
   end

@@ -4,7 +4,7 @@
 describe PDF::Reader::KeyBuilderV5 do
   describe "#key" do
     context "with passwords that have accented letters" do
-      # from a file that qpdf encrypted with the user password pässwörd and owner password öwner
+      # from a file encrypted with the user password pässwörd and owner password öwner
       let(:builder) {
         PDF::Reader::KeyBuilderV5.new(
           owner_key: [

@@ -69,9 +69,9 @@ module PDF
         new.string_to_utf8(str)
       end
 
-      #: (String) -> String
-      def self.string_to_pdfdoc(str)
-        new.string_to_pdfdoc(str)
+      #: (String, ?strip_unmappable: bool) -> String
+      def self.string_to_pdfdoc(str, strip_unmappable: false)
+        new.string_to_pdfdoc(str, strip_unmappable: strip_unmappable)
       end
 
       # Recursively convert Hashes, Arrays, and Strings to UTF-8
@@ -107,15 +107,23 @@ module PDF
         end
       end
 
-      # Convert a UTF-8 String to PDFDocEncoding. The bytes are returned untouched if the string
-      # isn't valid, or has a character that doesn't exist in PDFDocEncoding
+      # Convert a UTF-8 String to PDFDocEncoding, and return it as a binary String. The bytes are
+      # returned untouched if the string isn't valid.
       #
-      #: (String) -> String
-      def string_to_pdfdoc(str)
+      # When the string has a character that doesn't exist in PDFDocEncoding, the bytes are
+      # returned untouched, or with strip_unmappable: true, those characters are removed.
+      #
+      #: (String, ?strip_unmappable: bool) -> String
+      def string_to_pdfdoc(str, strip_unmappable: false)
         return str.b unless str.valid_encoding?
 
         bytes = str.codepoints.map { |c| PDFDOC_CODEPOINTS.key(c) || c }
-        bytes.all? { |byte| byte < 256 } ? bytes.pack("C*") : str.b
+        mappable = bytes.select { |byte| byte < 256 }
+        if mappable.size == bytes.size || strip_unmappable
+          mappable.pack("C*")
+        else
+          str.b
+        end
       end
 
       private

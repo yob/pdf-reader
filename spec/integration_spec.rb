@@ -439,6 +439,20 @@ describe PDF::Reader, "integration specs" do
       end
     end
 
+    context "with passes that end in a character PDFDocEncoding doesn't have" do
+      it "opens the file with the user pass" do
+        PDF::Reader.open(filename, :password => "applesя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+
+      it "opens the file with the owner pass" do
+        PDF::Reader.open(filename, :password => "passwordя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+    end
+
     context "permissions" do
       it "reports what the document allows" do
         PDF::Reader.open(filename, :password => "apples") do |reader|
@@ -449,6 +463,41 @@ describe PDF::Reader, "integration specs" do
             :extract_for_accessibility? => false, :assemble? => false
           )
         end
+      end
+    end
+  end
+
+  context "encrypted_version1_revision2_40bit_rc4_user_pass_accented" do
+    let(:filename) { pdf_spec_file("encrypted_version1_revision2_40bit_rc4_user_pass_accented") }
+    let(:text) {
+      "This sample file is encrypted with a user password.\n" \
+      "User password: pässwörd\n" \
+      "Owner password: öwnér"
+    }
+
+    context "with the user pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "pässwörd") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the owner pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "öwnér") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the wrong pass" do
+      it "raises an exception" do
+        expect {
+          PDF::Reader.open(filename, :password => "wrönğ") do |reader|
+            reader.page(1).text
+          end
+        }.to raise_error(PDF::Reader::EncryptedPDFError)
       end
     end
   end
@@ -617,6 +666,20 @@ describe PDF::Reader, "integration specs" do
       end
     end
 
+    context "with passes that end in a character PDFDocEncoding doesn't have" do
+      it "opens the file with the user pass" do
+        PDF::Reader.open(filename, :password => "applesя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+
+      it "opens the file with the owner pass" do
+        PDF::Reader.open(filename, :password => "passwordя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+    end
+
     context "permissions" do
       it "reports what the document allows" do
         PDF::Reader.open(filename, :password => "apples") do |reader|
@@ -627,6 +690,41 @@ describe PDF::Reader, "integration specs" do
             :extract_for_accessibility? => true, :assemble? => false
           )
         end
+      end
+    end
+  end
+
+  context "encrypted_version2_revision3_128bit_rc4_user_pass_accented" do
+    let(:filename) { pdf_spec_file("encrypted_version2_revision3_128bit_rc4_user_pass_accented") }
+    let(:text) {
+      "This sample file is encrypted with a user password.\n" \
+      "User password: pässwörd\n" \
+      "Owner password: öwnér"
+    }
+
+    context "with the user pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "pässwörd") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the owner pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "öwnér") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the wrong pass" do
+      it "raises an exception" do
+        expect {
+          PDF::Reader.open(filename, :password => "wrönğ") do |reader|
+            reader.page(1).text
+          end
+        }.to raise_error(PDF::Reader::EncryptedPDFError)
       end
     end
   end
@@ -673,6 +771,20 @@ describe PDF::Reader, "integration specs" do
             :CreationDate=>"D:20110814231057+10'00'",
             :ModDate=>"D:20170114125054+11'00'"
           )
+        end
+      end
+    end
+
+    context "with passes that end in a character PDFDocEncoding doesn't have" do
+      it "opens the file with the user pass" do
+        PDF::Reader.open(filename, :password => "applesя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+
+      it "opens the file with the owner pass" do
+        PDF::Reader.open(filename, :password => "passwordя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
         end
       end
     end
@@ -732,6 +844,20 @@ describe PDF::Reader, "integration specs" do
             :CreationDate=>"D:20110814231057+10'00'",
             :ModDate => "D:20170114125141+11'00'"
           )
+        end
+      end
+    end
+
+    context "with passes that end in a character PDFDocEncoding doesn't have" do
+      it "opens the file with the user pass" do
+        PDF::Reader.open(filename, :password => "applesя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+
+      it "opens the file with the owner pass" do
+        PDF::Reader.open(filename, :password => "passwordя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
         end
       end
     end
@@ -798,6 +924,20 @@ describe PDF::Reader, "integration specs" do
 
     end
 
+    context "with passes that end in a character PDFDocEncoding doesn't have" do
+      it "opens the file with the user pass" do
+        PDF::Reader.open(filename, :password => "applesя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+
+      it "opens the file with the owner pass" do
+        PDF::Reader.open(filename, :password => "passwordя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+    end
+
     context "permissions" do
       it "reports what the document allows" do
         PDF::Reader.open(filename, :password => "apples") do |reader|
@@ -861,6 +1001,20 @@ describe PDF::Reader, "integration specs" do
 
     end
 
+    context "with passes that end in a character PDFDocEncoding doesn't have" do
+      it "opens the file with the user pass" do
+        PDF::Reader.open(filename, :password => "applesя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+
+      it "opens the file with the owner pass" do
+        PDF::Reader.open(filename, :password => "passwordя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+    end
+
     context "permissions" do
       it "reports what the document allows" do
         PDF::Reader.open(filename, :password => "apples") do |reader|
@@ -871,6 +1025,41 @@ describe PDF::Reader, "integration specs" do
             :extract_for_accessibility? => true, :assemble? => false
           )
         end
+      end
+    end
+  end
+
+  context "encrypted_version4_revision4_128bit_aes_user_pass_accented" do
+    let(:filename) { pdf_spec_file("encrypted_version4_revision4_128bit_aes_user_pass_accented") }
+    let(:text) {
+      "This sample file is encrypted with a user password.\n" \
+      "User password: pässwörd\n" \
+      "Owner password: öwnér"
+    }
+
+    context "with the user pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "pässwörd") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the owner pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "öwnér") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the wrong pass" do
+      it "raises an exception" do
+        expect {
+          PDF::Reader.open(filename, :password => "wrönğ") do |reader|
+            reader.page(1).text
+          end
+        }.to raise_error(PDF::Reader::EncryptedPDFError)
       end
     end
   end
@@ -1000,6 +1189,41 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "encrypted_version5_revision5_256bit_aes_user_pass_accented" do
+    let(:filename) { pdf_spec_file("encrypted_version5_revision5_256bit_aes_user_pass_accented") }
+    let(:text) {
+      "This sample file is encrypted with a user password.\n" \
+      "User password: pässwörd\n" \
+      "Owner password: öwnér"
+    }
+
+    context "with the user pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "pässwörd") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the owner pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "öwnér") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the wrong pass" do
+      it "raises an exception" do
+        expect {
+          PDF::Reader.open(filename, :password => "wrönğ") do |reader|
+            reader.page(1).text
+          end
+        }.to raise_error(PDF::Reader::EncryptedPDFError)
+      end
+    end
+  end
+
   context "encrypted_version5_revision6_256bit_aes_user_pass_apples_enc_metadata" do
     let(:filename) {
       pdf_spec_file("encrypted_version5_revision6_256bit_aes_user_pass_apples_enc_metadata")
@@ -1123,6 +1347,41 @@ describe PDF::Reader, "integration specs" do
             :extract_for_accessibility? => true, :assemble? => false
           )
         end
+      end
+    end
+  end
+
+  context "encrypted_version5_revision6_256bit_aes_user_pass_accented" do
+    let(:filename) { pdf_spec_file("encrypted_version5_revision6_256bit_aes_user_pass_accented") }
+    let(:text) {
+      "This sample file is encrypted with a user password.\n" \
+      "User password: pässwörd\n" \
+      "Owner password: öwnér"
+    }
+
+    context "with the user pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "pässwörd") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the owner pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "öwnér") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the wrong pass" do
+      it "raises an exception" do
+        expect {
+          PDF::Reader.open(filename, :password => "wrönğ") do |reader|
+            reader.page(1).text
+          end
+        }.to raise_error(PDF::Reader::EncryptedPDFError)
       end
     end
   end
