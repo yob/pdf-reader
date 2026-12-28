@@ -127,6 +127,17 @@ puts page.text(skip_invisible: true, unicode_scripts: false)
 page.annotations.each do |annot|
   puts "#{annot.subtype}: #{annot.contents || annot.uri}"
 end
+````
+
+It's also possible to extract text grouped by approximate paragraph:
+
+```ruby
+reader = PDF::Reader.new("somefile.pdf")
+page   = reader.page(1)
+
+page.paragraphs.eash do |para|
+  puts para
+end
 ```
 
 If you need to access the full program for rendering a page, use the walk() method

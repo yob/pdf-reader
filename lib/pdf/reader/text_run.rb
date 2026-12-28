@@ -160,6 +160,17 @@ class PDF::Reader
       intersection_area.to_f / area
     end
 
+    # returns the fraction (0.0 to 1.0) of the narrower run's width that the two runs share
+    # horizontally, so the short last line of a paragraph fully overlaps the line above it
+    #: (PDF::Reader::TextRun) -> Float
+    def horizontal_overlap(other_run)
+      overlap = [endx, other_run.endx].min - [x, other_run.x].max
+      narrower = [width, other_run.width].min
+      return 0.0 if overlap <= 0 || narrower <= 0
+
+      overlap.to_f / narrower.to_f
+    end
+
     private
 
     #: () -> Numeric

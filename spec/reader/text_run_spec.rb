@@ -297,6 +297,35 @@ describe PDF::Reader::TextRun do
     end
   end
 
+  describe "#horizontal_overlap" do
+    let(:wide_line) { PDF::Reader::TextRun.new(0, 700, 500, 12, "a long line") }
+
+    context "when a short line sits entirely under a long line" do
+      let(:short_line) { PDF::Reader::TextRun.new(0, 686, 100, 12, "short") }
+
+      it "returns 1.0 in either direction" do
+        expect(wide_line.horizontal_overlap(short_line)).to eq(1.0)
+        expect(short_line.horizontal_overlap(wide_line)).to eq(1.0)
+      end
+    end
+
+    context "when half of a narrower line overhangs a wider line" do
+      let(:narrow_line) { PDF::Reader::TextRun.new(450, 686, 100, 12, "overhang") }
+
+      it "returns the fraction of the narrower line that overlaps" do
+        expect(wide_line.horizontal_overlap(narrow_line)).to eq(0.5)
+      end
+    end
+
+    context "when the lines only touch" do
+      let(:next_column) { PDF::Reader::TextRun.new(500, 700, 200, 12, "next column") }
+
+      it "returns 0.0" do
+        expect(wide_line.horizontal_overlap(next_column)).to eq(0.0)
+      end
+    end
+  end
+
   describe "#intersect" do
     let(:result) {
       run_one.intersect?(run_two)

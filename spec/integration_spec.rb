@@ -244,6 +244,25 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with prose exported from Open Office" do
+    let(:filename) { pdf_spec_file("openoffice-2.2") }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to include("Writing Briefly")
+      end
+    end
+
+    it "extracts paragraphs correctly" do
+      PDF::Reader.open(filename) do |reader|
+        paras = reader.page(1).paragraphs
+        expect(paras.size).to eql(5)
+        expect(paras[0]).to eql("Writing Briefly")
+        expect(paras[4]).to include("As for how to write well")
+      end
+    end
+  end
+
   context "PDF that uses an ASCII85Decode filter" do
     let(:filename) { pdf_spec_file("ascii85_filter") }
 
