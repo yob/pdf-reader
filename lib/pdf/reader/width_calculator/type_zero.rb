@@ -30,12 +30,14 @@ class PDF::Reader
       private
 
       # PDF 32000-1:2008 section 9.7.6.2: the Type0 font's CMap maps each character code to a
-      # CID, which picks the glyph and its width in the descendant CIDFont. Identity-H and
-      # Identity-V map each code to the same CID. We don't read any other CMap yet, so they
-      # get the same treatment, which gives the wrong widths for them (#735)
+      # CID, which picks the glyph and its width in the descendant CIDFont. Codes the CMap
+      # doesn't map use CID 0, the .notdef glyph (section 9.7.6.3).
       #: (Integer) -> Integer
       def cid_for(code)
-        code
+        cmap = @font.cmap
+        return code if cmap.nil?
+
+        cmap.cid(code) || 0
       end
     end
   end

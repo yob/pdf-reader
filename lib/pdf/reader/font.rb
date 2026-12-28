@@ -55,6 +55,13 @@ class PDF::Reader
     #: PDF::Reader::CMap | nil
     attr_accessor :tounicode
 
+    # A Type0 font's Encoding is a CMap that splits strings into codes and maps each code to
+    # a CID. Other fonts have none. Type0 fonts still have an encoding, for compatibility, but
+    # nothing reads it.
+    #
+    #: PDF::Reader::CMap | nil
+    attr_reader :cmap
+
     #: Array[Numeric]
     attr_reader :widths
 
@@ -80,6 +87,8 @@ class PDF::Reader
     def initialize(ohash, obj)
       @ohash = ohash
       @tounicode = nil #: PDF::Reader::CMap | nil
+      @cmap = nil #: PDF::Reader::CMap | nil
+      @identity_cmap = false #: bool
       @descendantfonts = [] #: Array[PDF::Reader::Font]
       @widths = [] #: Array[Numeric]
       @first_char = nil #: Integer?
@@ -113,15 +122,21 @@ class PDF::Reader
         else
           to_utf8_via_cmap(params, @tounicode)
         end
+      elsif @cmap
+        type0_to_utf8(params)
       else
         to_utf8_via_encoding(params)
       end
     end
 
-    # String#unpack returns an array of many types, but encoding.unpack is always "C*" or "n*"
-    # so we know the array is always integers
+    # Split a string into character codes. Type0 fonts use their CMap, other fonts their
+    # encoding. String#unpack returns an array of many types, but encoding.unpack is always
+    # "C*" or "n*" so we know the array is always integers
     #: (String) -> Array[Integer]
     def unpack(data)
+      cmap = @cmap
+      return cmap.unpack(data) if cmap
+
       TypeCheck.cast_to_int_array!(data.unpack(encoding.unpack))
     end
 
@@ -131,7 +146,7 @@ class PDF::Reader
     #: (Integer | String) -> Numeric
     def glyph_width(code)
       if code.is_a?(String)
-        code = unpack_string_to_array_of_ints(code, encoding.unpack).first
+        code = unpack(code).first
         raise MalformedPDFError, "character code missing" if code.nil?
       end
 
@@ -254,11 +269,27 @@ class PDF::Reader
       end
     end
 
+    # PDF 32000-1:2008 section 9.7.5: a Type0 font's Encoding is an embedded CMap stream or
+    # the name of a predefined CMap. We don't ship the predefined CMaps yet, so we read their
+    # codes like Identity-H's (#735)
+    #
+    #: (Hash[Symbol, untyped]) -> PDF::Reader::CMap
+    def build_cmap(obj)
+      encoding = @ohash.deref(obj[:Encoding])
+      if encoding.is_a?(PDF::Reader::Stream)
+        PDF::Reader::CMap.new(encoding.unfiltered_data)
+      else
+        @identity_cmap = encoding == :"Identity-H" || encoding == :"Identity-V"
+        PDF::Reader::CMap.identity
+      end
+    end
+
     #: (Hash[Symbol, untyped]) -> void
     def extract_base_info(obj)
       @subtype  = @ohash.deref_name(obj[:Subtype])
       @basefont = @ohash.deref_name(obj[:BaseFont])
       @encoding = build_encoding(obj)
+      @cmap = build_cmap(obj) if @subtype == :Type0
       @widths   = @ohash.deref_array_of_numbers(obj[:Widths]) || []
       @first_char = @ohash.deref_integer(obj[:FirstChar])
       @last_char = @ohash.deref_integer(obj[:LastChar])
@@ -336,9 +367,7 @@ class PDF::Reader
           to_utf8_via_encoding(params)
         end
       when String
-        unpack_string_to_array_of_ints(params, encoding.unpack).map { |code|
-          to_utf8_via_cmap(code, cmap)
-        }.join
+        unpack(params).map { |code| to_utf8_via_cmap(code, cmap) }.join
       when Array
         params.collect { |param| to_utf8_via_cmap(param, cmap) }.join("")
       end
@@ -360,11 +389,31 @@ class PDF::Reader
       end
     end
 
-    #: (String, String) -> Array[Integer]
-    def unpack_string_to_array_of_ints(unpack_me, unpack_arg)
-      unpack_me.unpack(unpack_arg).map { |code|
-        code = TypeCheck.cast_to_int!(code)
-      }
+    # Convert a Type0 font's codes to UTF8 text when it has no ToUnicode
+    #
+    #: (Integer | String | Array[Integer | String]) -> String
+    def type0_to_utf8(params)
+      case params
+      when Integer
+        type0_code_to_utf8(params)
+      when String
+        unpack(params).map { |code| type0_code_to_utf8(code) }.join
+      when Array
+        params.map { |param| type0_to_utf8(param) }.join
+      end
+    end
+
+    # Identity-H and Identity-V codes are CIDs, but we've always read them as codepoints. We
+    # can't tell what any other CMap's codes mean yet, so they extract as boxes (#735)
+    #
+    #: (Integer) -> String
+    def type0_code_to_utf8(code)
+      codepoint = PDF::Reader::Encoding::UNKNOWN_CHAR
+      if @identity_cmap && !PDF::Reader::Encoding::CONTROL_CHARS.include?(code) &&
+          !code.between?(0xD800, 0xDFFF)
+        codepoint = code
+      end
+      [codepoint].pack("U*").force_encoding("UTF-8")
     end
   end
 end

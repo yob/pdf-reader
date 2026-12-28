@@ -1726,6 +1726,19 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with a Type0 font whose embedded CMap maps codes to different CIDs" do
+    let(:filename) { pdf_spec_file("type0_font_with_embedded_cmap_cids") }
+
+    it "uses the widths of the CIDs" do
+      PDF::Reader.open(filename) do |reader|
+        run = reader.page(1).runs.last
+        expect(run.text).to eq("Half width letters")
+        # 18 glyphs at 500 units each, in a 14pt font
+        expect(run.width).to be_within(0.01).of(126)
+      end
+    end
+  end
+
   context "PDF with a Type0 font that uses 90ms-RKSJ-H with no ToUnicode" do
     let(:filename) { pdf_spec_file("type0_font_with_predefined_cjk_cmap") }
 

@@ -1,0 +1,93 @@
+%PDF-1.4
+1 0 obj
+<</Type/Catalog/Pages 2 0 R>>
+endobj
+2 0 obj
+<</Type/Pages/Kids[3 0 R]/Count 1>>
+endobj
+3 0 obj
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R/F2 8 0 R>>>>>>
+endobj
+4 0 obj
+<</Length 340>>
+stream
+BT /F2 12 Tf 60 780 Td 16 TL
+(This Type0 font has an embedded CMap that maps codes 0x20 to 0x7E to CIDs 231 to 325,) '
+(the half-width Latin glyphs. Its W array makes them half width, so the line below) '
+(should be spaced like monospaced text, without wide gaps between the letters.) '
+ET
+BT /F1 14 Tf 60 700 Td (Half width letters) Tj ET
+endstream
+endobj
+5 0 obj
+<</Type/Font/Subtype/Type0/BaseFont/HeiseiMin-W3/Encoding 9 0 R/DescendantFonts[6 0 R]/ToUnicode 10 0 R>>
+endobj
+6 0 obj
+<</Type/Font/Subtype/CIDFontType0/BaseFont/HeiseiMin-W3/CIDSystemInfo<</Registry(Adobe)/Ordering(Japan1)/Supplement 2>>/FontDescriptor 7 0 R/DW 1000/W[231 325 500]>>
+endobj
+7 0 obj
+<</Type/FontDescriptor/FontName/HeiseiMin-W3/Flags 6/FontBBox[-123 -257 1001 910]/ItalicAngle 0/Ascent 723/Descent -241/CapHeight 709/StemV 69>>
+endobj
+8 0 obj
+<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>
+endobj
+9 0 obj
+<</Type/CMap/CMapName/HalfWidthRoman/CIDSystemInfo<</Registry(Adobe)/Ordering(Japan1)/Supplement 2>>/Length 337>>
+stream
+/CIDInit /ProcSet findresource begin
+12 dict begin
+begincmap
+/CIDSystemInfo << /Registry (Adobe) /Ordering (Japan1) /Supplement 2 >> def
+/CMapName /HalfWidthRoman def
+/CMapType 1 def
+1 begincodespacerange
+<00> <FF>
+endcodespacerange
+1 begincidrange
+<20> <7E> 231
+endcidrange
+endcmap
+CMapName currentdict /CMap defineresource pop
+end
+end
+endstream
+endobj
+10 0 obj
+<</Length 339>>
+stream
+/CIDInit /ProcSet findresource begin
+12 dict begin
+begincmap
+/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def
+/CMapName /Adobe-Identity-UCS def
+/CMapType 2 def
+1 begincodespacerange
+<00> <FF>
+endcodespacerange
+1 beginbfrange
+<20> <7E> <0020>
+endbfrange
+endcmap
+CMapName currentdict /CMap defineresource pop
+end
+end
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000054 00000 n 
+0000000105 00000 n 
+0000000226 00000 n 
+0000000614 00000 n 
+0000000735 00000 n 
+0000000916 00000 n 
+0000001076 00000 n 
+0000001164 00000 n 
+0000001647 00000 n 
+trailer
+<</Size 11/Root 1 0 R>>
+startxref
+2035
+%%EOF
