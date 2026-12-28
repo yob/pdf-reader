@@ -75,11 +75,13 @@ class PDF::Reader
       @trailer     = @xref.trailer #: Hash[Symbol, untyped]
       @cache       = opts[:cache] || PDF::Reader::ObjectCache.new #: PDF::Reader::ObjectCache
       @sec_handler = NullSecurityHandler.new #: securityHandler
+      encrypt = deref(trailer[:Encrypt])
       @sec_handler = SecurityHandlerFactory.build(
-        deref(trailer[:Encrypt]),
+        encrypt,
         deref(trailer[:ID]),
         opts[:password]
       )
+      @cleartext_metadata = cleartext_metadata?(encrypt) #: bool
       @page_references = nil #: Array[PDF::Reader::Reference | Hash[Symbol, untyped]]?
       @object_streams = nil #: Hash[PDF::Reader::Reference, PDF::Reader::ObjectStream]?
     end
@@ -165,6 +167,7 @@ class PDF::Reader
       raise MalformedPDFError, "expected object to be an Array" unless arr.is_a?(Array)
 
       arr.map { |item|
+        item = deref(item)
         if item.is_a?(Numeric)
           item
         elsif item.respond_to?(:to_f)
@@ -231,19 +234,7 @@ class PDF::Reader
     # Some effort to cast to an int is made when the reference points to a non-integer.
     #: (untyped) -> Integer?
     def deref_integer(key)
-      obj = deref(key)
-
-      return obj if obj.nil?
-
-      if !obj.is_a?(Integer)
-        if obj.respond_to?(:to_i)
-          obj = obj.to_i
-        else
-          raise MalformedPDFError, "expected object to be an Integer"
-        end
-      end
-
-      obj
+      cast_to_integer(deref(key))
     end
 
     # If key is a PDF::Reader::Reference object, lookup the corresponding
@@ -326,15 +317,7 @@ class PDF::Reader
     # expecting a Name or Array and no other type will do.
     #: (untyped) -> (Symbol | Array[untyped] | nil)
     def deref_name_or_array(key)
-      obj = deref(key)
-
-      return obj if obj.nil?
-
-      obj.tap { |obj|
-        if !obj.is_a?(Symbol) && !obj.is_a?(Array)
-          raise MalformedPDFError, "expected object to be an Array or Name"
-        end
-      }
+      cast_to_name_or_array(deref(key))
     end
 
     # If key is a PDF::Reader::Reference object, lookup the corresponding
@@ -552,7 +535,7 @@ class PDF::Reader
     # parse a traditional object from the PDF, starting from the byte offset indicated
     # in the xref table
     #
-    #: (PDF::Reader::Reference) -> (
+    #: (PDF::Reader::Reference, ?allow_stream: bool, ?allow_object_stream: bool) -> (
     #|   PDF::Reader::Reference |
     #|   PDF::Reader::Token |
     #|   PDF::Reader::Stream |
@@ -563,15 +546,96 @@ class PDF::Reader
     #|   Hash[untyped, untyped] |
     #|   nil
     #| )
-    def fetch_object(key)
+    def fetch_object(key, allow_stream: true, allow_object_stream: true)
       if xref[key].is_a?(Integer)
         buf = new_buffer(xref[key])
-        parser = Parser.new(buf, objects: self, max_stream_bytes: @max_stream_bytes)
-        decrypt(key, parser.object(key.id, key.gen))
+        parser = Parser.new(buf, max_stream_bytes: @max_stream_bytes)
+        obj = parser.object(key.id, key.gen, allow_stream: allow_stream) do |length|
+          raw_length = deref_stream_attribute(length, allow_object_stream: allow_object_stream)
+          cast_to_integer(raw_length)
+        end
+        if obj.is_a?(PDF::Reader::Stream)
+          # Consumers working with a PDF::Reader::Stream needs some key items in the dict to be
+          # resolved and never indirect. Particularly Length, Filter, and DecodeParams
+          obj.hash.merge!(
+            resolve_stream_dict_essentials(obj.hash, allow_object_stream: allow_object_stream)
+          )
+        end
+        decrypt(key, obj)
       end
     end
 
-    # parse a object that's embedded in an object stream in the PDF
+    #: (Hash[Symbol, untyped], allow_object_stream: bool) -> Hash[Symbol, untyped]
+    def resolve_stream_dict_essentials(dict, allow_object_stream:)
+      res = {} #: Hash[Symbol, untyped]
+      raw_length = deref_stream_attribute(dict[:Length], allow_object_stream: allow_object_stream)
+      res[:Length] = cast_to_integer(raw_length)
+      if dict[:Filter]
+        raw_filter = deref_stream_attribute(dict[:Filter], allow_object_stream: allow_object_stream)
+        res[:Filter] = deref_stream_attribute_items(
+          cast_to_name_or_array(raw_filter), allow_object_stream: allow_object_stream
+        )
+      end
+      if dict[:DecodeParms]
+        raw_parms = deref_stream_attribute(
+          dict[:DecodeParms], allow_object_stream: allow_object_stream
+        )
+        res[:DecodeParms] = deref_stream_attribute_items(
+          raw_parms, allow_object_stream: allow_object_stream
+        )
+      end
+      res
+    end
+
+    #: (untyped, allow_object_stream: bool) -> untyped
+    def deref_stream_attribute_items(value, allow_object_stream:)
+      return value unless value.is_a?(Array)
+
+      value.map { |item|
+        deref_stream_attribute(item, allow_object_stream: allow_object_stream)
+      }
+    end
+
+    #: (untyped, allow_object_stream: bool) -> untyped
+    def deref_stream_attribute(value, allow_object_stream:)
+      return value unless value.is_a?(PDF::Reader::Reference)
+      return default if value.to_i <= 0
+
+      @cache[value] ||= fetch_object(value, allow_stream: false) ||
+                        (allow_object_stream ? fetch_object_stream(value) : nil)
+    rescue InvalidObjectError
+      default
+    end
+
+    #: (untyped) -> Integer?
+    def cast_to_integer(obj)
+      return obj if obj.nil?
+
+      if !obj.is_a?(Integer)
+        if obj.respond_to?(:to_i)
+          obj = obj.to_i
+        else
+          raise MalformedPDFError, "expected object to be an Integer"
+        end
+      end
+
+      obj
+    end
+
+    #: (untyped) -> (Symbol | Array[untyped] | nil)
+    def cast_to_name_or_array(obj)
+      return obj if obj.nil?
+
+      obj.tap { |val|
+        if !val.is_a?(Symbol) && !val.is_a?(Array)
+          raise MalformedPDFError, "expected object to be an Array or Name"
+        end
+      }
+    end
+
+    # parse a object that's embedded in an object stream in the PDF.
+    # Per ISO 32000-1 7.5.7, an object stream cannot itself be stored in another object
+    # stream, nor can its /Length entry be stored in an object stream.
     #
     #: (PDF::Reader::Reference) -> (
     #|   PDF::Reader::Reference |
@@ -587,12 +651,24 @@ class PDF::Reader
     def fetch_object_stream(key)
       if xref[key].is_a?(PDF::Reader::Reference)
         container_key = xref[key]
-        stream = deref_stream(container_key)
+        stream = fetch_object_stream_container(container_key)
         raise MalformedPDFError, "Object Stream cannot be nil" if stream.nil?
+        unless stream.is_a?(PDF::Reader::Stream)
+          raise MalformedPDFError, "expected object to be a Stream or nil"
+        end
         if objstream = object_streams[container_key] ||= PDF::Reader::ObjectStream.new(stream)
           objstream[key.id]
         end
       end
+    end
+
+    #: (PDF::Reader::Reference) -> untyped
+    def fetch_object_stream_container(container_key)
+      return default if container_key.to_i <= 0
+
+      @cache[container_key] ||= fetch_object(container_key, allow_object_stream: false)
+    rescue InvalidObjectError
+      default
     end
 
     # Private implementation of deref!, which exists to ensure the `seen` argument
@@ -653,9 +729,7 @@ class PDF::Reader
     def decrypt(ref, obj)
       case obj
       when PDF::Reader::Stream then
-        # PDF 32000-1:2008 7.5.8.2: "The cross-reference stream shall not be encrypted [...]."
-        # Therefore we shouldn't try to decrypt it.
-        obj.data = sec_handler.decrypt(obj.data, ref) unless obj.hash[:Type] == :XRef
+        obj.data = sec_handler.decrypt(obj.data, ref) unless cleartext_stream?(obj.hash)
         obj
       when Hash                then
         arr = obj.map { |key,val| [key, decrypt(ref, val)] }
@@ -669,6 +743,29 @@ class PDF::Reader
       else
         obj
       end
+    end
+
+    # Some streams are stored in the clear, even when the rest of the file is encrypted.
+    #
+    #: (Hash[Symbol, untyped]) -> bool
+    def cleartext_stream?(dict)
+      # PDF 32000-1:2008 7.5.8.2: "The cross-reference stream shall not be encrypted [...]."
+      return true if dict[:Type] == :XRef
+      return true if dict[:Type] == :Metadata && @cleartext_metadata
+
+      # PDF 32000-1:2008 7.4.10: a Crypt filter must come first, and it's Identity by default
+      return false unless Array(dict[:Filter]).first == :Crypt
+      parms = dict[:DecodeParms]
+      parms = parms.first if parms.is_a?(Array)
+      !parms.is_a?(Hash) || parms.fetch(:Name, :Identity) == :Identity
+    end
+
+    # EncryptMetadata only has a meaning from version 4 of the encryption algorithm
+    #
+    #: (untyped) -> bool
+    def cleartext_metadata?(encrypt)
+      encrypt.is_a?(Hash) && encrypt.fetch(:V, 0).to_i >= 4 &&
+        encrypt[:EncryptMetadata].to_s == "false"
     end
 
     #: (?Integer) -> PDF::Reader::Buffer

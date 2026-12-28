@@ -14,7 +14,7 @@ module PDF
     class PageTextReceiver
       extend Forwardable
 
-      SPACE = " " #: String
+      SPACE_CODE = 32 #: Integer
 
       #: untyped
       attr_reader :state
@@ -50,7 +50,7 @@ module PDF
         @content = []
         @characters = []
         @actual_text = nil
-        @actual_text_consumed = false
+        @actual_text_index = nil
       end
 
       def runs(opts = {})
@@ -134,13 +134,13 @@ module PDF
       def begin_marked_content_with_pl(tag, properties)
         if properties.is_a?(Hash) && properties[:ActualText]
           @actual_text = properties[:ActualText]
-          @actual_text_consumed = false
+          @actual_text_index = nil
         end
       end
 
       def end_marked_content
         @actual_text = nil
-        @actual_text_consumed = false
+        @actual_text_index = nil
       end
 
       #####################################################
@@ -171,18 +171,6 @@ module PDF
 
           utf8_chars = @state.current_font.to_utf8(glyph_code)
 
-          # Use ActualText from marked content if available (PDF 32000-1 §14.9.4).
-          # ActualText replaces all text within a BDC/EMC span.
-          if @actual_text
-            if !@actual_text_consumed
-              text = @actual_text
-              utf8_chars = PDF::Reader::EncodingUtils.string_to_utf8(text)
-              @actual_text_consumed = true
-            else
-              utf8_chars = ""
-            end
-          end
-
           # apply to glyph displacment for the current glyph so the next
           # glyph will appear in the correct position
           # a font with a negative glyph width is malformed, and a negative width would make a
@@ -192,12 +180,53 @@ module PDF
           # font_size. Generators pair -100 Tz with a flipped CTM or font size to draw normal text
           th = @state.horizontal_scaling.abs
           scaled_glyph_width = glyph_width * @state.font_size * th
-          @characters << TextRun.new(
+
+          # ActualText replaces all the glyphs in a BDC/EMC span (PDF 32000-1 §14.9.4)
+          if @actual_text
+            utf8_chars = PDF::Reader::EncodingUtils.string_to_utf8(@actual_text)
+          end
+          add_run(TextRun.new(
             text_origin.x, text_origin.y, scaled_glyph_width, @state.font_size, utf8_chars,
             @state.text_rendering_mode
-          )
-          @state.process_glyph_displacement(glyph_width, 0, utf8_chars == SPACE)
+          ))
+          @state.process_glyph_displacement(glyph_width, 0, word_space?(glyph_code))
         end
+      end
+
+      # In ActualText, the first glyph's run holds the text, and the other glyphs widen it, or
+      # they'd leave a gap that looks like a space. Text that's only whitespace, like a tab drawn
+      # as dots, should stay a gap
+      #
+      #: (PDF::Reader::TextRun) -> void
+      def add_run(run)
+        if (index = @actual_text_index)
+          base = @characters.fetch(index)
+          if same_line?(base, run) && run.endx > base.endx && !base.text.strip.empty?
+            @characters[index] = TextRun.new(
+              base.x, base.y, run.endx - base.x, base.font_size, base.text, base.rendering_mode
+            )
+          end
+        else
+          @actual_text_index = @characters.size if @actual_text
+          @characters << run
+        end
+      end
+
+      #: (PDF::Reader::TextRun, PDF::Reader::TextRun) -> bool
+      def same_line?(run, other)
+        other.y <= run.endy && other.endy >= run.y
+      end
+
+      # Word spacing depends on the character code in the string. Applying word
+      # spacing when processing glyph positions only applies to single byte glyphs,
+      # which in most cases means simple fonts (Type1, TrueType, Type3). Type0 fonts
+      # can have a mix of single and multibyte glyphs, but for now we'll just skip
+      # Type0. In the future we could make this more correct by handling single
+      # byte glyphs in Type0
+      #
+      #: (Integer) -> bool
+      def word_space?(glyph_code)
+        glyph_code == SPACE_CODE && @state.current_font.subtype != :Type0
       end
 
       #: (Point) -> Point

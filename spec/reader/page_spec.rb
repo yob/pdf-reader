@@ -108,6 +108,31 @@ describe PDF::Reader::Page do
         )
       end
     end
+
+    context "rotated pages with a CropBox or MediaBox away from 0,0" do
+      let!(:browser) { PDF::Reader.new(pdf_spec_file("rotated_pages_with_offset_boxes")) }
+
+      it "rotates the boxes around 0,0, like the text" do
+        expect(browser.pages.first(3).map { |page| page.rectangles[:CropBox].to_a }).to eq([
+          [100, -400, 500, -100],
+          [-400, -500, -100, -100],
+          [-500, 100, -100, 400],
+        ])
+        expect(browser.pages.last(3).map { |page| page.rectangles[:MediaBox].to_a }).to eq([
+          [100, -712, 892, -100],
+          [-712, -892, -100, -100],
+          [-892, 100, -100, 712],
+        ])
+      end
+
+      it "keeps origin, width and height in line with the MediaBox" do
+        browser.pages.each do |page|
+          mediabox = page.rectangles[:MediaBox]
+          expect(page.origin).to eq(mediabox.bottom_left)
+          expect([page.width, page.height]).to eq([mediabox.width, mediabox.height])
+        end
+      end
+    end
   end
 
   describe "#paragraphs page 1" do
@@ -337,6 +362,32 @@ describe PDF::Reader::Page do
       expect(@page.orientation).to eql("portrait")
     end
 
+  end
+
+  describe "page size methods" do
+    context "mediabox is a reference" do
+      let!(:page)    { browser.page(1) }
+      let!(:browser) { PDF::Reader.new(pdf_spec_file("mediabox_and_cropbox_are_references")) }
+
+      it "returns the size and position of the referenced box" do
+        expect(page.width).to eq(612)
+        expect(page.height).to eq(792)
+        expect([page.origin.x, page.origin.y]).to eq([0, 0])
+        expect(page.orientation).to eq("portrait")
+      end
+    end
+  end
+
+  describe "#rotate" do
+    it "returns 270 when Rotate is -90" do
+      browser = PDF::Reader.new(pdf_spec_file("rotate-minus-90"))
+      expect(browser.page(1).rotate).to eq(270)
+    end
+
+    it "returns 90 when Rotate is 450" do
+      browser = PDF::Reader.new(pdf_spec_file("rotate-450"))
+      expect(browser.page(1).rotate).to eq(90)
+    end
   end
 
   describe "#patterns" do

@@ -11,6 +11,9 @@ data/TJ_starts_with_a_number.pdf:
 data/actual_text_marked_content.pdf:
   :bytes: 6651
   :md5: 3fa1e5422adb93486eaad8a75bd3323c
+data/actual_text_several_glyphs.pdf:
+  :bytes: 642
+  :md5: d949dc54ad842e0e3c09e433652f8e58
 data/adobe_sample.pdf:
   :bytes: 378345
   :md5: 07ab19345bfd5d22af6301a5751f94c2
@@ -131,6 +134,21 @@ data/encrypted_version4_revision4_128bit_rc4_user_pass_apples_enc_metadata.pdf:
 data/encrypted_version4_revision4_128bit_rc4_user_pass_apples_unenc_metadata.pdf:
   :bytes: 22633
   :md5: e0877c01f132e40d451b3c3d8a7acce7
+data/encrypted_version1_revision2_40bit_rc4_user_pass_accented.pdf:
+  :bytes: 1551
+  :md5: 86477d245268068876309358833392fb
+data/encrypted_version2_revision3_128bit_rc4_user_pass_accented.pdf:
+  :bytes: 1552
+  :md5: 13de66d2a8a3c34fb3289b97c154a3dd
+data/encrypted_version4_revision4_128bit_aes_user_pass_accented.pdf:
+  :bytes: 1693
+  :md5: cb083c6917693568af8ba2247584aceb
+data/encrypted_version5_revision5_256bit_aes_user_pass_accented.pdf:
+  :bytes: 2007
+  :md5: 1c5a851e826635e241f30eeba6247e0b
+data/encrypted_version5_revision6_256bit_aes_user_pass_accented.pdf:
+  :bytes: 2007
+  :md5: 760342d482afffd991261af6e7cd04fe
 data/encrypted_version5_revision5_256bit_aes_user_pass_apples_enc_metadata.pdf:
   :bytes: 148015
   :md5: 6affb89e76bff453a00f0b314aa7f6d6
@@ -164,6 +182,9 @@ data/form_xobject_recursive.pdf:
 data/free_object_1_in_xref.pdf:
   :bytes: 360
   :md5: ff6b05be75527ec88cb2efeec79cf8cc
+data/glyph_names_with_suffixes.pdf:
+  :bytes: 1028
+  :md5: ca27d59cbebc5ed3e9bd926dd96d72eb
 data/hard_lock_under_osx.pdf:
   :bytes: 4545
   :md5: 365e2076036b5e2445d1dcde13d6dbb6
@@ -311,6 +332,12 @@ data/invalid/no_trailer.pdf:
 data/invalid/object_stream_huge_n.pdf:
   :bytes: 230
   :md5: 673d0f308218206995cd8dfc63d93a0a
+data/invalid/object_stream_length_inside_itself.pdf:
+  :bytes: 446
+  :md5: 5c9b17bfef0f7a5a6a56351dd5321b31
+data/invalid/object_stream_self_reference.pdf:
+  :bytes: 356
+  :md5: 87f3801ddaf299668891de140646d87c
 data/invalid/page_layout_tiny_text.pdf:
   :bytes: 14823
   :md5: 03f47f1e5ebba1846404372229b5d249
@@ -320,6 +347,9 @@ data/invalid/page_reference_is_not_a_dict.pdf:
 data/invalid/pages_tree_cycle.pdf:
   :bytes: 517
   :md5: 8e106e4d309a35759e3cbcf2259493b3
+data/invalid/stream_length_self_reference.pdf:
+  :bytes: 440
+  :md5: 1132807fb2de3f23cf62d14c75a5e15b
 data/invalid/stream_missing_endobj.pdf:
   :bytes: 998
   :md5: 624687838f3445a4bd8a1f8dafe65810
@@ -374,6 +404,9 @@ data/large_single_line_content_stream.pdf:
 data/ligature_integration_sample.pdf:
   :bytes: 53472
   :md5: 11c29d91e2b6a2ff00b75eb7417ca164
+data/lzw_early_change_0.pdf:
+  :bytes: 1314
+  :md5: 6e73bc56a965a40e45e6ecb0fbc086ed
 data/lzw_stream.pdf:
   :bytes: 2351
   :md5: f728d3746de95834d300480e17083b65
@@ -443,6 +476,9 @@ data/pages_object_missing_type.pdf:
 data/pdf-distiller.pdf:
   :bytes: 121774
   :md5: 94e458dbc3aa7e6890ecfcc5f553592a
+data/pdf20_utf8_title.pdf:
+  :bytes: 1227
+  :md5: d0adc03090e2054aa0a5d8c1a7b3d769
 data/pdflatex.pdf:
   :bytes: 160260
   :md5: 7bdca05d8731da0ea7839b2649ef93c0
@@ -470,15 +506,24 @@ data/rotate-180.pdf:
 data/rotate-270-then-undo-inside-bt.pdf:
   :bytes: 1091
   :md5: 1a27af6fc501499dc89f728db0526240
+data/rotate-450.pdf:
+  :bytes: 885
+  :md5: fd96bb94e9766d2edb3710ccf0df7379
 data/rotate-90-then-undo-with-br-text.pdf:
   :bytes: 1202
   :md5: d86bb1a0cb9b2fdde5bb43d3f7cd1e9a
 data/rotate-90-then-undo.pdf:
   :bytes: 1253
   :md5: 198b5e4197643180a6d4e1659e7baf89
+data/rotate-minus-90.pdf:
+  :bytes: 886
+  :md5: 554cd7b99f9d20dd4e8f56e1bd50fa4d
 data/rotate-then-undo.pdf:
   :bytes: 1191
   :md5: c14ac0c2669d63988c07c71f75c28b39
+data/rotated_pages_with_offset_boxes.pdf:
+  :bytes: 2866
+  :md5: 04e333fd84af9e6e0279172bf5d66a54
 data/rotated_text.pdf:
   :bytes: 936
   :md5: 86ba3d60315a0986c9a06d6d313dab6f
@@ -497,9 +542,18 @@ data/standard_font_with_a_difference.pdf:
 data/standard_font_with_no_difference.pdf:
   :bytes: 856
   :md5: 1d59995aefe22d8a8859c1c217dddcc9
+data/stream-with-float-length.pdf:
+  :bytes: 859
+  :md5: 0096fd13b7f7c52ece93ba695fc85d4e
+data/stream-with-indirect-decode-parms.pdf:
+  :bytes: 1095
+  :md5: 4122a022fc853e49d9901f48332a88f1
 data/stream-with-indirect-filters.pdf:
   :bytes: 1089
   :md5: 1c3a3b5454d39a5ee6886ef3e81cc266
+data/stream-with-length-and-filter-in-object-stream.pdf:
+  :bytes: 913
+  :md5: b47c2ebd734e981b9078c7ab9513052a
 data/sub_superscripts.pdf:
   :bytes: 1322
   :md5: 5776a418449e43bc619fce21dd902d76
@@ -548,18 +602,27 @@ data/type1-arial.pdf:
 data/type3_font.pdf:
   :bytes: 2203
   :md5: ef2a3eb57d5996c4a33681e1aec98f2c
+data/type3_font_with_pdftex_glyph_names.pdf:
+  :bytes: 1261
+  :md5: 24dc34bb85e0ce4c44691c1fd94ab0aa
 data/type3_font_with_rare_font_matrix.pdf:
   :bytes: 11541
   :md5: '08f69084d72dabc5dfdcf5c1ff2a719f'
 data/vertical-text-in-identity-v.pdf:
   :bytes: 9785
   :md5: 8dba658e634fb19a66090607640540d1
+data/xref_stream_default_type.pdf:
+  :bytes: 704
+  :md5: b5ba8b20fb543a9fb82e3b4cf55c189e
 data/xref_subsections.pdf:
   :bytes: 95030
   :md5: a3822639a354f7a6443637ee27ffa39b
 data/zapf.pdf:
   :bytes: 1075
   :md5: b32fde3801069861ecb974cf7c825802
+data/zero_width_combining_accents.pdf:
+  :bytes: 1884
+  :md5: c132ff30ef8959459fb521e6a51d7f12
 data/zeroed_xref_entry.pdf:
   :bytes: 955
   :md5: c951b17cfca59178fee1447643b512be

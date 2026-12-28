@@ -91,7 +91,8 @@ module PDF
   # == Encrypted Files
   #
   # Depending on the algorithm it may be possible to parse an encrypted file.
-  # For standard PDF encryption you'll need the :password option
+  # For standard PDF encryption you'll need the :password option. The password
+  # should be valid UTF8.
   #
   #   reader = PDF::Reader.new("somefile.pdf", :password => "apples")
   #
@@ -143,6 +144,8 @@ module PDF
     #: () -> Hash[untyped, untyped]?
     def info
       dict = @objects.deref_hash(@objects.trailer[:Info]) || {}
+      # the values can be indirect objects, like in PDFs made on macOS 10.14 and older
+      dict = Hash[dict.map { |key, value| [key, @objects.deref(value)] }]
       EncodingUtils.obj_to_utf8(dict)
     end
 

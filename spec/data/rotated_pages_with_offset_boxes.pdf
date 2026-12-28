@@ -1,0 +1,102 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R 12 0 R 14 0 R] /Count 6 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 3 0 R >> >>
+/Contents 5 0 R /MediaBox [0 0 612 792] /CropBox [100 100 400 500] /Rotate 90 >>
+endobj
+5 0 obj
+<< /Length 200 >>
+stream
+BT /F1 12 Tf 0 1 -1 0 130 120 Tm (First line, Rotate is 90) Tj ET
+BT /F1 12 Tf 0 1 -1 0 380 120 Tm (Last line, CropBox is not at 0,0) Tj ET
+BT /F1 12 Tf 0 1 -1 0 430 120 Tm (Outside the CropBox) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 3 0 R >> >>
+/Contents 7 0 R /MediaBox [0 0 612 792] /CropBox [100 100 400 500] /Rotate 180 >>
+endobj
+7 0 obj
+<< /Length 204 >>
+stream
+BT /F1 12 Tf -1 0 0 -1 380 130 Tm (First line, Rotate is 180) Tj ET
+BT /F1 12 Tf -1 0 0 -1 380 480 Tm (Last line, CropBox is not at 0,0) Tj ET
+BT /F1 12 Tf -1 0 0 -1 380 530 Tm (Outside the CropBox) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 3 0 R >> >>
+/Contents 9 0 R /MediaBox [0 0 612 792] /CropBox [100 100 400 500] /Rotate 270 >>
+endobj
+9 0 obj
+<< /Length 200 >>
+stream
+BT /F1 12 Tf 0 -1 1 0 370 480 Tm (First line, Rotate is 270) Tj ET
+BT /F1 12 Tf 0 -1 1 0 120 480 Tm (Last line, CropBox is not at 0,0) Tj ET
+BT /F1 12 Tf 0 -1 1 0 70 480 Tm (Outside the CropBox) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 3 0 R >> >>
+/Contents 11 0 R /MediaBox [100 100 712 892] /Rotate 90 >>
+endobj
+11 0 obj
+<< /Length 140 >>
+stream
+BT /F1 12 Tf 0 1 -1 0 130 120 Tm (First line, Rotate is 90) Tj ET
+BT /F1 12 Tf 0 1 -1 0 692 120 Tm (Last line, MediaBox is not at 0,0) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 3 0 R >> >>
+/Contents 13 0 R /MediaBox [100 100 712 892] /Rotate 180 >>
+endobj
+13 0 obj
+<< /Length 143 >>
+stream
+BT /F1 12 Tf -1 0 0 -1 692 130 Tm (First line, Rotate is 180) Tj ET
+BT /F1 12 Tf -1 0 0 -1 692 872 Tm (Last line, MediaBox is not at 0,0) Tj ET
+endstream
+endobj
+14 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 3 0 R >> >>
+/Contents 15 0 R /MediaBox [100 100 712 892] /Rotate 270 >>
+endobj
+15 0 obj
+<< /Length 141 >>
+stream
+BT /F1 12 Tf 0 -1 1 0 682 872 Tm (First line, Rotate is 270) Tj ET
+BT /F1 12 Tf 0 -1 1 0 120 872 Tm (Last line, MediaBox is not at 0,0) Tj ET
+endstream
+endobj
+xref
+0 16
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000148 00000 n 
+0000000218 00000 n 
+0000000382 00000 n 
+0000000633 00000 n 
+0000000798 00000 n 
+0000001053 00000 n 
+0000001218 00000 n 
+0000001469 00000 n 
+0000001612 00000 n 
+0000001804 00000 n 
+0000001948 00000 n 
+0000002143 00000 n 
+0000002287 00000 n 
+trailer
+<< /Size 16 /Root 1 0 R >>
+startxref
+2480
+%%EOF

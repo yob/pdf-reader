@@ -107,24 +107,17 @@ module PDF
 
       #: () -> Numeric
       def height
-        rect = Rectangle.new(*attributes[:MediaBox])
-        rect.apply_rotation(rotate) if rotate > 0
-        rect.height
+        rotated_mediabox.height
       end
 
       #: () -> Numeric
       def width
-        rect = Rectangle.new(*attributes[:MediaBox])
-        rect.apply_rotation(rotate) if rotate > 0
-        rect.width
+        rotated_mediabox.width
       end
 
-      #: () -> Array[Numeric]
+      #: () -> PDF::Reader::Point
       def origin
-        rect = Rectangle.new(*attributes[:MediaBox])
-        rect.apply_rotation(rotate) if rotate > 0
-
-        rect.bottom_left
+        rotated_mediabox.bottom_left
       end
 
       # Convenience method to identify the page's orientation.
@@ -215,12 +208,8 @@ module PDF
       #: () -> Integer
       def rotate
         value = attributes[:Rotate].to_i
-        case value
-        when 0, 90, 180, 270
-          value
-        else
-          0
-        end
+        # any multiple of 90 is valid, so files can have values like -90 and 450
+        value % 90 == 0 ? value % 360 : 0
       end
 
       # returns the "boxes" that define the page object.
@@ -256,20 +245,12 @@ module PDF
           raise MalformedPDFError, e.message
         end
 
-        if rotate > 0
-          mediarect.apply_rotation(rotate)
-          croprect.apply_rotation(rotate)
-          bleedrect.apply_rotation(rotate)
-          trimrect.apply_rotation(rotate)
-          artrect.apply_rotation(rotate)
-        end
-
         {
-          MediaBox: mediarect,
-          CropBox: croprect,
-          BleedBox: bleedrect,
-          TrimBox: trimrect,
-          ArtBox: artrect,
+          MediaBox: rotate_rect(mediarect),
+          CropBox: rotate_rect(croprect),
+          BleedBox: rotate_rect(bleedrect),
+          TrimBox: rotate_rect(trimrect),
+          ArtBox: rotate_rect(artrect),
         }
       end
 
@@ -345,6 +326,27 @@ module PDF
         PDF::Reader::Paragraph.new(text, PDF::Reader::Point.new(leftmost_x, topmost_y))
       end
 
+      #: () -> PDF::Reader::Rectangle
+      def rotated_mediabox
+        mediabox = objects.deref_array_of_numbers(attributes[:MediaBox]) #: untyped
+        rotate_rect(Rectangle.new(*mediabox))
+      end
+
+      # Rotates a rectangle around the origin, to match the coordinates of text runs on this page
+      #
+      #: (PDF::Reader::Rectangle) -> PDF::Reader::Rectangle
+      def rotate_rect(rect)
+        bl = rect.bottom_left
+        tr = rect.top_right
+        # subtract from 0 because negating 0.0 returns -0.0
+        case rotate
+        when 90 then Rectangle.new(bl.y, 0 - tr.x, tr.y, 0 - bl.x)
+        when 180 then Rectangle.new(0 - tr.x, 0 - tr.y, 0 - bl.x, 0 - bl.y)
+        when 270 then Rectangle.new(0 - tr.y, bl.x, 0 - bl.y, tr.x)
+        else rect
+        end
+      end
+
       # An annotation's rectangle, rotated to match the coordinates of text runs on this page.
       # nil unless value is an array of four numbers
       #
@@ -356,13 +358,7 @@ module PDF
         values = values.map { |obj| @objects.deref(obj) }
         return unless values.all? { |num| num.is_a?(Numeric) }
 
-        x1, y1, x2, y2 = values.map(&:to_f)
-        case rotate
-        when 90 then Rectangle.new(y1, -x1, y2, -x2)
-        when 180 then Rectangle.new(-x1, -y1, -x2, -y2)
-        when 270 then Rectangle.new(-y1, x1, -y2, x2)
-        else Rectangle.new(x1, y1, x2, y2)
-        end
+        rotate_rect(Rectangle.from_array(values))
       end
 
       # The URL a URI action opens (PDF 32000-1:2008 section 12.6.4.7)
@@ -392,7 +388,7 @@ module PDF
       #: (Array[untyped], String) -> void
       def content_stream(receivers, instructions)
         buffer       = Buffer.new(StringIO.new(instructions), :content_stream => true)
-        parser       = Parser.new(buffer, operators: PagesStrategy::OPERATORS, objects: @objects)
+        parser       = Parser.new(buffer, operators: PagesStrategy::OPERATORS)
         params       = []
 
         while (token = parser.parse_token)

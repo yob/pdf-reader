@@ -223,4 +223,40 @@ describe PDF::Reader::XRef do
         }.not_to change { subject.xref.keys.size }
       end
     end
+
+  context "with an xref stream whose /W array omits the type field" do
+    let(:data) { StringIO.new(File.binread(pdf_spec_file("cross_ref_stream"))) }
+    subject    { PDF::Reader::XRef.new(data) }
+
+    it "defaults the type field to 1 and generation to 0 when /W is [0, 2, 0]" do
+      entries = [0, 15, 64].pack("n*")
+      stream = PDF::Reader::Stream.new(
+        {:Type => :XRef, :W => [0, 2, 0], :Index => [1000, 3]}, entries
+      )
+      subject.send(:load_xref_stream, stream)
+
+      expect(subject.xref).not_to have_key(1000)
+      expect(subject.xref[1001][0]).to eql(15)
+      expect(subject.xref[1002][0]).to eql(64)
+    end
+
+    it "defaults the type field to 1 and reads explicit generation when /W is [0, 2, 1]" do
+      entries = [120, 2, 240, 0].pack("nCnC")
+      stream = PDF::Reader::Stream.new(
+        {:Type => :XRef, :W => [0, 2, 1], :Index => [1000, 2]}, entries
+      )
+      subject.send(:load_xref_stream, stream)
+
+      expect(subject.xref[1000][2]).to eql(120)
+      expect(subject.xref[1001][0]).to eql(240)
+    end
+
+    it "loads all objects from xref_stream_default_type.pdf" do
+      File.open(pdf_spec_file("xref_stream_default_type")) do |pdf|
+        tbl = PDF::Reader::XRef.new(pdf)
+        expect(tbl.xref.keys.sort).to eql([1, 2, 3, 4, 5, 6])
+        expect(tbl.xref[1][0]).to eql(15)
+      end
+    end
+  end
 end

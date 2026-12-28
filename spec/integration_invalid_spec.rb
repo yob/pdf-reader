@@ -481,6 +481,39 @@ describe PDF::Reader, "integration specs with invalid PDF files" do
     end
   end
 
+  context "stream_length_self_reference.pdf" do
+    let(:filename) { pdf_spec_file("stream_length_self_reference") }
+
+    # a stream whose /Length references itself used to raise SystemStackError
+    it "raises MalformedPDFError" do
+      expect {
+        PDF::Reader.new(filename).page(1).text
+      }.to raise_error(PDF::Reader::MalformedPDFError, /unexpected stream/)
+    end
+  end
+
+  context "object_stream_self_reference.pdf" do
+    let(:filename) { pdf_spec_file("object_stream_self_reference") }
+
+    # an xref stream entry that places an object inside itself used to raise SystemStackError
+    it "raises MalformedPDFError" do
+      expect {
+        PDF::Reader.new(filename).page(1).text
+      }.to raise_error(PDF::Reader::MalformedPDFError)
+    end
+  end
+
+  context "object_stream_length_inside_itself.pdf" do
+    let(:filename) { pdf_spec_file("object_stream_length_inside_itself") }
+
+    # an object stream whose /Length lives inside itself used to raise SystemStackError
+    it "raises MalformedPDFError" do
+      expect {
+        PDF::Reader.new(filename).page(1).text
+      }.to raise_error(PDF::Reader::MalformedPDFError)
+    end
+  end
+
   context "form_xobject_fan_out.pdf" do
     let(:filename) { pdf_spec_file("form_xobject_fan_out") }
 

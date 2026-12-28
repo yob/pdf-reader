@@ -40,12 +40,12 @@ class PDF::Reader
     #
     #: (String) -> String
     def key(pass)
-      pass = pass.byteslice(0...127).to_s   # UTF-8 encoded password. first 127 bytes
+      pass_bytes    = pass.byteslice(0...127).to_s.b # UTF-8 encoded password. first 127 bytes
 
-      encrypt_key   = auth_owner_pass(pass)
-      encrypt_key ||= auth_user_pass(pass)
-      encrypt_key ||= auth_owner_pass_r6(pass)
-      encrypt_key ||= auth_user_pass_r6(pass)
+      encrypt_key   = auth_owner_pass(pass_bytes)
+      encrypt_key ||= auth_user_pass(pass_bytes)
+      encrypt_key ||= auth_owner_pass_r6(pass_bytes)
+      encrypt_key ||= auth_user_pass_r6(pass_bytes)
 
       raise PDF::Reader::EncryptedPDFError, "Invalid password (#{pass})" if encrypt_key.nil?
       encrypt_key

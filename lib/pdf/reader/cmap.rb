@@ -158,13 +158,20 @@ class PDF::Reader
       result
     end
 
+    #: (String) -> Integer?
+    def source_code(str)
+      return str_to_int(str).first unless str.bytesize == 2
+
+      str.unpack("n").first.to_i
+    end
+
     #: (Array[String]) -> void
     def process_bfchar_instructions(instructions)
       instructions.each_slice(2) do |one, two|
-        find    = str_to_int(one.to_s)
+        find    = source_code(one.to_s)
         replace = str_to_int(two.to_s)
-        if find.any? && replace.any?
-          @map[find.first.to_i] = replace
+        if find && replace.any?
+          @map[find] = replace
         end
       end
     end
@@ -184,8 +191,8 @@ class PDF::Reader
 
     #: (String, String, String) -> void
     def bfrange_type_one(start_code, end_code, dst)
-      start_code = str_to_int(start_code).first
-      end_code   = str_to_int(end_code).first
+      start_code = source_code(start_code)
+      end_code   = source_code(end_code)
       dst        = str_to_int(dst)
 
       return if start_code.nil? || end_code.nil? || dst.empty?
@@ -198,8 +205,8 @@ class PDF::Reader
 
     #: (String, String, Array[String]) -> void
     def bfrange_type_two(start_code, end_code, dst)
-      start_code = str_to_int(start_code).first
-      end_code   = str_to_int(end_code).first
+      start_code = source_code(start_code)
+      end_code   = source_code(end_code)
 
       return if start_code.nil? || end_code.nil?
 

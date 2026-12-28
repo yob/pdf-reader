@@ -1,0 +1,44 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Rotate -90 /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 297 >>
+stream
+q
+0 -1 1 0 0 595 cm
+BT
+/F1 12 Tf
+1 0 0 1 40 780 Tm
+(This page has Rotate set to -90 in its page dictionary.) Tj
+1 0 0 1 40 766 Tm
+(The PDF specification allows any integer multiple of 90 for Rotate.) Tj
+1 0 0 1 40 752 Tm
+(A rotation of -90 degrees is equivalent to 270 degrees clockwise.) Tj
+ET
+Q
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000259 00000 n 
+0000000606 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+703
+%%EOF

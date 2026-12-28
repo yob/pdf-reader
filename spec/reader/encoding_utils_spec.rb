@@ -103,6 +103,29 @@ describe PDF::Reader::EncodingUtils do
       end
     end
 
+    context "with a UTF-8 encoded string (BOM present)" do
+      it "strips the BOM and returns UTF-8" do
+        utf8 = "\xEF\xBB\xBFCaf\xC3\xA9 \xE2\x80\x93 \xE6\x9D\xB1\xE4\xBA\xAC".b
+        result = PDF::Reader::EncodingUtils.string_to_utf8(utf8)
+        expect(result).to eql("Café – 東京")
+        expect(result.valid_encoding?).to be true
+        expect(result.encoding).to eql(Encoding::UTF_8)
+      end
+
+      it "returns an empty string when there is only a BOM" do
+        result = PDF::Reader::EncodingUtils.string_to_utf8("\xEF\xBB\xBF".b)
+        expect(result).to eql("")
+        expect(result.encoding).to eql(Encoding::UTF_8)
+      end
+
+      it "replaces invalid bytes after the BOM with U+FFFD" do
+        result = PDF::Reader::EncodingUtils.string_to_utf8("\xEF\xBB\xBFCaf\xC3".b)
+        expect(result).to eql("Caf\u{FFFD}")
+        expect(result.valid_encoding?).to be true
+        expect(result.encoding).to eql(Encoding::UTF_8)
+      end
+    end
+
     context "with a string without a UTF-16 BOM" do
       it "force-encodes the string as UTF-8" do
         result = PDF::Reader::EncodingUtils.string_to_utf8("D:20101113071546")
@@ -144,6 +167,73 @@ describe PDF::Reader::EncodingUtils do
         expect(result.encoding).to eql(Encoding::UTF_8)
         expect(result.valid_encoding?).to be true
         expect(result).to eql("ð")
+      end
+    end
+  end
+
+  describe ".string_to_pdfdoc" do
+    it "converts a UTF-8 string to PDFDocEncoding" do
+      result = PDF::Reader::EncodingUtils.string_to_pdfdoc("aä€")
+      expect(result).to eql("a\xE4\xA0".b)
+    end
+
+    it "removes the characters that aren't in PDFDocEncoding" do
+      result = PDF::Reader::EncodingUtils.string_to_pdfdoc("äя€ж")
+      expect(result).to eql("\xE4\xA0".b)
+    end
+
+    it "returns an empty string when no character is in PDFDocEncoding" do
+      result = PDF::Reader::EncodingUtils.string_to_pdfdoc("яж")
+      expect(result).to eql("".b)
+    end
+
+    it "removes the characters whose byte PDFDocEncoding uses for another" do
+      # U+00A0 is a no-break space, but byte 0xA0 is € in PDFDocEncoding
+      result = PDF::Reader::EncodingUtils.string_to_pdfdoc("a\u00A0\u0080\u0018ä")
+      expect(result).to eql("a\xE4".b)
+    end
+
+    it "removes the characters whose byte PDFDocEncoding doesn't define" do
+      # U+00AD is a soft hyphen, but byte 0xAD is undefined in PDFDocEncoding
+      result = PDF::Reader::EncodingUtils.string_to_pdfdoc("a\u00AD\u007F\u0000b\tc")
+      expect(result).to eql("ab\tc".b)
+    end
+
+    it "converts a binary string with valid UTF-8 bytes to PDFDocEncoding" do
+      result = PDF::Reader::EncodingUtils.string_to_pdfdoc("aä€".b)
+      expect(result).to eql("a\xE4\xA0".b)
+    end
+
+    it "keeps the bytes of a string that isn't valid UTF-8" do
+      result = PDF::Reader::EncodingUtils.string_to_pdfdoc("a\x80\xA0\xE4".b)
+      expect(result).to eql("a\x80\xA0\xE4".b)
+    end
+
+    it "removes the bytes PDFDocEncoding doesn't define from a string that isn't valid UTF-8" do
+      result = PDF::Reader::EncodingUtils.string_to_pdfdoc("a\x00\x7F\x9F\xAD\xE4\xFF".b)
+      expect(result).to eql("a\xE4\xFF".b)
+    end
+
+    it "removes the bytes PDFDocEncoding doesn't define from invalid UTF-8" do
+      result = PDF::Reader::EncodingUtils.string_to_pdfdoc("a\xE4\x7F")
+      expect(result).to eql("a\xE4".b)
+    end
+
+    [
+      "apples",
+      "aä€",
+      "äя",
+      "яж",
+      "a\u00AD\u0001",
+      "a\xE4",
+      "a\x80\xE4\x9F".b,
+      "",
+    ].each do |input|
+      it "returns a binary string of defined PDFDocEncoding bytes for #{input.inspect}" do
+        undefined = (0x00..0x17).to_a - [0x09, 0x0A, 0x0D] + [0x7F, 0x9F, 0xAD]
+        result = PDF::Reader::EncodingUtils.string_to_pdfdoc(input)
+        expect(result.encoding).to eql(Encoding::BINARY)
+        expect(result.bytes & undefined).to be_empty
       end
     end
   end

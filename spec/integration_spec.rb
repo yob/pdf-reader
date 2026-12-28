@@ -255,8 +255,8 @@ describe PDF::Reader, "integration specs" do
     it "extracts text correctly" do
       PDF::Reader.open(filename) do |reader|
         lines = reader.page(1).text.split("\n")
-        expect(lines[0].strip).to eq("E")
-        expect(lines[1].strip).to eq("t Iu")
+        expect(lines[0].strip).to eq("EtI")
+        expect(lines[1].strip).to eq("su  unia")
       end
     end
   end
@@ -343,7 +343,7 @@ describe PDF::Reader, "integration specs" do
     # It would be nice if all the "Hello World" characters were at least visible though
     it "extracts text correctly" do
       PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).text).to eql("    ld\n  Wor\nHllo\n e")
+        expect(reader.page(1).text).to eql("     rld\n   W o\n  lo\nHel")
       end
     end
   end
@@ -439,6 +439,20 @@ describe PDF::Reader, "integration specs" do
       end
     end
 
+    context "with passes that end in a character PDFDocEncoding doesn't have" do
+      it "opens the file with the user pass" do
+        PDF::Reader.open(filename, :password => "applesя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+
+      it "opens the file with the owner pass" do
+        PDF::Reader.open(filename, :password => "passwordя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+    end
+
     context "permissions" do
       it "reports what the document allows" do
         PDF::Reader.open(filename, :password => "apples") do |reader|
@@ -449,6 +463,41 @@ describe PDF::Reader, "integration specs" do
             :extract_for_accessibility? => false, :assemble? => false
           )
         end
+      end
+    end
+  end
+
+  context "encrypted_version1_revision2_40bit_rc4_user_pass_accented" do
+    let(:filename) { pdf_spec_file("encrypted_version1_revision2_40bit_rc4_user_pass_accented") }
+    let(:text) {
+      "This sample file is encrypted with a user password.\n" \
+      "User password: pässwörd\n" \
+      "Owner password: öwnér"
+    }
+
+    context "with the user pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "pässwörd") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the owner pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "öwnér") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the wrong pass" do
+      it "raises an exception" do
+        expect {
+          PDF::Reader.open(filename, :password => "wrönğ") do |reader|
+            reader.page(1).text
+          end
+        }.to raise_error(PDF::Reader::EncryptedPDFError)
       end
     end
   end
@@ -480,6 +529,18 @@ describe PDF::Reader, "integration specs" do
         end
       end
     end
+
+    context "encrypted PDF with a comment" do
+      it "decrypts the comment's text" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.page(1).annotations.map { |annot| [annot.subtype, annot.contents] }).to eq([
+            [:Text, "This document was created with Prince, a great way of getting web content " \
+                    "onto paper."],
+            [:Popup, nil],
+          ])
+        end
+      end
+    end
   end
 
   context "encrypted_version2_revision3_128bit_rc4_blank_user_pass" do
@@ -506,6 +567,15 @@ describe PDF::Reader, "integration specs" do
             :copy? => true, :annotate? => true, :fill_forms? => true,
             :extract_for_accessibility? => true, :assemble? => false
           )
+        end
+      end
+    end
+
+    context "encrypted PDF with a language and no MarkInfo" do
+      it "isn't tagged and reports its decrypted language" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.tagged?).to eq(false)
+          expect(reader.language).to eq("en-AU")
         end
       end
     end
@@ -596,6 +666,20 @@ describe PDF::Reader, "integration specs" do
       end
     end
 
+    context "with passes that end in a character PDFDocEncoding doesn't have" do
+      it "opens the file with the user pass" do
+        PDF::Reader.open(filename, :password => "applesя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+
+      it "opens the file with the owner pass" do
+        PDF::Reader.open(filename, :password => "passwordя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+    end
+
     context "permissions" do
       it "reports what the document allows" do
         PDF::Reader.open(filename, :password => "apples") do |reader|
@@ -606,6 +690,41 @@ describe PDF::Reader, "integration specs" do
             :extract_for_accessibility? => true, :assemble? => false
           )
         end
+      end
+    end
+  end
+
+  context "encrypted_version2_revision3_128bit_rc4_user_pass_accented" do
+    let(:filename) { pdf_spec_file("encrypted_version2_revision3_128bit_rc4_user_pass_accented") }
+    let(:text) {
+      "This sample file is encrypted with a user password.\n" \
+      "User password: pässwörd\n" \
+      "Owner password: öwnér"
+    }
+
+    context "with the user pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "pässwörd") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the owner pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "öwnér") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the wrong pass" do
+      it "raises an exception" do
+        expect {
+          PDF::Reader.open(filename, :password => "wrönğ") do |reader|
+            reader.page(1).text
+          end
+        }.to raise_error(PDF::Reader::EncryptedPDFError)
       end
     end
   end
@@ -634,6 +753,12 @@ describe PDF::Reader, "integration specs" do
           )
         end
       end
+
+      it "correctly extracts metadata" do
+        PDF::Reader.open(filename, :password => pass) do |reader|
+          expect(reader.metadata).to include("<x:xmpmeta")
+        end
+      end
     end
     context "with the owner pass" do
       let(:pass) { "password" }
@@ -652,6 +777,20 @@ describe PDF::Reader, "integration specs" do
             :CreationDate=>"D:20110814231057+10'00'",
             :ModDate=>"D:20170114125054+11'00'"
           )
+        end
+      end
+    end
+
+    context "with passes that end in a character PDFDocEncoding doesn't have" do
+      it "opens the file with the user pass" do
+        PDF::Reader.open(filename, :password => "applesя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+
+      it "opens the file with the owner pass" do
+        PDF::Reader.open(filename, :password => "passwordя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
         end
       end
     end
@@ -693,6 +832,12 @@ describe PDF::Reader, "integration specs" do
           )
         end
       end
+
+      it "correctly extracts metadata" do
+        PDF::Reader.open(filename, :password => pass) do |reader|
+          expect(reader.metadata).to include("<x:xmpmeta")
+        end
+      end
     end
     context "with the owner pass" do
       let(:pass) { "password" }
@@ -711,6 +856,20 @@ describe PDF::Reader, "integration specs" do
             :CreationDate=>"D:20110814231057+10'00'",
             :ModDate => "D:20170114125141+11'00'"
           )
+        end
+      end
+    end
+
+    context "with passes that end in a character PDFDocEncoding doesn't have" do
+      it "opens the file with the user pass" do
+        PDF::Reader.open(filename, :password => "applesя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+
+      it "opens the file with the owner pass" do
+        PDF::Reader.open(filename, :password => "passwordя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
         end
       end
     end
@@ -753,6 +912,12 @@ describe PDF::Reader, "integration specs" do
           )
         end
       end
+
+      it "correctly extracts metadata" do
+        PDF::Reader.open(filename, :password => pass) do |reader|
+          expect(reader.metadata).to include("<x:xmpmeta")
+        end
+      end
     end
 
     context "with the owner pass" do
@@ -775,6 +940,20 @@ describe PDF::Reader, "integration specs" do
         end
       end
 
+    end
+
+    context "with passes that end in a character PDFDocEncoding doesn't have" do
+      it "opens the file with the user pass" do
+        PDF::Reader.open(filename, :password => "applesя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+
+      it "opens the file with the owner pass" do
+        PDF::Reader.open(filename, :password => "passwordя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
     end
 
     context "permissions" do
@@ -816,6 +995,12 @@ describe PDF::Reader, "integration specs" do
         end
       end
 
+
+      it "correctly extracts metadata" do
+        PDF::Reader.open(filename, :password => pass) do |reader|
+          expect(reader.metadata).to include("<x:xmpmeta")
+        end
+      end
     end
 
     context "with the owner pass" do
@@ -840,6 +1025,20 @@ describe PDF::Reader, "integration specs" do
 
     end
 
+    context "with passes that end in a character PDFDocEncoding doesn't have" do
+      it "opens the file with the user pass" do
+        PDF::Reader.open(filename, :password => "applesя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+
+      it "opens the file with the owner pass" do
+        PDF::Reader.open(filename, :password => "passwordя") do |reader|
+          expect(reader.page(1).text).to include("This sample file is encrypted")
+        end
+      end
+    end
+
     context "permissions" do
       it "reports what the document allows" do
         PDF::Reader.open(filename, :password => "apples") do |reader|
@@ -850,6 +1049,41 @@ describe PDF::Reader, "integration specs" do
             :extract_for_accessibility? => true, :assemble? => false
           )
         end
+      end
+    end
+  end
+
+  context "encrypted_version4_revision4_128bit_aes_user_pass_accented" do
+    let(:filename) { pdf_spec_file("encrypted_version4_revision4_128bit_aes_user_pass_accented") }
+    let(:text) {
+      "This sample file is encrypted with a user password.\n" \
+      "User password: pässwörd\n" \
+      "Owner password: öwnér"
+    }
+
+    context "with the user pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "pässwörd") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the owner pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "öwnér") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the wrong pass" do
+      it "raises an exception" do
+        expect {
+          PDF::Reader.open(filename, :password => "wrönğ") do |reader|
+            reader.page(1).text
+          end
+        }.to raise_error(PDF::Reader::EncryptedPDFError)
       end
     end
   end
@@ -876,6 +1110,12 @@ describe PDF::Reader, "integration specs" do
                                      :Creator => "Microsoft Word",
                                      :ModDate => "D:20170312093033+00'00'"
                                  )
+        end
+      end
+
+      it "correctly extracts metadata" do
+        PDF::Reader.open(filename, :password => pass) do |reader|
+          expect(reader.metadata).to include("<x:xmpmeta")
         end
       end
     end
@@ -941,6 +1181,12 @@ describe PDF::Reader, "integration specs" do
         end
       end
 
+
+      it "correctly extracts metadata" do
+        PDF::Reader.open(filename, :password => pass) do |reader|
+          expect(reader.metadata).to include("<x:xmpmeta")
+        end
+      end
     end
 
     context "with the owner pass" do
@@ -979,6 +1225,41 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "encrypted_version5_revision5_256bit_aes_user_pass_accented" do
+    let(:filename) { pdf_spec_file("encrypted_version5_revision5_256bit_aes_user_pass_accented") }
+    let(:text) {
+      "This sample file is encrypted with a user password.\n" \
+      "User password: pässwörd\n" \
+      "Owner password: öwnér"
+    }
+
+    context "with the user pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "pässwörd") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the owner pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "öwnér") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the wrong pass" do
+      it "raises an exception" do
+        expect {
+          PDF::Reader.open(filename, :password => "wrönğ") do |reader|
+            reader.page(1).text
+          end
+        }.to raise_error(PDF::Reader::EncryptedPDFError)
+      end
+    end
+  end
+
   context "encrypted_version5_revision6_256bit_aes_user_pass_apples_enc_metadata" do
     let(:filename) {
       pdf_spec_file("encrypted_version5_revision6_256bit_aes_user_pass_apples_enc_metadata")
@@ -1002,6 +1283,12 @@ describe PDF::Reader, "integration specs" do
             :CreationDate=>"D:20110814231057+10'00'",
             :ModDate=>"D:20170115224358+11'00'"
           )
+        end
+      end
+
+      it "correctly extracts metadata" do
+        PDF::Reader.open(filename, :password => pass) do |reader|
+          expect(reader.metadata).to include("<x:xmpmeta")
         end
       end
     end
@@ -1068,6 +1355,12 @@ describe PDF::Reader, "integration specs" do
           )
         end
       end
+
+      it "correctly extracts metadata" do
+        PDF::Reader.open(filename, :password => pass) do |reader|
+          expect(reader.metadata).to include("<x:xmpmeta")
+        end
+      end
     end
 
     context "with the owner pass" do
@@ -1106,6 +1399,41 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "encrypted_version5_revision6_256bit_aes_user_pass_accented" do
+    let(:filename) { pdf_spec_file("encrypted_version5_revision6_256bit_aes_user_pass_accented") }
+    let(:text) {
+      "This sample file is encrypted with a user password.\n" \
+      "User password: pässwörd\n" \
+      "Owner password: öwnér"
+    }
+
+    context "with the user pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "pässwörd") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the owner pass" do
+      it "correctly extracts text" do
+        PDF::Reader.open(filename, :password => "öwnér") do |reader|
+          expect(reader.page(1).text).to eql(text)
+        end
+      end
+    end
+
+    context "with the wrong pass" do
+      it "raises an exception" do
+        expect {
+          PDF::Reader.open(filename, :password => "wrönğ") do |reader|
+            reader.page(1).text
+          end
+        }.to raise_error(PDF::Reader::EncryptedPDFError)
+      end
+    end
+  end
+
   context "Encrypted PDF with an xref stream" do
     let(:filename) {
       pdf_spec_file("encrypted_and_xref_stream")
@@ -1137,35 +1465,47 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
-  context "PDF with inline images" do
+  context "inline_image" do
     let(:filename) { pdf_spec_file("inline_image") }
 
-    it "extracts inline images correctly" do
-      @browser = PDF::Reader.new(filename)
-      @page    = @browser.page(1)
+    context "PDF with inline images" do
+      it "extracts inline images correctly" do
+        @browser = PDF::Reader.new(filename)
+        @page    = @browser.page(1)
 
-      receiver = PDF::Reader::RegisterReceiver.new
-      @page.walk(receiver)
+        receiver = PDF::Reader::RegisterReceiver.new
+        @page.walk(receiver)
 
-      callbacks = receiver.series(:begin_inline_image, :begin_inline_image_data, :end_inline_image)
+        callbacks = receiver.series(
+          :begin_inline_image, :begin_inline_image_data, :end_inline_image
+        )
 
-      # inline images should trigger 3 callbacks. The first with no args.
-      expect(callbacks[0]).to eql(:name => :begin_inline_image, :args => [])
+        # inline images should trigger 3 callbacks. The first with no args.
+        expect(callbacks[0]).to eql(:name => :begin_inline_image, :args => [])
 
-      # the second with the image header (colorspace, etc)
-      expect(callbacks[1]).to eql(
-        :name => :begin_inline_image_data,
-        :args => [:CS, :RGB, :I, true, :W, 234, :H, 70, :BPC, 8]
-      )
+        # the second with the image header (colorspace, etc)
+        expect(callbacks[1]).to eql(
+          :name => :begin_inline_image_data,
+          :args => [:CS, :RGB, :I, true, :W, 234, :H, 70, :BPC, 8]
+        )
 
-      # the last with the image data
-      expect(callbacks[2][:name]).to eql :end_inline_image
-      image_data =  callbacks[2][:args].first
+        # the last with the image data
+        expect(callbacks[2][:name]).to eql :end_inline_image
+        image_data =  callbacks[2][:args].first
 
-      expect(image_data).to be_a(String)
-      expect(image_data.size).to  eql 49140
-      expect(image_data[0,3].unpack("C*")).to   eql [255,255,255]
-      expect(image_data[-3,3].unpack("C*")).to  eql [255,255,255]
+        expect(image_data).to be_a(String)
+        expect(image_data.size).to  eql 49140
+        expect(image_data[0,3].unpack("C*")).to   eql [255,255,255]
+        expect(image_data[-3,3].unpack("C*")).to  eql [255,255,255]
+      end
+    end
+
+    context "PDF that repeats the start of a page label range" do
+      it "numbers the pages from that range" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.pages.map(&:label)).to eq(["1", "2", "3"])
+        end
+      end
     end
   end
 
@@ -1254,6 +1594,17 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with ActualText that replaces several glyphs" do
+    let(:filename) { pdf_spec_file("actual_text_several_glyphs") }
+
+    it "doesn't add a space after the glyphs" do
+      PDF::Reader.open(filename) do |reader|
+        page = reader.page(1)
+        expect(page.text).to eq("Wait…what?")
+      end
+    end
+  end
+
   context "PDF that uses a standatd font and a ligature" do
     let(:filename) { pdf_spec_file("standard_font_with_a_difference") }
 
@@ -1265,13 +1616,24 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
-  context "PDF with a ToUnicode CMap that maps ligatures via bfrange to multiple codepoints" do
+  context "cmap_bfrange_multi_codepoint" do
     let(:filename) { pdf_spec_file("cmap_bfrange_multi_codepoint") }
 
-    it "extracts the ligatures" do
-      PDF::Reader.open(filename) do |reader|
-        page = reader.page(1)
-        expect(page.text).to eq("Netflix five office")
+    context "PDF with a ToUnicode CMap that maps ligatures via bfrange to multiple codepoints" do
+      it "extracts the ligatures" do
+        PDF::Reader.open(filename) do |reader|
+          page = reader.page(1)
+          expect(page.text).to eq("Netflix five office")
+        end
+      end
+    end
+
+    context "tagged PDF with a language" do
+      it "is tagged and reports its language" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.tagged?).to eq(true)
+          expect(reader.language).to eq("en")
+        end
       end
     end
   end
@@ -1320,6 +1682,17 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF that uses a type3 bitmap font with the glyph names that pdfTeX writes" do
+    let(:filename) { pdf_spec_file("type3_font_with_pdftex_glyph_names") }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        page = reader.page(1)
+        expect(page.text).to eq("Ideology as ritual")
+      end
+    end
+  end
+
   context "PDF with a Type0 font and Encoding is a CMap called OneByteIdentityH" do
     let(:filename) { pdf_spec_file("one-byte-identity") }
 
@@ -1330,6 +1703,28 @@ describe PDF::Reader, "integration specs" do
       PDF::Reader.open(filename) do |reader|
         page = reader.page(1)
         expect(page.text).to eq("abc")
+      end
+    end
+  end
+
+  context "PDF with rotated pages that have a CropBox or MediaBox away from 0,0" do
+    let(:filename) { pdf_spec_file("rotated_pages_with_offset_boxes") }
+
+    [
+      [1, 90, "CropBox"],
+      [2, 180, "CropBox"],
+      [3, 270, "CropBox"],
+      [4, 90, "MediaBox"],
+      [5, 180, "MediaBox"],
+      [6, 270, "MediaBox"],
+    ].each do |number, degrees, box|
+      it "extracts the text inside the #{box} when the page is rotated #{degrees} degrees" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.page(number).text.split(/\n+/)).to eq([
+            "First line, Rotate is #{degrees}",
+            "Last line, #{box} is not at 0,0",
+          ])
+        end
       end
     end
   end
@@ -1494,20 +1889,58 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
-  context "PDF with named destinations in a nested name tree" do
+  context "pdflatex" do
     let(:filename) { pdf_spec_file("pdflatex") }
 
-    it "returns every destination with its page, type and position" do
-      PDF::Reader.open(filename) do |reader|
-        dests = reader.named_destinations
+    context "PDF with named destinations in a nested name tree" do
+      it "returns every destination with its page, type and position" do
+        PDF::Reader.open(filename) do |reader|
+          dests = reader.named_destinations
 
-        expect(dests.size).to eq(90)
-        expect(dests["Doc-Start"]).to eq(
-          PDF::Reader::Destination.new(1, :XYZ, 40.592, 639.814)
-        )
-        expect(dests["cite.book:bsdrootkit"]).to eq(
-          PDF::Reader::Destination.new(10, :XYZ, 303.606, 266.113)
-        )
+          expect(dests.size).to eq(90)
+          expect(dests["Doc-Start"]).to eq(
+            PDF::Reader::Destination.new(1, :XYZ, 40.592, 639.814)
+          )
+          expect(dests["cite.book:bsdrootkit"]).to eq(
+            PDF::Reader::Destination.new(10, :XYZ, 303.606, 266.113)
+          )
+        end
+      end
+    end
+
+    context "PDF with an outline that links to named destinations" do
+      it "resolves each item's named destination" do
+        PDF::Reader.open(filename) do |reader|
+          outlines = reader.outlines
+          data_structures = outlines[4]
+
+          expect(outlines.size).to eq(12)
+          expect(data_structures.title).to eq("Data Structures")
+          expect(data_structures.destination).to eq(
+            PDF::Reader::Destination.new(3, :XYZ, 303.606, 215.825)
+          )
+          expect(data_structures.children.map(&:title)).to eq(["Lists and Queues", "Hash Tables"])
+          expect(data_structures.children.first.destination).to eq(
+            reader.named_destinations.fetch("subsection.5.1")
+          )
+        end
+      end
+    end
+
+    context "PDF with links to named destinations and URLs" do
+      it "resolves each link's destination" do
+        PDF::Reader.open(filename) do |reader|
+          links = reader.page(1).annotations
+
+          expect(links.map(&:uri).first(2)).to eq(
+            ["mailto:lastewart@swin.edu.au", "mailto:jhealy@swin.edu.au"]
+          )
+          expect(links[2].rect.to_a).to eq([157.431, 575.636, 164.405, 586.52])
+          expect(links[2].destination).to eq(reader.named_destinations.fetch("cite.www:newtcp"))
+          expect(links[2].destination).to eq(
+            PDF::Reader::Destination.new(10, :XYZ, 303.606, 464.834)
+          )
+        end
       end
     end
   end
@@ -1553,39 +1986,44 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
-  context "PDF with an outline that links to named destinations" do
-    let(:filename) { pdf_spec_file("pdflatex") }
-
-    it "resolves each item's named destination" do
-      PDF::Reader.open(filename) do |reader|
-        outlines = reader.outlines
-        data_structures = outlines[4]
-
-        expect(outlines.size).to eq(12)
-        expect(data_structures.title).to eq("Data Structures")
-        expect(data_structures.destination).to eq(
-          PDF::Reader::Destination.new(3, :XYZ, 303.606, 215.825)
-        )
-        expect(data_structures.children.map(&:title)).to eq(["Lists and Queues", "Hash Tables"])
-        expect(data_structures.children.first.destination).to eq(
-          reader.named_destinations.fetch("subsection.5.1")
-        )
-      end
-    end
-  end
-
-  context "PDF with no named destinations" do
+  context "cairo-basic" do
     let(:filename) { pdf_spec_file("cairo-basic") }
 
-    it "returns an empty Hash" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.named_destinations).to eq({})
+    context "PDF with no named destinations" do
+      it "returns an empty Hash" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.named_destinations).to eq({})
+        end
+      end
+
+      it "returns an empty outline" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.outlines).to eq([])
+        end
       end
     end
 
-    it "returns an empty outline" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.outlines).to eq([])
+    context "PDF with no annotations" do
+      it "returns an empty Array" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.page(1).annotations).to eq([])
+        end
+      end
+    end
+
+    context "PDF with no page labels" do
+      it "returns nil" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.page(1).label).to be_nil
+        end
+      end
+    end
+
+    context "PDF with no form" do
+      it "returns no form fields" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.form_fields).to eq([])
+        end
       end
     end
   end
@@ -1618,78 +2056,25 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
-  context "PDF with links to named destinations and URLs" do
-    let(:filename) { pdf_spec_file("pdflatex") }
-
-    it "resolves each link's destination" do
-      PDF::Reader.open(filename) do |reader|
-        links = reader.page(1).annotations
-
-        expect(links.map(&:uri).first(2)).to eq(
-          ["mailto:lastewart@swin.edu.au", "mailto:jhealy@swin.edu.au"]
-        )
-        expect(links[2].rect.to_a).to eq([157.431, 575.636, 164.405, 586.52])
-        expect(links[2].destination).to eq(reader.named_destinations.fetch("cite.www:newtcp"))
-        expect(links[2].destination).to eq(
-          PDF::Reader::Destination.new(10, :XYZ, 303.606, 464.834)
-        )
-      end
-    end
-  end
-
-  context "encrypted PDF with a comment" do
-    let(:filename) { pdf_spec_file("encrypted_version1_revision2_128bit_rc4_blank_user_password") }
-
-    it "decrypts the comment's text" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).annotations.map { |annot| [annot.subtype, annot.contents] }).to eq([
-          [:Text, "This document was created with Prince, a great way of getting web content " \
-                  "onto paper."],
-          [:Popup, nil],
-        ])
-      end
-    end
-  end
-
-  context "PDF with no annotations" do
-    let(:filename) { pdf_spec_file("cairo-basic") }
-
-    it "returns an empty Array" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).annotations).to eq([])
-      end
-    end
-  end
-
-  context "tagged PDF with a language" do
-    let(:filename) { pdf_spec_file("cmap_bfrange_multi_codepoint") }
-
-    it "is tagged and reports its language" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.tagged?).to eq(true)
-        expect(reader.language).to eq("en")
-      end
-    end
-  end
-
-  context "encrypted PDF with a language and no MarkInfo" do
-    let(:filename) { pdf_spec_file("encrypted_version2_revision3_128bit_rc4_blank_user_pass") }
-
-    it "isn't tagged and reports its decrypted language" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.tagged?).to eq(false)
-        expect(reader.language).to eq("en-AU")
-      end
-    end
-  end
-
-  context "PDF with an empty MarkInfo and no language" do
+  context "clearscan" do
     let(:filename) { pdf_spec_file("clearscan") }
 
-    it "isn't tagged and has no language" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.tagged?).to eq(false)
-        expect(reader.language).to be_nil
+    context "PDF with an empty MarkInfo and no language" do
+      it "isn't tagged and has no language" do
+        PDF::Reader.open(filename) do |reader|
+          expect(reader.tagged?).to eq(false)
+          expect(reader.language).to be_nil
+        end
+      end
+    end
+
+    context "Scanned PDF with invisible text added by ClearScan" do
+      it "extracts text correctly" do
+        PDF::Reader.open(filename) do |reader|
+          page = reader.page(1)
+          # ClearScan writes a space glyph inside "ClearScan" and moves the next glyph back over it
+          expect(page.text).to eq("This document was scanned and then OCRd with Adobe ClearS can")
+        end
       end
     end
   end
@@ -1700,26 +2085,6 @@ describe PDF::Reader, "integration specs" do
     it "labels each page from the range it falls in" do
       PDF::Reader.open(filename) do |reader|
         expect(reader.pages.map(&:label)).to eq(["Cover", "i", "ii", "1", "2", "A-8", "Z", "AA"])
-      end
-    end
-  end
-
-  context "PDF that repeats the start of a page label range" do
-    let(:filename) { pdf_spec_file("inline_image") }
-
-    it "numbers the pages from that range" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.pages.map(&:label)).to eq(["1", "2", "3"])
-      end
-    end
-  end
-
-  context "PDF with no page labels" do
-    let(:filename) { pdf_spec_file("cairo-basic") }
-
-    it "returns nil" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).label).to be_nil
       end
     end
   end
@@ -1803,16 +2168,6 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
-  context "PDF with no form" do
-    let(:filename) { pdf_spec_file("cairo-basic") }
-
-    it "returns no form fields" do
-      PDF::Reader.open(filename) do |reader|
-        expect(reader.form_fields).to eq([])
-      end
-    end
-  end
-
   context "PDF with invisible digits drawn in front of amounts" do
     let(:filename) { pdf_spec_file("invisible_text_overlapping_amounts") }
 
@@ -1832,18 +2187,6 @@ describe PDF::Reader, "integration specs" do
         expect(text).to match(/Touching: +75\.00/)
         expect(text).not_to include("650.00")
         expect(text).not_to include("675.00")
-      end
-    end
-  end
-
-  context "Scanned PDF with invisible text added by ClearScan" do
-    let(:filename) { pdf_spec_file("clearscan") }
-
-    it "extracts text correctly" do
-      PDF::Reader.open(filename) do |reader|
-        page = reader.page(1)
-        # ClearScan writes a space glyph inside "ClearScan" and moves the next glyph back over it
-        expect(page.text).to eq("This document was scanned and then OCRd with Adobe ClearS can")
       end
     end
   end
@@ -2381,6 +2724,42 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "Content stream with indirect objects for a filter and decode parms" do
+    let(:filename) { pdf_spec_file("stream-with-indirect-decode-parms") }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to eql(
+          "The content stream for this page has an indirect filter and indirect decode parms"
+        )
+      end
+    end
+  end
+
+  context "Content stream with a float length" do
+    let(:filename) { pdf_spec_file("stream-with-float-length") }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to eql(
+          "The content stream for this page has a float length"
+        )
+      end
+    end
+  end
+
+  context "Content stream with indirect objects for length and filter in an object stream" do
+    let(:filename) { pdf_spec_file("stream-with-length-and-filter-in-object-stream") }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to eql(
+          "The length and filter for this content stream are in an object stream"
+        )
+      end
+    end
+  end
+
   context "PDF with text outside the CropBox and MediaBox" do
     let(:filename) { pdf_spec_file("text_outside_cropbox_and_mediabox") }
 
@@ -2623,6 +3002,123 @@ describe PDF::Reader, "integration specs" do
     it "keeps a much larger glyph apart from the text next to it" do
       PDF::Reader.open(filename) do |reader|
         expect(reader.page(1).text).to include("*   A large glyph stays apart from its text.")
+      end
+    end
+  end
+
+  context "PDF 2.0 file with a UTF-8 title" do
+    let(:filename) { pdf_spec_file("pdf20_utf8_title") }
+
+    # PDF 2.0 allows text strings in UTF-8, marked by a leading EF BB BF
+    it "extracts the title without the byte order mark" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.pdf_version).to eq(2.0)
+        expect(reader.info).to eq(:Title => "Café – 東京")
+      end
+    end
+
+    it "extracts the text" do
+      PDF::Reader.open(filename) do |reader|
+        lines = reader.page(1).text.lines.map(&:strip).reject(&:empty?)
+        expect(lines.first).to eq("This is a PDF 2.0 file with one page.")
+      end
+    end
+  end
+
+  context "PDF with a LZW compressed page that has EarlyChange set to 0" do
+    let(:filename) { pdf_spec_file("lzw_early_change_0") }
+
+    it "extracts the text" do
+      PDF::Reader.open(filename) do |reader|
+        lines = reader.page(1).text.lines.map(&:strip).reject(&:empty?)
+        expect(lines.first).to eq("The content of this page is compressed with LZW.")
+        expect(lines.last).to eq("This is line 40 of 40.")
+      end
+    end
+  end
+
+  context "PDF with page rotation of -90 degrees" do
+    let(:filename) { pdf_spec_file("rotate-minus-90") }
+    let(:text) {
+      "This page has Rotate set to -90 in its page dictionary.\n" +
+      "The PDF specification allows any integer multiple of 90 for Rotate.\n" +
+      "A rotation of -90 degrees is equivalent to 270 degrees clockwise."
+    }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to eq(text)
+      end
+    end
+  end
+
+  context "PDF with page rotation of 450 degrees" do
+    let(:filename) { pdf_spec_file("rotate-450") }
+    let(:text) {
+      "This page has Rotate set to 450 in its page dictionary.\n" +
+      "The PDF specification allows any integer multiple of 90 for Rotate.\n" +
+      "A rotation of 450 degrees is equivalent to 90 degrees clockwise."
+    }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to eq(text)
+      end
+    end
+  end
+
+  context "PDF with a font that names glyph variants, like one.oldstyle and a.sc" do
+    let(:filename) { pdf_spec_file("glyph_names_with_suffixes") }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to eq("Small Caps 1984")
+      end
+    end
+  end
+
+  context "PDF with an xref stream whose /W array omits the type field" do
+    let(:filename) { pdf_spec_file("xref_stream_default_type") }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page_count).to eq(1)
+        lines = reader.page(1).text.lines.map(&:strip).reject(&:empty?)
+        expect(lines).to eq([
+          "This PDF has a cross-reference stream with /W [0 2 0].",
+          "When the first width is 0, the type field defaults to 1.",
+        ])
+      end
+    end
+  end
+
+  context "PDF with Thai vowel signs and tone marks, which have no width" do
+    let(:filename) { pdf_spec_file("cairo-unicode") }
+
+    it "extracts the marks with the characters they're drawn on" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(3).text).to include("แผ่นดินฮั่นเสื่อมโทรมแสนสังเวช")
+      end
+    end
+  end
+
+  context "PDF with Hindi and Khmer vowel signs that have no width" do
+    let(:filename) { pdf_spec_file("distiller_unicode") }
+
+    it "extracts the vowel signs with the characters they're drawn on" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(2).text).to include("ប្រទេស កម្ពុជា")
+        expect(reader.page(3).text).to include("माधुरी")
+      end
+    end
+  end
+
+  context "PDF with Latin text where the accents are combining marks that have no width" do
+    let(:filename) { pdf_spec_file("zero_width_combining_accents") }
+
+    it "extracts the accents with the letters they're drawn on" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text).to eq("Cafe\u0301 cre\u0300me, nai\u0308ve fac\u0327ade")
       end
     end
   end

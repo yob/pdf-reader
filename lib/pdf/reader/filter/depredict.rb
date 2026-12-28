@@ -38,19 +38,12 @@ class PDF::Reader
       ################################################################################
       #: (untyped) -> String
       def tiff_depredict(data)
-        if @options[:Columns].nil?
-          raise  MalformedPDFError, "TIFF predictor requires Columns to be set"
-        end
-        if @options[:Colors].nil?
-          raise  MalformedPDFError, "TIFF predictor requires Colors to be set"
-        end
-
         data        = data.unpack("C*")
         unfiltered  = String.new
         bpc         = @options[:BitsPerComponent] || 8
-        pixel_bits  = bpc * positive_option!(:Colors)
+        pixel_bits  = bpc * positive_option!(:Colors, 1)
         pixel_bytes = pixel_bits / 8
-        line_len    = (pixel_bytes * positive_option!(:Columns))
+        line_len    = (pixel_bytes * positive_option!(:Columns, 1))
         pos         = 0
 
         if bpc != 8
@@ -80,11 +73,11 @@ class PDF::Reader
         # left use the previous whole byte when a pixel is smaller than a byte.
         pixel_bits      = positive_option!(:Colors, 1) * positive_option!(:BitsPerComponent, 8)
         pixel_bytes     = (pixel_bits + 7) / 8
-        scanline_length = ((pixel_bits * positive_option!(:Columns)) + 7) / 8 + 1
+        scanline_length = ((pixel_bits * positive_option!(:Columns, 1)) + 7) / 8 + 1
         row = 0
         prev_row = data
         paeth, pa, pb, pc = 0, 0, 0, 0
-        unfiltered = []
+        unfiltered = String.new
         pos = 0
         until pos >= data.size do
           row_data = data[pos, scanline_length]
@@ -148,14 +141,14 @@ class PDF::Reader
           row += 1
         end
 
-        unfiltered.join("")
+        unfiltered
       end
 
       # A row length of zero or less stops the depredict loops advancing, so
       # reject sizes that can't describe a real row
       #
-      #: (Symbol, ?Integer?) -> Integer
-      def positive_option!(key, default = nil)
+      #: (Symbol, Integer) -> Integer
+      def positive_option!(key, default)
         value = TypeCheck.cast_to_int!(@options.fetch(key, default))
         if value <= 0
           raise MalformedPDFError,

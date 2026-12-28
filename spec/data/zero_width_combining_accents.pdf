@@ -1,0 +1,75 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 142 >>
+stream
+BT /F1 24 Tf 72 720 Td [(Cafe) 445 (\001) -445 ( cre) 445 (\002) -445 (me, ) (na\005) 306 (\003) -306 (ve fa) (c) 417 (\004) -417 (ade)] TJ ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FirstChar 1 /LastChar 122
+/Widths [
+0 0 0 0 278 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 278
+0 0 0 0 0 0 0 0 0 0 0 278 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667
+778 722 667 611 722 667 944 667 667 611 0 0 0 0 0 0
+556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556
+556 333 500 278 556 500 722 500 500 500
+]
+/Encoding << /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [1 /acute /grave /dieresis /cedilla /dotlessi] >>
+/FontDescriptor 6 0 R /ToUnicode 7 0 R >>
+endobj
+6 0 obj
+<< /Type /FontDescriptor /FontName /Helvetica /Flags 32 /FontBBox [-166 -225 1000 931] /ItalicAngle 0
+/Ascent 718 /Descent -207 /CapHeight 718 /StemV 88 >>
+endobj
+7 0 obj
+<< /Length 380 >>
+stream
+/CIDInit /ProcSet findresource begin
+12 dict begin
+begincmap
+/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def
+/CMapName /Adobe-Identity-UCS def
+/CMapType 2 def
+1 begincodespacerange
+<00> <FF>
+endcodespacerange
+5 beginbfchar
+<01> <0301>
+<02> <0300>
+<03> <0308>
+<04> <0327>
+<05> <0069>
+endbfchar
+endcmap
+CMapName currentdict /CMap defineresource pop
+end
+end
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000434 00000 n 
+0000001059 00000 n 
+0000001230 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+1660
+%%EOF

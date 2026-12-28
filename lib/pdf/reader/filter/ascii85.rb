@@ -21,7 +21,7 @@ class PDF::Reader
       #
       #: (String) -> String
       def filter(data)
-        data = "<~#{data}" unless data.to_s[0,2] == "<~"
+        data = add_delimiters(data)
         # each "z" decodes to 4 bytes and every other 5 characters to 4 bytes,
         # so this bounds the output size without decoding it
         z_count = data.count("z")
@@ -36,6 +36,19 @@ class PDF::Reader
         # Oops, there was a problem decoding the stream
         raise MalformedPDFError,
           "Error occured while decoding an ASCII85 stream (#{e.class.to_s}: #{e.to_s})"
+      end
+
+      private
+
+      # The rubygem returns an empty string unless the data is wrapped in <~ and ~>. In a PDF the
+      # <~ is usually missing, and some files don't have a complete ~> either.
+      #
+      # A ~ can't be part of the encoded data, so the first one after the <~ is where the data ends.
+      #
+      #: (String) -> String
+      def add_delimiters(data)
+        encoded = data.b.sub(/\A[\0\s]*<~/n, "")
+        "<~#{encoded[/\A[^~]*/n]}~>"
       end
     end
   end

@@ -451,6 +451,11 @@ class PDF::Reader
             commentbyte = @io.getbyte
             break if commentbyte.nil? || commentbyte == 0x0A || commentbyte == 0x0D
           end
+          # a comment separates tokens, like white space does
+          if tok.size > 0
+            @tokens << tok
+            break
+          end
         when 0x00, 0x09, 0x0A, 0x0C, 0x0D, 0x20 # TOKEN_WHITESPACE
           # white space, token finished
           if tok.size > 0

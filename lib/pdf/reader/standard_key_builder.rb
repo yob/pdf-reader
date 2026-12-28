@@ -51,8 +51,16 @@ class PDF::Reader
     #
     #: (?String) -> String
     def key(pass = "")
-      encrypt_key   = auth_owner_pass(pass)
-      encrypt_key ||= auth_user_pass(pass)
+      # Try the spec compliant PDFDocEncoding bytes first. They leave out any characters that
+      # don't exist in PDFDocEncoding, as some writers do. Some writers use the bytes of the
+      # password unmodified instead, so try those last
+      candidates = [EncodingUtils.string_to_pdfdoc(pass), pass.b].uniq
+      encrypt_key = nil #: String?
+      candidates.each do |pass_bytes|
+        encrypt_key   = auth_owner_pass(pass_bytes)
+        encrypt_key ||= auth_user_pass(pass_bytes)
+        break if encrypt_key
+      end
 
       raise PDF::Reader::EncryptedPDFError, "Invalid password (#{pass})" if encrypt_key.nil?
       encrypt_key
