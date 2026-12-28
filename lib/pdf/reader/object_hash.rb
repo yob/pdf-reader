@@ -764,8 +764,8 @@ class PDF::Reader
     #
     #: (untyped) -> bool
     def cleartext_metadata?(encrypt)
-      encrypt.is_a?(Hash) && encrypt.fetch(:V, 0).to_i >= 4 &&
-        encrypt[:EncryptMetadata].to_s == "false"
+      !!(encrypt.is_a?(Hash) && encrypt.fetch(:V, 0).to_i >= 4 &&
+        encrypt[:EncryptMetadata].to_s == "false")
     end
 
     #: (?Integer) -> PDF::Reader::Buffer

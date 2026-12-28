@@ -1,3 +1,4 @@
 --dir
 .
 --ignore=/vendor/bundle
+--parser=prism

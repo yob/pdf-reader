@@ -62,7 +62,7 @@ class PDF::Reader
 
       @unpack   = get_unpack(@enc_name) #: String
       @map_file = get_mapping_file(@enc_name) #: String | nil
-      @differences = nil #: Hash[Integer, Integer] | nil
+      @differences = nil #: Hash[Integer, Symbol] | nil
       @glyphlist = glyphlist || PDF::Reader::GlyphHash.new #: PDF::Reader::GlyphHash
 
       # maps from character codes to Unicode codepoints
@@ -89,7 +89,7 @@ class PDF::Reader
     # To save space the following array is also valid and equivalent to the previous one
     #
     #   [25, :A, :B]
-    #: (Array[Integer | Symbol]) -> Hash[Integer, Integer]
+    #: (Array[Integer | Symbol]) -> Hash[Integer, Symbol]
     def differences=(diff)
       PDF::Reader::Error.validate_type(diff, "diff", Array)
 
@@ -110,7 +110,7 @@ class PDF::Reader
       @differences
     end
 
-    #: () -> Hash[Integer, Integer]
+    #: () -> Hash[Integer, Symbol]
     def differences
       # this method is only used by the spec tests
       @differences ||= {}
@@ -150,8 +150,8 @@ class PDF::Reader
     def int_to_name(glyph_code)
       if @enc_name == :"Identity-H" || @enc_name == :"Identity-V"
         []
-      elsif differences[glyph_code]
-        [differences[glyph_code]]
+      elsif (name = differences[glyph_code])
+        [name]
       elsif @mapping[glyph_code]
         val = @mapping[glyph_code]
         if val

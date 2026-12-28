@@ -95,7 +95,7 @@ class PDF::Reader
       @glyph_to_pdf_sf = nil #: Numeric?
     end
 
-    #: (Integer) -> Numeric
+    #: (Integer) -> Numeric?
     def glyph_width(char_code)
       if @is_ttf
         if ttf_program_stream.cmap.unicode.length > 0

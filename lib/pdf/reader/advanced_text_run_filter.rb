@@ -146,6 +146,8 @@ class PDF::Reader
         Array(filter_value).any? { |v| attribute_value.to_s.include?(v.to_s) }
       when :exclude
         Array(filter_value).none? { |v| attribute_value.to_s.include?(v.to_s) }
+      else
+        false
       end
     end
   end
