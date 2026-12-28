@@ -21,10 +21,21 @@ class PDF::Reader
         return 0 if code.nil? || code < 0
 
         if descendant_font = @font.descendantfonts.first
-          descendant_font.glyph_width(code).to_f
+          descendant_font.glyph_width(cid_for(code)).to_f
         else
           0
         end
+      end
+
+      private
+
+      # PDF 32000-1:2008 section 9.7.6.2: the Type0 font's CMap maps each character code to a
+      # CID, which picks the glyph and its width in the descendant CIDFont. Identity-H and
+      # Identity-V map each code to the same CID. We don't read any other CMap yet, so they
+      # get the same treatment, which gives the wrong widths for them (#735)
+      #: (Integer) -> Integer
+      def cid_for(code)
+        code
       end
     end
   end

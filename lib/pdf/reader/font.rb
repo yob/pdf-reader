@@ -126,7 +126,8 @@ class PDF::Reader
     end
 
     # looks up the specified character code and returns a value that is in (pdf)
-    # glyph space, which is 1000 glyph units = 1 text space unit
+    # glyph space, which is 1000 glyph units = 1 text space unit. For a CIDFont, which is
+    # only ever used through a Type0 font, the value is a CID.
     #: (Integer | String) -> Numeric
     def glyph_width(code)
       if code.is_a?(String)

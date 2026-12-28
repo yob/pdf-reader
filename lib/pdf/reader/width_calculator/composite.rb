@@ -21,12 +21,10 @@ class PDF::Reader
       end
 
       #: (Integer?) -> Numeric
-      def glyph_width(code)
-        return 0 if code.nil? || code < 0
+      def glyph_width(cid)
+        return 0 if cid.nil? || cid < 0
 
-        # W is keyed by CID. We use the character code as the CID, which is only right for
-        # Identity-H and Identity-V fonts (#735)
-        @widths[code].to_f
+        @widths[cid].to_f
       end
     end
   end
