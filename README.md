@@ -127,7 +127,7 @@ puts page.text(skip_invisible: true, unicode_scripts: false)
 page.annotations.each do |annot|
   puts "#{annot.subtype}: #{annot.contents || annot.uri}"
 end
-````
+```
 
 It's also possible to extract text grouped by approximate paragraph:
 
@@ -135,7 +135,7 @@ It's also possible to extract text grouped by approximate paragraph:
 reader = PDF::Reader.new("somefile.pdf")
 page   = reader.page(1)
 
-page.paragraphs.eash do |para|
+page.paragraphs.each do |para|
   puts para
 end
 ```
