@@ -1,23 +1,39 @@
 #!/usr/bin/env ruby
 
-sha_that_introduced_sorbet = 'feb9203'
-
-raw_files_added = `git diff --numstat --diff-filter=A #{sha_that_introduced_sorbet} HEAD -- lib/`
-
-just_files_added = raw_files_added.split("\n").map { |line|
-  line.split(/\s+/).last
+# Every source file in lib/ must be typed: strict, apart from these. Each one needs an issue
+# that explains what blocks it
+NOT_YET_STRICT = {
+  "lib/pdf/reader/object_hash.rb" => "https://github.com/yob/pdf-reader/issues/734",
 }
 
-files_added_without_strict_typing = just_files_added.reject { |path|
-  File.read(path).include?("typed: strict")
-}
-
-if files_added_without_strict_typing.any?
-  $stderr.puts "The following source files added since #{sha_that_introduced_sorbet} need 'typed: strict' added:'"
-  files_added_without_strict_typing.each do |path|
-    $stderr.puts "- #{path}"
+# sorbet uses the first typed: comment in a file as its sigil
+def sigil(path)
+  File.foreach(path) do |line|
+    match = line.match(/\A\s*#\s*typed:\s*(\w+)/)
+    return match[1] if match
   end
+  nil
+end
+
+errors = []
+
+Dir.glob("lib/**/*.rb").sort.each do |path|
+  strict = %w[strict strong].include?(sigil(path))
+
+  if NOT_YET_STRICT.key?(path)
+    errors << "#{path} is now typed: strict, remove it from NOT_YET_STRICT" if strict
+  elsif !strict
+    errors << "#{path} needs 'typed: strict'"
+  end
+end
+
+NOT_YET_STRICT.each_key do |path|
+  errors << "#{path} is in NOT_YET_STRICT but doesn't exist" unless File.exist?(path)
+end
+
+if errors.any?
+  errors.each { |error| $stderr.puts "- #{error}" }
   exit 1
 else
-  puts "All source files added since #{sha_that_introduced_sorbet} have strict typing"
+  puts "All source files in lib/ have strict typing, apart from the exceptions in NOT_YET_STRICT"
 end
