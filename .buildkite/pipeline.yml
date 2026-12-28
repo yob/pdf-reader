@@ -60,18 +60,7 @@ steps:
       - "3.3"
       - "3.4"
       - "4.0"
-
-  - command: "auto/run-specs"
-    label: "rspec (4.1.0-preview2)"
-    key: specs-preview
-    depends_on:
-      - quality
-      - sorbet
-      - strict-typing
-    soft_fail: true
-    env:
-      DOCKER_IMAGE: "ruby"
-      RUBY_VERSION: "4.1.0-preview2"
+      - "4.1"
 
   - command: "auto/run-specs"
     label: "rspec (jruby-{{matrix}})"
