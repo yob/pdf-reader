@@ -38,6 +38,28 @@ puts reader.metadata
 puts reader.page_count
  ```
 
+The document outline (bookmarks), interactive form fields, encryption and
+accessibility details are also available. See examples/outlines.rb and
+examples/form_fields.rb for complete examples.
+
+```ruby
+reader = PDF::Reader.new("somefile.pdf")
+
+reader.outlines.each do |item|
+  puts "#{item.title} - page #{item.destination&.page_number}"
+end
+
+reader.form_fields.each do |field|
+  puts "#{field.name}: #{field.value}"
+end
+
+puts reader.named_destinations
+puts reader.encrypted?
+puts reader.permissions.copy?
+puts reader.tagged?
+puts reader.language
+```
+
 PDF::Reader.new accepts an IO stream or a filename. Here's an example with
 an IO stream:
 
