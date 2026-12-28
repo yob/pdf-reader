@@ -22,6 +22,11 @@ module PDF
         end
       end
 
+      #: (Array[untyped]) -> Array[Integer]
+      def self.cast_to_int_array!(array)
+        array.map { |obj| cast_to_int!(obj) }
+      end
+
       #: (untyped) -> Numeric
       def self.cast_to_numeric!(obj)
         if obj.is_a?(Numeric)

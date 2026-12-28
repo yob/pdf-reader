@@ -118,9 +118,11 @@ class PDF::Reader
       end
     end
 
-    #: (String) -> (Array[Integer | Float | String | nil] | nil)
+    # String#unpack returns an array of many types, but encoding.unpack is always "C*" or "n*"
+    # so we know the array is always integers
+    #: (String) -> Array[Integer]
     def unpack(data)
-      data.unpack(encoding.unpack)
+      TypeCheck.cast_to_int_array!(data.unpack(encoding.unpack))
     end
 
     # looks up the specified codepoint and returns a value that is in (pdf)
