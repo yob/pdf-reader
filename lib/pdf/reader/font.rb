@@ -125,16 +125,16 @@ class PDF::Reader
       TypeCheck.cast_to_int_array!(data.unpack(encoding.unpack))
     end
 
-    # looks up the specified codepoint and returns a value that is in (pdf)
+    # looks up the specified character code and returns a value that is in (pdf)
     # glyph space, which is 1000 glyph units = 1 text space unit
     #: (Integer | String) -> Numeric
-    def glyph_width(code_point)
-      if code_point.is_a?(String)
-        code_point = unpack_string_to_array_of_ints(code_point, encoding.unpack).first
-        raise MalformedPDFError, "code point missing" if code_point.nil?
+    def glyph_width(code)
+      if code.is_a?(String)
+        code = unpack_string_to_array_of_ints(code, encoding.unpack).first
+        raise MalformedPDFError, "character code missing" if code.nil?
       end
 
-      @cached_widths[code_point] ||= @width_calc.glyph_width(code_point)
+      @cached_widths[code] ||= @width_calc.glyph_width(code)
     end
 
     # In most cases glyph width is converted into text space with a simple divide by 1000.
@@ -142,8 +142,8 @@ class PDF::Reader
     # However, Type3 fonts provide their own FontMatrix that's used for the transformation.
     #
     #: (Integer | String) -> Numeric
-    def glyph_width_in_text_space(code_point)
-      glyph_width_in_glyph_space = glyph_width(code_point)
+    def glyph_width_in_text_space(code)
+      glyph_width_in_glyph_space = glyph_width(code)
 
       if @subtype == :Type3
         pt1 = font_matrix_transform(Point::ZERO_ZERO)
@@ -320,8 +320,8 @@ class PDF::Reader
       end
     end
 
-    # Convert codepoints to UTF8 text using a ToUnicode CMap. In some rare case a PDF will
-    # only use a ToUnicde CMap for some codepoints when the underlying font is a simple
+    # Convert character codes to UTF8 text using a ToUnicode CMap. In some rare case a PDF will
+    # only use a ToUnicde CMap for some codes when the underlying font is a simple
     # one - in this case we fallback to using the encoding to convert to utf8
     #
     #: (Integer | String | Array[Integer | String], PDF::Reader::CMap) -> String
@@ -335,8 +335,8 @@ class PDF::Reader
           to_utf8_via_encoding(params)
         end
       when String
-        unpack_string_to_array_of_ints(params, encoding.unpack).map { |code_point|
-          to_utf8_via_cmap(code_point, cmap)
+        unpack_string_to_array_of_ints(params, encoding.unpack).map { |code|
+          to_utf8_via_cmap(code, cmap)
         }.join
       when Array
         params.collect { |param| to_utf8_via_cmap(param, cmap) }.join("")
@@ -361,8 +361,8 @@ class PDF::Reader
 
     #: (String, String) -> Array[Integer]
     def unpack_string_to_array_of_ints(unpack_me, unpack_arg)
-      unpack_me.unpack(unpack_arg).map { |code_point|
-        code_point = TypeCheck.cast_to_int!(code_point)
+      unpack_me.unpack(unpack_arg).map { |code|
+        code = TypeCheck.cast_to_int!(code)
       }
     end
   end

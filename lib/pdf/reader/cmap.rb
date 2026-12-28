@@ -74,16 +74,16 @@ class PDF::Reader
       end
     end
 
-    # Convert a glyph code into one or more Codepoints.
+    # Convert a character code into one or more Unicode codepoints.
     #
     # Returns an array of Integers.
     #
     #: (Integer) -> Array[Integer]
-    def decode(c)
-      return EMPTY_CODEPOINTS unless c.is_a?(Integer)
-      return @map.fetch(c) if @map.key?(c)
+    def decode(code)
+      return EMPTY_CODEPOINTS unless code.is_a?(Integer)
+      return @map.fetch(code) if @map.key?(code)
 
-      @range_cache[c] ||= decode_from_ranges(c)
+      @range_cache[code] ||= decode_from_ranges(code)
     end
 
     private
@@ -226,11 +226,11 @@ class PDF::Reader
     # matches the old behaviour of expanding ranges into @map in order.
     #
     #: (Integer) -> Array[Integer]
-    def decode_from_ranges(c)
+    def decode_from_ranges(code)
       @ranges.reverse_each do |start_code, end_code, dst|
-        next unless c >= start_code && c <= end_code
+        next unless code >= start_code && code <= end_code
 
-        return [*dst[0...-1], dst.last.to_i + (c - start_code)]
+        return [*dst[0...-1], dst.last.to_i + (code - start_code)]
       end
       EMPTY_CODEPOINTS
     end

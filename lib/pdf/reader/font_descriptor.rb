@@ -96,12 +96,14 @@ class PDF::Reader
     end
 
     #: (Integer) -> Numeric?
-    def glyph_width(char_code)
+    def glyph_width(code)
       if @is_ttf
         if ttf_program_stream.cmap.unicode.length > 0
-          glyph_id = ttf_program_stream.cmap.unicode.first[char_code]
+          # this cmap is keyed by Unicode, so a character code only finds the right glyph
+          # when the font's encoding maps it to the same codepoint, as ASCII codes usually do
+          glyph_id = ttf_program_stream.cmap.unicode.first[code]
         else
-          glyph_id = char_code
+          glyph_id = code
         end
         char_metric = ttf_program_stream.horizontal_metrics.metrics[glyph_id]
         if char_metric

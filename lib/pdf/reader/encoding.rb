@@ -142,8 +142,8 @@ class PDF::Reader
     end
 
     #: (Integer) -> String
-    def int_to_utf8_string(glyph_code)
-      @string_cache[glyph_code] ||= internal_int_to_utf8_string(glyph_code)
+    def int_to_utf8_string(code)
+      @string_cache[code] ||= internal_int_to_utf8_string(code)
     end
 
     # convert an integer glyph code into an Adobe glyph name.
@@ -152,13 +152,13 @@ class PDF::Reader
     #     => [:A]
     #
     #: (Integer) -> Array[Symbol]
-    def int_to_name(glyph_code)
+    def int_to_name(code)
       if utf8_conversion_impossible?
         []
-      elsif (name = differences[glyph_code])
+      elsif (name = differences[code])
         [name]
-      elsif @mapping[glyph_code]
-        val = @mapping[glyph_code]
+      elsif @mapping[code]
+        val = @mapping[code]
         if val
           @glyphlist.unicode_to_name(val)
         else
@@ -173,14 +173,14 @@ class PDF::Reader
 
     # returns a hash that:
     #: (Integer) -> String
-    def internal_int_to_utf8_string(glyph_code)
+    def internal_int_to_utf8_string(code)
       # We don't ship the predefined CMaps, so without a ToUnicode we can't tell what the
       # codes mean. A box shows that, where reading them as single byte StandardEncoding
       # codes gave text that looked real (#735). Identity-H and Identity-V codes still pass
       # through as codepoints, as they always have.
       return little_boxes(1) if predefined_cmap?
 
-      codepoint = @mapping[glyph_code.to_i] || glyph_code.to_i
+      codepoint = @mapping[code.to_i] || code.to_i
       if valid_unicode_scalar?(codepoint.to_i)
         codepoints = [codepoint]
       else
