@@ -1726,6 +1726,16 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with a Type0 font that uses a predefined CJK CMap and no ToUnicode" do
+    let(:filename) { pdf_spec_file("type0_font_with_predefined_cjk_cmap") }
+
+    it "extracts the CJK text as one box per character" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text.lines.last).to eq("▯▯▯")
+      end
+    end
+  end
+
   context "PDF with rotated pages that have a CropBox or MediaBox away from 0,0" do
     let(:filename) { pdf_spec_file("rotated_pages_with_offset_boxes") }
 
