@@ -1,5 +1,5 @@
 # coding: utf-8
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 require 'hashery/lru_hash'
@@ -31,11 +31,13 @@ class PDF::Reader
       @misses = 0 #: Integer
     end
 
+    #: (untyped) -> untyped
     def [](key)
       update_stats(key)
       @objects[key] || @lru_cache[key]
     end
 
+    #: (untyped, untyped) -> untyped
     def []=(key, value)
       if cacheable?(value)
         @objects[key] = value
@@ -44,36 +46,43 @@ class PDF::Reader
       end
     end
 
+    #: (untyped, ?untyped) -> untyped
     def fetch(key, local_default = nil)
       update_stats(key)
       @objects[key] || @lru_cache.fetch(key) { local_default }
     end
 
+    #: () { ([untyped, untyped]) -> untyped } -> untyped
     def each(&block)
       @objects.each(&block)
       @lru_cache.each(&block)
     end
     alias :each_pair :each
 
+    #: () { (untyped) -> untyped } -> untyped
     def each_key(&block)
       @objects.each_key(&block)
       @lru_cache.each_key(&block)
     end
 
+    #: () { (untyped) -> untyped } -> untyped
     def each_value(&block)
       @objects.each_value(&block)
       @lru_cache.each_value(&block)
     end
 
+    #: () -> Integer
     def size
       @objects.size + @lru_cache.size
     end
     alias :length :size
 
+    #: () -> bool
     def empty?
       @objects.empty? && @lru_cache.empty?
     end
 
+    #: (untyped) -> bool
     def include?(key)
       @objects.include?(key) || @lru_cache.include?(key)
     end
@@ -81,6 +90,7 @@ class PDF::Reader
     alias :key? :include?
     alias :member? :include?
 
+    #: (untyped) -> bool
     def has_value?(value)
       @objects.has_value?(value) || @lru_cache.has_value?(value)
     end
@@ -102,6 +112,7 @@ class PDF::Reader
 
     private
 
+    #: (untyped) -> void
     def update_stats(key)
       if has_key?(key)
         @hits += 1
