@@ -1,5 +1,5 @@
 # coding: utf-8
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 require 'digest/md5'
@@ -17,7 +17,7 @@ module PDF
     class FormXObject
       extend Forwardable
 
-      #: untyped
+      #: PDF::Reader::Stream
       attr_reader :xobject
 
       def_delegators :resources, :color_spaces
@@ -32,9 +32,15 @@ module PDF
       #: (untyped, untyped, ?Hash[untyped, untyped]) -> void
       def initialize(page, xobject, options = {})
         @page    = page
-        @objects = page.objects
-        @cache   = options[:cache] || {}
-        @xobject = @objects.deref_stream(xobject)
+        @objects = page.objects #: PDF::Reader::ObjectHash
+        @cache   = options[:cache] || {} #: PDF::Reader::ObjectCache | Hash[untyped, untyped]
+        stream = @objects.deref_stream(xobject)
+        raise MalformedPDFError, "Form XObject must be a stream" if stream.nil?
+
+        @xobject = stream #: PDF::Reader::Stream
+        @resources = nil #: PDF::Reader::Resources?
+        @content_stream_md5 = nil #: String?
+        @cached_tokens_key = nil #: String?
       end
 
       # return a hash of fonts used on this form.
@@ -46,7 +52,7 @@ module PDF
       #
       #: () -> untyped
       def font_objects
-        raw_fonts = @objects.deref_hash(fonts)
+        raw_fonts = @objects.deref_hash(fonts) || {}
         ::Hash[raw_fonts.map { |label, font|
           [label, PDF::Reader::Font.new(@objects, @objects.deref_hash(font) || {})]
         }]
@@ -68,7 +74,7 @@ module PDF
       # returns the raw content stream for this page. This is plumbing, nothing to
       # see here unless you're a PDF nerd like me.
       #
-      #: () -> untyped
+      #: () -> String
       def raw_content
         @xobject.unfiltered_data
       end
