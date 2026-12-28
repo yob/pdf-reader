@@ -109,6 +109,26 @@ left_column = PDF::Reader::Rectangle.new(0, 0, 306, 792)
 puts page.text(rect: left_column)
 ```
 
+Page#text also accepts skip_invisible: true to leave out text that isn't drawn
+visibly, and unicode_scripts: false to keep superscripts and subscripts as the
+characters they're drawn with instead of forms like "H₂O".
+
+Pages also expose their label (the page number a viewer shows, like "iv") and
+their annotations, like links and comments. See examples/annotations.rb for a
+complete example.
+
+```ruby
+reader = PDF::Reader.new("somefile.pdf")
+page   = reader.page(1)
+
+puts page.label
+puts page.text(skip_invisible: true, unicode_scripts: false)
+
+page.annotations.each do |annot|
+  puts "#{annot.subtype}: #{annot.contents || annot.uri}"
+end
+```
+
 If you need to access the full program for rendering a page, use the walk() method
 of PDF::Reader::Page.
 
