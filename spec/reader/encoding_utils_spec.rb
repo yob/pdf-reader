@@ -170,4 +170,60 @@ describe PDF::Reader::EncodingUtils do
       end
     end
   end
+
+  describe ".string_to_pdfdoc" do
+    it "converts a UTF-8 string to PDFDocEncoding" do
+      result = PDF::Reader::EncodingUtils.string_to_pdfdoc("aä€")
+      expect(result).to eql("a\xE4\xA0".b)
+    end
+
+    it "returns the bytes of a string with a character that isn't in PDFDocEncoding" do
+      result = PDF::Reader::EncodingUtils.string_to_pdfdoc("äя")
+      expect(result).to eql("äя".b)
+    end
+
+    it "returns the bytes of a string that isn't valid UTF-8" do
+      result = PDF::Reader::EncodingUtils.string_to_pdfdoc("a\xE4")
+      expect(result).to eql("a\xE4".b)
+    end
+
+    it "returns a binary string untouched" do
+      result = PDF::Reader::EncodingUtils.string_to_pdfdoc("a\x80\xA0\xE4".b)
+      expect(result).to eql("a\x80\xA0\xE4".b)
+    end
+
+    context "with strip_unmappable: true" do
+      it "removes the characters that aren't in PDFDocEncoding" do
+        result = PDF::Reader::EncodingUtils.string_to_pdfdoc("äя€ж", strip_unmappable: true)
+        expect(result).to eql("\xE4\xA0".b)
+      end
+
+      it "returns an empty string when no character is in PDFDocEncoding" do
+        result = PDF::Reader::EncodingUtils.string_to_pdfdoc("яж", strip_unmappable: true)
+        expect(result).to eql("".b)
+      end
+
+      it "returns the bytes of a string that isn't valid UTF-8" do
+        result = PDF::Reader::EncodingUtils.string_to_pdfdoc("a\xE4", strip_unmappable: true)
+        expect(result).to eql("a\xE4".b)
+      end
+    end
+
+    [
+      "apples",
+      "aä€",
+      "äя",
+      "яж",
+      "a\xE4",
+      "a\x80\xE4".b,
+      "",
+    ].each do |input|
+      [false, true].each do |strip|
+        it "returns a binary string for #{input.inspect} with strip_unmappable: #{strip}" do
+          result = PDF::Reader::EncodingUtils.string_to_pdfdoc(input, strip_unmappable: strip)
+          expect(result.encoding).to eql(Encoding::BINARY)
+        end
+      end
+    end
+  end
 end

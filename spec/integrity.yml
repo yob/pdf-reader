@@ -134,6 +134,21 @@ data/encrypted_version4_revision4_128bit_rc4_user_pass_apples_enc_metadata.pdf:
 data/encrypted_version4_revision4_128bit_rc4_user_pass_apples_unenc_metadata.pdf:
   :bytes: 22633
   :md5: e0877c01f132e40d451b3c3d8a7acce7
+data/encrypted_version1_revision2_40bit_rc4_user_pass_accented.pdf:
+  :bytes: 1551
+  :md5: 86477d245268068876309358833392fb
+data/encrypted_version2_revision3_128bit_rc4_user_pass_accented.pdf:
+  :bytes: 1552
+  :md5: 13de66d2a8a3c34fb3289b97c154a3dd
+data/encrypted_version4_revision4_128bit_aes_user_pass_accented.pdf:
+  :bytes: 1693
+  :md5: cb083c6917693568af8ba2247584aceb
+data/encrypted_version5_revision5_256bit_aes_user_pass_accented.pdf:
+  :bytes: 2007
+  :md5: 1c5a851e826635e241f30eeba6247e0b
+data/encrypted_version5_revision6_256bit_aes_user_pass_accented.pdf:
+  :bytes: 2007
+  :md5: 760342d482afffd991261af6e7cd04fe
 data/encrypted_version5_revision5_256bit_aes_user_pass_apples_enc_metadata.pdf:
   :bytes: 148015
   :md5: 6affb89e76bff453a00f0b314aa7f6d6
