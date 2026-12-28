@@ -1,5 +1,5 @@
 # coding: utf-8
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 require 'pdf/reader/transformation_matrix'
@@ -33,20 +33,22 @@ class PDF::Reader
       #: (untyped) -> void
       def initialize(page)
         @page          = page
-        @cache         = page.cache
-        @objects       = page.objects
-        @font_stack    = [build_fonts(page.fonts)]
-        @xobject_stack = [page.xobjects]
-        @cs_stack      = [page.color_spaces]
-        @stack         = [DEFAULT_GRAPHICS_STATE.dup]
-        @forms_drawn   = 0
+        @cache         = page.cache #: PDF::Reader::ObjectCache | Hash[untyped, untyped]
+        @objects       = page.objects #: PDF::Reader::ObjectHash
+        @font_stack    = [build_fonts(page.fonts)] #: Array[Hash[Symbol, PDF::Reader::Font]]
+        @xobject_stack = [page.xobjects] #: Array[Hash[Symbol, PDF::Reader::Stream]]
+        @cs_stack      = [page.color_spaces] #: Array[Hash[Symbol, untyped]]
+        @stack         = [DEFAULT_GRAPHICS_STATE.dup] #: Array[Hash[Symbol, untyped]]
+        @forms_drawn   = 0 #: Integer
+        @font_size = nil #: Numeric?
+        @text_rendering_matrix = nil #: PDF::Reader::TransformationMatrix?
         state[:ctm]  = identity_matrix
 
         # These are only valid when inside a `BT` block and we re-initialize them on each
         # `BT`. However, we need the instance variables set so PDFs with the text operators
         # out order don't trigger NoMethodError when these are nil
-        @text_matrix      = identity_matrix
-        @text_line_matrix = identity_matrix
+        @text_matrix      = identity_matrix #: PDF::Reader::TransformationMatrix
+        @text_line_matrix = identity_matrix #: PDF::Reader::TransformationMatrix
       end
 
       #####################################################
@@ -64,9 +66,12 @@ class PDF::Reader
 
       # Restore the state to the previous value on the stack.
       #
+      # Some PDFs have more Q operators than q operators. Viewers ignore the extra ones, so we
+      # keep the page's own state at the bottom of the stack
+      #
       #: () -> untyped
       def restore_graphics_state
-        @stack.pop
+        @stack.pop if @stack.size > 1
       end
 
       #####################################################
@@ -80,6 +85,7 @@ class PDF::Reader
       # If there's an existing CTM, then multiply the existing matrix
       # with the new matrix to form the updated matrix.
       #
+      #: (Numeric, Numeric, Numeric, Numeric, Numeric, Numeric) -> void
       def concatenate_matrix(a, b, c, d, e, f)
         if state[:ctm]
           ctm = state[:ctm]
@@ -98,12 +104,14 @@ class PDF::Reader
       # Text Object Operators
       #####################################################
 
+      #: () -> void
       def begin_text_object
         @text_matrix      = identity_matrix
         @text_line_matrix = identity_matrix
         @font_size = nil
       end
 
+      #: () -> void
       def end_text_object
         # don't need to do anything
       end
@@ -112,26 +120,30 @@ class PDF::Reader
       # Text State Operators
       #####################################################
 
+      #: (Numeric) -> void
       def set_character_spacing(char_spacing)
         state[:char_spacing] = char_spacing
       end
 
+      #: (Numeric) -> void
       def set_horizontal_text_scaling(h_scaling)
         state[:h_scaling] = h_scaling / 100.0
       end
 
+      #: (Symbol?, Numeric) -> void
       def set_text_font_and_size(label, size)
         state[:text_font]      = label
         state[:text_font_size] = size
         @font_size = @text_rendering_matrix = nil # invalidate cached value
       end
 
+      #: () -> Numeric
       def font_size
         @font_size ||= begin
                          trm = text_rendering_matrix
-                         baseline = Math.hypot(trm.a, trm.b)
+                         baseline = Math.hypot(trm.a.to_f, trm.b.to_f)
                          if baseline.zero?
-                           Math.hypot(trm.c, trm.d).round(10)
+                           Math.hypot(trm.c.to_f, trm.d.to_f).round(10)
                          else
                            # the height of the text at a right angle to its baseline, so that it
                            # is the same at any rotation and isn't changed by a slant
@@ -140,18 +152,22 @@ class PDF::Reader
                        end
       end
 
+      #: (Numeric) -> void
       def set_text_leading(leading)
         state[:text_leading] = leading
       end
 
+      #: (Numeric) -> void
       def set_text_rendering_mode(mode)
         state[:text_mode] = mode
       end
 
+      #: (Numeric) -> void
       def set_text_rise(rise)
         state[:text_rise] = rise
       end
 
+      #: (Numeric) -> void
       def set_word_spacing(word_spacing)
         state[:word_spacing] = word_spacing
       end
@@ -160,17 +176,20 @@ class PDF::Reader
       # Text Positioning Operators
       #####################################################
 
+      #: (Numeric, Numeric) -> void
       def move_text_position(x, y) # Td
         @text_line_matrix.prepend_translation!(x, y)
         @text_matrix = @text_line_matrix.dup
         @font_size = @text_rendering_matrix = nil # invalidate cached value
       end
 
+      #: (Numeric, Numeric) -> void
       def move_text_position_and_set_leading(x, y) # TD
         set_text_leading(-1 * y)
         move_text_position(x, y)
       end
 
+      #: (Numeric, Numeric, Numeric, Numeric, Numeric, Numeric) -> void
       def set_text_matrix_and_text_line_matrix(a, b, c, d, e, f) # Tm
         @text_matrix = TransformationMatrix.new(
           a, b,
@@ -181,6 +200,7 @@ class PDF::Reader
         @font_size = @text_rendering_matrix = nil # invalidate cached value
       end
 
+      #: () -> void
       def move_to_start_of_next_line # T*
         move_text_position(0, -state[:text_leading])
       end
@@ -189,14 +209,17 @@ class PDF::Reader
       # Text Showing Operators
       #####################################################
 
+      #: (Array[untyped]) -> void
       def show_text_with_positioning(params) # TJ
         # TODO record position changes in state here
       end
 
+      #: (String) -> void
       def move_to_next_line_and_show_text(str) # '
         move_to_start_of_next_line
       end
 
+      #: (Numeric, Numeric, String) -> void
       def set_spacing_next_line_show_text(aw, ac, string) # "
         set_word_spacing(aw)
         set_character_spacing(ac)
@@ -206,13 +229,13 @@ class PDF::Reader
       #####################################################
       # XObjects
       #####################################################
-      def invoke_xobject(label)
+      #: (Symbol?) ?{ (PDF::Reader::FormXObject | PDF::Reader::Stream) -> void } -> void
+      def invoke_xobject(label, &block)
         save_graphics_state
         xobject = find_xobject(label)
 
         raise MalformedPDFError, "XObject #{label} not found" if xobject.nil?
-        matrix = xobject.hash[:Matrix]
-        concatenate_matrix(*matrix) if matrix
+        apply_xobject_matrix(xobject)
 
         if xobject.hash[:Subtype] == :Form
           @forms_drawn += 1
@@ -325,36 +348,49 @@ class PDF::Reader
         end
       end
 
+      #: () -> PDF::Reader::Font?
       def current_font
         find_font(state[:text_font])
       end
 
       # the text rendering mode set by the Tr operator (PDF 32000-1:2008 section 9.3.6)
+      #: () -> Integer
       def text_rendering_mode
-        state[:text_mode]
+        # set_text_rendering_mode accepts any Numeric, so a malformed 3.0 Tr stores a Float
+        TypeCheck.cast_to_int!(state[:text_mode])
       end
 
       # the horizontal scaling set by the Tz operator, as a fraction where 1.0 is unscaled (PDF
       # 32000-1:2008 section 9.3.4)
+      #: () -> Numeric
       def horizontal_scaling
         state[:h_scaling]
       end
 
+      #: (Symbol?) -> PDF::Reader::Font?
       def find_font(label)
+        return nil if label.nil?
+
         dict = @font_stack.detect { |fonts|
           fonts.has_key?(label)
         }
         dict ? dict[label] : nil
       end
 
+      #: (Symbol?) -> untyped
       def find_color_space(label)
+        return nil if label.nil?
+
         dict = @cs_stack.detect { |colorspaces|
           colorspaces.has_key?(label)
         }
         dict ? dict[label] : nil
       end
 
+      #: (Symbol?) -> PDF::Reader::Stream?
       def find_xobject(label)
+        return nil if label.nil?
+
         dict = @xobject_stack.detect { |xobjects|
           xobjects.has_key?(label)
         }
@@ -365,6 +401,7 @@ class PDF::Reader
       # current state onto the stack. That way any modifications to the state
       # will be undone once restore_graphics_state is called.
       #
+      #: () -> Integer
       def stack_depth
         @stack.size
       end
@@ -375,12 +412,9 @@ class PDF::Reader
       # Marshal is used to round-trip the state through a string to easily
       # perform the deep clone. Kinda hacky, but effective.
       #
+      #: () -> Hash[Symbol, untyped]
       def clone_state
-        if @stack.empty?
-          {}
-        else
-          Marshal.load Marshal.dump(@stack.last)
-        end
+        TypeCheck.cast_to_pdf_dict!(Marshal.load(Marshal.dump(state)))
       end
 
       # after each glyph is painted onto the page the text matrix must be
@@ -405,6 +439,7 @@ class PDF::Reader
       #                 reached. Depending on the current state extra space
       #                 may need to be added
       #
+      #: (Numeric, Numeric, bool) -> void
       def process_glyph_displacement(w0, tj, word_boundary)
         fs = state[:text_font_size]
         tc = state[:char_spacing]
@@ -439,6 +474,7 @@ class PDF::Reader
       # need to access the results of this method many times when working with
       # text, so memoize it
       #
+      #: () -> PDF::Reader::TransformationMatrix
       def text_rendering_matrix
         @text_rendering_matrix ||= begin
           state_matrix = TransformationMatrix.new(
@@ -459,18 +495,39 @@ class PDF::Reader
         end
       end
 
+      # The Matrix comes straight from the PDF, so unlike the operands of a cm operator it hasn't
+      # been through ValidatingReceiver
+      #
+      #: (PDF::Reader::Stream) -> void
+      def apply_xobject_matrix(xobject)
+        matrix = @objects.deref_array_of_numbers(xobject.hash[:Matrix])
+        return if matrix.nil?
+        raise MalformedPDFError, "XObject Matrix must have 6 numbers" if matrix.size != 6
+
+        concatenate_matrix(
+          matrix.fetch(0), matrix.fetch(1),
+          matrix.fetch(2), matrix.fetch(3),
+          matrix.fetch(4), matrix.fetch(5)
+        )
+      end
+
       # return the current transformation matrix
       #
+      #: () -> PDF::Reader::TransformationMatrix
       def ctm
         state[:ctm]
       end
 
+      # restore_graphics_state never pops the page's own state, so the stack is never empty
+      #
+      #: () -> Hash[Symbol, untyped]
       def state
-        @stack.last
+        @stack.fetch(-1)
       end
 
       # wrap the raw PDF Font objects in handy ruby Font objects.
       #
+      #: (Hash[Symbol, untyped]) -> Hash[Symbol, PDF::Reader::Font]
       def build_fonts(raw_fonts)
         wrapped_fonts = raw_fonts.map { |label, font|
           [label, PDF::Reader::Font.new(@objects, @objects.deref_hash(font) || {})]
@@ -490,6 +547,7 @@ class PDF::Reader
       #   d e f
       #   g h i
 
+      #: () -> PDF::Reader::TransformationMatrix
       def identity_matrix
         TransformationMatrix.new(1, 0,
                                  0, 1,
