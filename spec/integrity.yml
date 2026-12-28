@@ -599,6 +599,9 @@ data/truetype_symbolic_mac_roman.pdf:
 data/type1-arial.pdf:
   :bytes: 1014
   :md5: eb48405005f1265219c4c8759eafee32
+data/type0_font_with_predefined_cjk_cmap.pdf:
+  :bytes: 1323
+  :md5: 107e75a891ae9dd67a9122de3796d7d2
 data/type3_font.pdf:
   :bytes: 2203
   :md5: ef2a3eb57d5996c4a33681e1aec98f2c

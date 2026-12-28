@@ -38,6 +38,11 @@ class PDF::Reader
       h[i] = CONTROL_CHARS.include?(i) ? UNKNOWN_CHAR : i
     }.freeze #: Hash[Integer, Integer]
 
+    # PDF 32000-1:2008 section 9.7.5.2: a Type0 font can name a predefined CMap like
+    # 90ms-RKSJ-H or UniGB-UCS2-H as its Encoding. Their names all end in the writing mode,
+    # -H or -V, which no simple font encoding name does.
+    CMAP_NAME = /-[HV]\z/ #: Regexp
+
     # Cache mapping files to avoid re-reading and re-parsing the same file for
     # every Encoding that uses it (e.g. many fonts sharing StandardEncoding).
     FILE_MAPPINGS = {} #: Hash[String, Hash[Integer, Integer]]
@@ -148,7 +153,7 @@ class PDF::Reader
     #
     #: (Integer) -> Array[Symbol]
     def int_to_name(glyph_code)
-      if @enc_name == :"Identity-H" || @enc_name == :"Identity-V"
+      if utf8_conversion_impossible?
         []
       elsif (name = differences[glyph_code])
         [name]
@@ -169,6 +174,12 @@ class PDF::Reader
     # returns a hash that:
     #: (Integer) -> String
     def internal_int_to_utf8_string(glyph_code)
+      # We don't ship the predefined CMaps, so without a ToUnicode we can't tell what the
+      # codes mean. A box shows that, where reading them as single byte StandardEncoding
+      # codes gave text that looked real (#735). Identity-H and Identity-V codes still pass
+      # through as codepoints, as they always have.
+      return little_boxes(1) if predefined_cmap?
+
       codepoint = @mapping[glyph_code.to_i] || glyph_code.to_i
       if valid_unicode_scalar?(codepoint.to_i)
         codepoints = [codepoint]
@@ -182,7 +193,12 @@ class PDF::Reader
 
     #: () -> bool
     def utf8_conversion_impossible?
-      @enc_name == :"Identity-H" || @enc_name == :"Identity-V"
+      !(@enc_name.to_s =~ CMAP_NAME).nil?
+    end
+
+    #: () -> bool
+    def predefined_cmap?
+      utf8_conversion_impossible? && @enc_name != :"Identity-H" && @enc_name != :"Identity-V"
     end
 
     #: (Integer) -> String
@@ -214,7 +230,7 @@ class PDF::Reader
     #: (Symbol) -> String
     def get_unpack(enc)
       case enc
-      when :"Identity-H", :"Identity-V", :UTF16Encoding
+      when CMAP_NAME, :UTF16Encoding
         "n*"
       else
         "C*"
@@ -224,7 +240,7 @@ class PDF::Reader
     #: (Symbol) -> String?
     def get_mapping_file(enc)
       case enc
-      when :"Identity-H", :"Identity-V", :UTF16Encoding then
+      when CMAP_NAME, :UTF16Encoding then
         nil
       when :MacRomanEncoding then
         File.dirname(__FILE__) + "/encodings/mac_roman.txt"
