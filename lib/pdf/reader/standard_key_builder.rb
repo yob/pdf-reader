@@ -51,17 +51,10 @@ class PDF::Reader
     #
     #: (?String) -> String
     def key(pass = "")
-      # Try the spec compliant PDFDocEncoding bytes first. If the password has a character
-      # that doesn't exist in PDFDocEncoding, there are no spec compliant bytes, so that first
-      # attempt uses the unmodified bytes instead. Then try without the characters that don't
-      # exist in PDFDocEncoding, as some writers drop them. Some writers also use the bytes
-      # of the password unmodified, even when every character exists in PDFDocEncoding, so
-      # try those last
-      candidates = [
-        EncodingUtils.string_to_pdfdoc(pass),
-        EncodingUtils.string_to_pdfdoc(pass, strip_unmappable: true),
-        pass.b,
-      ].uniq
+      # Try the spec compliant PDFDocEncoding bytes first. They leave out any characters that
+      # don't exist in PDFDocEncoding, as some writers do. Some writers use the bytes of the
+      # password unmodified instead, so try those last
+      candidates = [EncodingUtils.string_to_pdfdoc(pass), pass.b].uniq
       encrypt_key = nil #: String?
       candidates.each do |pass_bytes|
         encrypt_key   = auth_owner_pass(pass_bytes)
