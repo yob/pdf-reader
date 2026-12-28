@@ -15,8 +15,8 @@ CI runs these on every PR. Run them all before opening one:
 - `bundle exec rake quality` runs cane. Lines are at most 100 characters and
   methods have an ABC score of at most 20. Main sits at the 11 allowed
   violations, so a new violation fails CI.
-- `bundle exec ./scripts/require-strict-typing` checks that new files under
-  `lib/` are `typed: strict`.
+- `bundle exec ./scripts/require-strict-typing` checks that every file under
+  `lib/` is `typed: strict`, apart from the exceptions it lists.
 
 ## Ruby compatibility
 
