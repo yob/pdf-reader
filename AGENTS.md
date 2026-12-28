@@ -4,6 +4,8 @@ pdf-reader is a low-level Ruby library for reading PDF files. It supports a
 wide range of rubies and a long tail of odd real-world PDFs, so most changes
 are small, defensive fixes backed by a fixture that shows the problem.
 
+This file is advisory. Any check that matters is enforced by CI.
+
 ## Checks
 
 CI runs these on every PR. Run them all before opening one:
