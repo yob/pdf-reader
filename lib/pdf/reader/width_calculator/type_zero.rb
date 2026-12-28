@@ -17,11 +17,11 @@ class PDF::Reader
       end
 
       #: (Integer?) -> Numeric
-      def glyph_width(code_point)
-        return 0 if code_point.nil? || code_point < 0
+      def glyph_width(code)
+        return 0 if code.nil? || code < 0
 
         if descendant_font = @font.descendantfonts.first
-          descendant_font.glyph_width(code_point).to_f
+          descendant_font.glyph_width(code).to_f
         else
           0
         end

@@ -5,9 +5,9 @@
 class PDF::Reader
   module WidthCalculator
     # CIDFontType0 or CIDFontType2 use DW (integer) and W (array) to determine
-    # codepoint widths, note that CIDFontType2 will contain a true type font
+    # glyph widths, note that CIDFontType2 will contain a true type font
     # program which could be used to calculate width, however, a conforming writer
-    # is supposed to convert the widths for the codepoints used into the W array
+    # is supposed to convert the widths for the CIDs used into the W array
     # so that it can be used.
     # see Section 9.7.4.1, PDF 32000-1:2008, pp 269-270
     class Composite
@@ -21,10 +21,12 @@ class PDF::Reader
       end
 
       #: (Integer?) -> Numeric
-      def glyph_width(code_point)
-        return 0 if code_point.nil? || code_point < 0
+      def glyph_width(code)
+        return 0 if code.nil? || code < 0
 
-        @widths[code_point].to_f
+        # W is keyed by CID. We use the character code as the CID, which is only right for
+        # Identity-H and Identity-V fonts (#735)
+        @widths[code].to_f
       end
     end
   end

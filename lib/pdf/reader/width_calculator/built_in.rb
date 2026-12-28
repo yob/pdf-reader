@@ -39,11 +39,11 @@ class PDF::Reader
       end
 
       #: (Integer?) -> Numeric
-      def glyph_width(code_point)
-        return 0 if code_point.nil? || code_point < 0 || @metrics.nil?
+      def glyph_width(code)
+        return 0 if code.nil? || code < 0 || @metrics.nil?
 
 
-        names = @font.encoding.int_to_name(code_point)
+        names = @font.encoding.int_to_name(code)
         metrics = names.map { |name|
           @metrics.char_metrics[name.to_s.sub(/\..*/, '')]
         }.compact.first
@@ -51,15 +51,15 @@ class PDF::Reader
         if metrics
           metrics[:wx]
         else
-          @font.widths[code_point - 1] || 0
+          @font.widths[code - 1] || 0
         end
       end
 
       private
 
       #: (Integer) -> bool
-      def control_character?(code_point)
-        match = @font.encoding.int_to_name(code_point).first.to_s[/\Acontrol..\Z/]
+      def control_character?(code)
+        match = @font.encoding.int_to_name(code).first.to_s[/\Acontrol..\Z/]
         match ? true : false
       end
 

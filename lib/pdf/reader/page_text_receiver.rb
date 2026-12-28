@@ -204,19 +204,19 @@ module PDF
         if font.nil?
           raise PDF::Reader::MalformedPDFError, "current font is invalid"
         end
-        glyphs = font.unpack(string)
-        glyphs.each_with_index do |glyph_code, index|
+        codes = font.unpack(string)
+        codes.each_with_index do |code, index|
           # paint the current glyph
           bl = state.trm_transform_point(Point::ZERO_ZERO)
           text_origin = apply_rotation(bl)
 
-          utf8_chars = font.to_utf8(glyph_code)
+          utf8_chars = font.to_utf8(code)
 
           # apply to glyph displacment for the current glyph so the next
           # glyph will appear in the correct position
           # a font with a negative glyph width is malformed, and a negative width would make a
           # TextRun that ends before it starts. Treat the glyph as zero width
-          glyph_width = [font.glyph_width_in_text_space(glyph_code), 0].max
+          glyph_width = [font.glyph_width_in_text_space(code), 0].max
           # a negative scaling mirrors the glyphs, but run widths must stay positive like
           # font_size. Generators pair -100 Tz with a flipped CTM or font size to draw normal text
           th = state.horizontal_scaling.abs
@@ -230,7 +230,7 @@ module PDF
             text_origin.x, text_origin.y, scaled_glyph_width, state.font_size, utf8_chars,
             state.text_rendering_mode
           ))
-          state.process_glyph_displacement(glyph_width, 0, word_space?(font, glyph_code))
+          state.process_glyph_displacement(glyph_width, 0, word_space?(font, code))
         end
       end
 
@@ -266,8 +266,8 @@ module PDF
       # byte glyphs in Type0
       #
       #: (PDF::Reader::Font, Integer) -> bool
-      def word_space?(font, glyph_code)
-        glyph_code == SPACE_CODE && font.subtype != :Type0
+      def word_space?(font, code)
+        code == SPACE_CODE && font.subtype != :Type0
       end
 
       #: (Point) -> Point
