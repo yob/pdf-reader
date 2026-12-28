@@ -655,6 +655,12 @@ describe PDF::Reader, "integration specs" do
           )
         end
       end
+
+      it "correctly extracts metadata" do
+        PDF::Reader.open(filename, :password => pass) do |reader|
+          expect(reader.metadata).to include("<x:xmpmeta")
+        end
+      end
     end
     context "with the owner pass" do
       let(:pass) { "password" }
@@ -712,6 +718,12 @@ describe PDF::Reader, "integration specs" do
             :CreationDate=>"D:20110814231057+10'00'",
             :ModDate => "D:20170114125141+11'00'"
           )
+        end
+      end
+
+      it "correctly extracts metadata" do
+        PDF::Reader.open(filename, :password => pass) do |reader|
+          expect(reader.metadata).to include("<x:xmpmeta")
         end
       end
     end
@@ -772,6 +784,12 @@ describe PDF::Reader, "integration specs" do
             :ModDate=>"D:20170115224117+11'00'",
             :Producer=>"LibreOffice 3.3",
           )
+        end
+      end
+
+      it "correctly extracts metadata" do
+        PDF::Reader.open(filename, :password => pass) do |reader|
+          expect(reader.metadata).to include("<x:xmpmeta")
         end
       end
     end
@@ -837,6 +855,12 @@ describe PDF::Reader, "integration specs" do
         end
       end
 
+
+      it "correctly extracts metadata" do
+        PDF::Reader.open(filename, :password => pass) do |reader|
+          expect(reader.metadata).to include("<x:xmpmeta")
+        end
+      end
     end
 
     context "with the owner pass" do
@@ -897,6 +921,12 @@ describe PDF::Reader, "integration specs" do
                                      :Creator => "Microsoft Word",
                                      :ModDate => "D:20170312093033+00'00'"
                                  )
+        end
+      end
+
+      it "correctly extracts metadata" do
+        PDF::Reader.open(filename, :password => pass) do |reader|
+          expect(reader.metadata).to include("<x:xmpmeta")
         end
       end
     end
@@ -962,6 +992,12 @@ describe PDF::Reader, "integration specs" do
         end
       end
 
+
+      it "correctly extracts metadata" do
+        PDF::Reader.open(filename, :password => pass) do |reader|
+          expect(reader.metadata).to include("<x:xmpmeta")
+        end
+      end
     end
 
     context "with the owner pass" do
@@ -1023,6 +1059,12 @@ describe PDF::Reader, "integration specs" do
             :CreationDate=>"D:20110814231057+10'00'",
             :ModDate=>"D:20170115224358+11'00'"
           )
+        end
+      end
+
+      it "correctly extracts metadata" do
+        PDF::Reader.open(filename, :password => pass) do |reader|
+          expect(reader.metadata).to include("<x:xmpmeta")
         end
       end
     end
@@ -1087,6 +1129,12 @@ describe PDF::Reader, "integration specs" do
             :CreationDate=>"D:20110814231057+10'00'",
             :ModDate=>"D:20170115224526+11'00'"
           )
+        end
+      end
+
+      it "correctly extracts metadata" do
+        PDF::Reader.open(filename, :password => pass) do |reader|
+          expect(reader.metadata).to include("<x:xmpmeta")
         end
       end
     end

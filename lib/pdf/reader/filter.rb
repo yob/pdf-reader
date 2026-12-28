@@ -65,6 +65,14 @@ class PDF::Reader
       when :JPXDecode             then PDF::Reader::Filter::Null.new(options)
       when :LZWDecode, :LZW       then PDF::Reader::Filter::Lzw.new(options, max_bytes)
       when :RunLengthDecode, :RL  then PDF::Reader::Filter::RunLength.new(options, max_bytes)
+      when :Crypt
+        # ObjectHash has already left Identity streams alone. Any other name would need a
+        # different security handler for this stream
+        crypt_name = options.fetch(:Name, :Identity)
+        if crypt_name != :Identity
+          raise UnsupportedFeatureError, "Unsupported crypt filter: #{crypt_name}"
+        end
+        PDF::Reader::Filter::Null.new(options)
       else
         raise UnsupportedFeatureError, "Unknown filter: #{name}"
       end

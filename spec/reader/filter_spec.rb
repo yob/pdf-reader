@@ -64,6 +64,24 @@ describe PDF::Reader::Filter do
       end
     end
 
+    context "when passed :Crypt" do
+      it "returns the null filter without a name" do
+        expect(PDF::Reader::Filter.with(:Crypt)).to be_a(PDF::Reader::Filter::Null)
+      end
+
+      it "returns the null filter for Identity" do
+        expect(
+          PDF::Reader::Filter.with(:Crypt, :Name => :Identity)
+        ).to be_a(PDF::Reader::Filter::Null)
+      end
+
+      it "raises an exception for any other name" do
+        expect {
+          PDF::Reader::Filter.with(:Crypt, :Name => :Other)
+        }.to raise_error(PDF::Reader::UnsupportedFeatureError)
+      end
+    end
+
     context "when passed an unrecognised filter" do
       it "raises an exception" do
         expect {
