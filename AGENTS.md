@@ -20,7 +20,7 @@ CI runs these on every PR. Run them all before opening one:
 
 ## Ruby compatibility
 
-The gem supports Ruby 2.1 and newer, including JRuby 9.1 to 9.4 and
+The gem supports Ruby 2.1 and newer, including JRuby 9.1 to 10.1 and
 TruffleRuby. Code in `lib/` must run on all of them:
 
 - Avoid syntax and methods newer than Ruby 2.1, such as `<<~` heredocs,
