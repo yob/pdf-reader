@@ -91,7 +91,8 @@ module PDF
   # == Encrypted Files
   #
   # Depending on the algorithm it may be possible to parse an encrypted file.
-  # For standard PDF encryption you'll need the :password option
+  # For standard PDF encryption you'll need the :password option. The password
+  # should be valid UTF8.
   #
   #   reader = PDF::Reader.new("somefile.pdf", :password => "apples")
   #
