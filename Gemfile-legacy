@@ -2,7 +2,7 @@ source "https://rubygems.org"
 
 gemspec
 
-# This Gemfile is used in the CI environment for ruby < 3.2, where sorbet can't be loaded
+# This Gemfile is used in the CI environment for ruby < 3.3, where sorbet can't be loaded
 
 # We also manually require some old gem versions that work with ruby >= 2.1
 gem "parallel", "1.13.0"
