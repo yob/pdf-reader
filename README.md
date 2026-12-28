@@ -38,6 +38,28 @@ puts reader.metadata
 puts reader.page_count
  ```
 
+The document outline (bookmarks), interactive form fields, encryption and
+accessibility details are also available. See examples/outlines.rb and
+examples/form_fields.rb for complete examples.
+
+```ruby
+reader = PDF::Reader.new("somefile.pdf")
+
+reader.outlines.each do |item|
+  puts "#{item.title} - page #{item.destination&.page_number}"
+end
+
+reader.form_fields.each do |field|
+  puts "#{field.name}: #{field.value}"
+end
+
+puts reader.named_destinations
+puts reader.encrypted?
+puts reader.permissions.copy?
+puts reader.tagged?
+puts reader.language
+```
+
 PDF::Reader.new accepts an IO stream or a filename. Here's an example with
 an IO stream:
 
@@ -86,6 +108,24 @@ page   = reader.page(1)
 left_column = PDF::Reader::Rectangle.new(0, 0, 306, 792)
 puts page.text(rect: left_column)
 ```
+
+Page#text also accepts skip_invisible: true to leave out text that isn't drawn
+visibly, and unicode_scripts: false to keep superscripts and subscripts as the
+characters they're drawn with instead of forms like "H₂O".
+
+Pages also expose their label (the page number a viewer shows, like "iv") and
+their annotations, like links and comments. See examples/annotations.rb for a
+complete example.
+
+```ruby
+reader = PDF::Reader.new("somefile.pdf")
+page   = reader.page(1)
+
+puts page.label
+puts page.text(skip_invisible: true, unicode_scripts: false)
+
+page.annotations.each do |annot|
+  puts "#{annot.subtype}: #{annot.contents || annot.uri}"
 
 It's also possible to extract text grouped by approximate paragraph:
 
