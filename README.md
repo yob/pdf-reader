@@ -87,6 +87,17 @@ left_column = PDF::Reader::Rectangle.new(0, 0, 306, 792)
 puts page.text(rect: left_column)
 ```
 
+It's also possible to extract text grouped by approximate paragraph:
+
+```ruby
+reader = PDF::Reader.new("somefile.pdf")
+page   = reader.page(1)
+
+page.paragraphs.eash do |para|
+  puts para
+end
+```
+
 If you need to access the full program for rendering a page, use the walk() method
 of PDF::Reader::Page.
 
