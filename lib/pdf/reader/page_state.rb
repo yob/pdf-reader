@@ -235,8 +235,7 @@ class PDF::Reader
         xobject = find_xobject(label)
 
         raise MalformedPDFError, "XObject #{label} not found" if xobject.nil?
-        matrix = xobject.hash[:Matrix]
-        concatenate_matrix(*matrix) if matrix
+        apply_xobject_matrix(xobject)
 
         if xobject.hash[:Subtype] == :Form
           @forms_drawn += 1
@@ -357,7 +356,8 @@ class PDF::Reader
       # the text rendering mode set by the Tr operator (PDF 32000-1:2008 section 9.3.6)
       #: () -> Integer
       def text_rendering_mode
-        state[:text_mode]
+        # set_text_rendering_mode accepts any Numeric, so a malformed 3.0 Tr stores a Float
+        TypeCheck.cast_to_int!(state[:text_mode])
       end
 
       # the horizontal scaling set by the Tz operator, as a fraction where 1.0 is unscaled (PDF
@@ -493,6 +493,22 @@ class PDF::Reader
             ctm.e, ctm.f
           )
         end
+      end
+
+      # The Matrix comes straight from the PDF, so unlike the operands of a cm operator it hasn't
+      # been through ValidatingReceiver
+      #
+      #: (PDF::Reader::Stream) -> void
+      def apply_xobject_matrix(xobject)
+        matrix = @objects.deref_array_of_numbers(xobject.hash[:Matrix])
+        return if matrix.nil?
+        raise MalformedPDFError, "XObject Matrix must have 6 numbers" if matrix.size != 6
+
+        concatenate_matrix(
+          matrix.fetch(0), matrix.fetch(1),
+          matrix.fetch(2), matrix.fetch(3),
+          matrix.fetch(4), matrix.fetch(5)
+        )
       end
 
       # return the current transformation matrix

@@ -475,6 +475,48 @@ describe PDF::Reader::PageState do
     end
   end
 
+  describe "#text_rendering_mode" do
+    let!(:state) { PDF::Reader::PageState.new(page) }
+
+    context "when Tr set the mode with a Float" do
+      it "returns an Integer" do
+        state.set_text_rendering_mode(3.0)
+
+        expect(state.text_rendering_mode).to eql(3)
+      end
+    end
+  end
+
+  describe "#invoke_xobject" do
+    let(:objects) { PDF::Reader::ObjectHash.new(pdf_spec_file("cairo-basic")) }
+    let(:image) { PDF::Reader::Stream.new({ Subtype: :Image, Matrix: matrix }, "") }
+    let(:page) {
+      double(cache: {}, objects: objects, fonts: {}, xobjects: { Im1: image }, color_spaces: {})
+    }
+    let!(:state) { PDF::Reader::PageState.new(page) }
+
+    context "when the xobject Matrix has a number stored as a string" do
+      let(:matrix) { [2, 0, 0, 2, "10", 20] }
+
+      it "applies the Matrix while the xobject is drawn" do
+        points = []
+        state.invoke_xobject(:Im1) { points << state.ctm_transform_point(1, 1) }
+
+        expect(points).to eq([PDF::Reader::Point.new(12, 22)])
+      end
+    end
+
+    context "when the xobject Matrix has 5 numbers" do
+      let(:matrix) { [2, 0, 0, 2, 10] }
+
+      it "raises MalformedPDFError" do
+        expect {
+          state.invoke_xobject(:Im1)
+        }.to raise_error(PDF::Reader::MalformedPDFError, "XObject Matrix must have 6 numbers")
+      end
+    end
+  end
+
   describe "#ctm_transform" do
     # ctm_transform is mostly verified as correct via assertions in all the other specs of this
     # class - it's one of the primary ways we can see the visible state. However we need to check
