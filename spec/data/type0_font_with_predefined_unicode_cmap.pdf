@@ -1,0 +1,62 @@
+%PDF-1.4
+1 0 obj
+<</Type/Catalog/Pages 2 0 R>>
+endobj
+2 0 obj
+<</Type/Pages/Kids[3 0 R]/Count 1>>
+endobj
+3 0 obj
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R/F2 8 0 R/F3 9 0 R>>>>>>
+endobj
+4 0 obj
+<</Length 341>>
+stream
+BT /F2 12 Tf 60 780 Td 16 TL
+(These Type0 fonts use the predefined CMaps UniJIS-UCS2-H and UniGB-UTF16-H) '
+(with no ToUnicode. Their codes are UTF-16BE, so the Japanese and Chinese) '
+(text below should extract as the same characters a viewer shows.) '
+ET
+BT /F1 14 Tf 60 700 Td <8acb6c4266f8> Tj ET
+BT /F3 14 Tf 60 670 Td <53d17968> Tj ET
+endstream
+endobj
+5 0 obj
+<</Type/Font/Subtype/Type0/BaseFont/HeiseiKakuGo-W5/Encoding/UniJIS-UCS2-H/DescendantFonts[6 0 R]>>
+endobj
+6 0 obj
+<</Type/Font/Subtype/CIDFontType0/BaseFont/HeiseiKakuGo-W5/CIDSystemInfo<</Registry(Adobe)/Ordering(Japan1)/Supplement 5>>/FontDescriptor 7 0 R/DW 1000>>
+endobj
+7 0 obj
+<</Type/FontDescriptor/FontName/HeiseiKakuGo-W5/Flags 4/FontBBox[-92 -250 1010 922]/ItalicAngle 0/Ascent 752/Descent -221/CapHeight 737/StemV 114>>
+endobj
+8 0 obj
+<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>
+endobj
+9 0 obj
+<</Type/Font/Subtype/Type0/BaseFont/STSong-Light/Encoding/UniGB-UTF16-H/DescendantFonts[10 0 R]>>
+endobj
+10 0 obj
+<</Type/Font/Subtype/CIDFontType0/BaseFont/STSong-Light/CIDSystemInfo<</Registry(Adobe)/Ordering(GB1)/Supplement 4>>/FontDescriptor 11 0 R/DW 1000>>
+endobj
+11 0 obj
+<</Type/FontDescriptor/FontName/STSong-Light/Flags 4/FontBBox[-25 -254 1000 880]/ItalicAngle 0/Ascent 752/Descent -271/CapHeight 857/StemV 91>>
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000009 00000 n 
+0000000054 00000 n 
+0000000105 00000 n 
+0000000235 00000 n 
+0000000624 00000 n 
+0000000739 00000 n 
+0000000908 00000 n 
+0000001071 00000 n 
+0000001159 00000 n 
+0000001272 00000 n 
+0000001437 00000 n 
+trailer
+<</Size 12/Root 1 0 R>>
+startxref
+1597
+%%EOF
