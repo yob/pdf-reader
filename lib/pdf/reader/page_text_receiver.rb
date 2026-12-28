@@ -1,5 +1,5 @@
 # coding: utf-8
-# typed: true
+# typed: strict
 # frozen_string_literal: true
 
 require 'forwardable'
@@ -43,7 +43,19 @@ module PDF
       def_delegators :@state, :set_text_matrix_and_text_line_matrix, :move_to_start_of_next_line
       ##########  END FORWARDERS  ##########
 
+      #: () -> void
+      def initialize
+        @state = nil #: PDF::Reader::PageState?
+        @page = nil #: PDF::Reader::Page?
+        @content = nil #: Array[untyped]?
+        @characters = [] #: Array[PDF::Reader::TextRun]
+        @actual_text = nil #: String?
+        @actual_text_index = nil #: Integer?
+        @options = nil #: untyped
+      end
+
       # starting a new page
+      #: (PDF::Reader::Page) -> void
       def page=(page)
         @state = PageState.new(page)
         @page = page
@@ -53,10 +65,11 @@ module PDF
         @actual_text_index = nil
       end
 
+      #: (?Hash[Symbol, untyped]) -> Array[PDF::Reader::TextRun]
       def runs(opts = {})
         runs = @characters
 
-        if rect = opts.fetch(:rect, @page.rectangles[:CropBox])
+        if rect = opts.fetch(:rect, current_page.rectangles[:CropBox])
           runs = BoundingRectangleRunsFilter.runs_within_rect(runs, rect)
         end
 
@@ -93,7 +106,7 @@ module PDF
       # deprecated
       #: () -> String
       def content
-        mediabox = @page.rectangles[:MediaBox]
+        mediabox = current_page.rectangles.fetch(:MediaBox)
         PageLayout.new(runs, mediabox).to_s
       end
 
@@ -101,36 +114,41 @@ module PDF
       # Text Showing Operators
       #####################################################
       # record text that is drawn on the page
+      #: (String) -> void
       def show_text(string) # Tj (AWAY)
         internal_show_text(string)
       end
 
+      #: (Array[untyped]) -> void
       def show_text_with_positioning(params) # TJ [(A) 120 (WA) 20 (Y)]
         params.each do |arg|
           if arg.is_a?(String)
             internal_show_text(arg)
           elsif arg.is_a?(Numeric)
-            @state.process_glyph_displacement(0, arg, false)
+            current_state.process_glyph_displacement(0, arg, false)
           else
             # skip it
           end
         end
       end
 
+      #: (String) -> void
       def move_to_next_line_and_show_text(str) # '
-        @state.move_to_start_of_next_line
+        current_state.move_to_start_of_next_line
         show_text(str)
       end
 
+      #: (Numeric, Numeric, String) -> void
       def set_spacing_next_line_show_text(aw, ac, string) # "
-        @state.set_word_spacing(aw)
-        @state.set_character_spacing(ac)
+        current_state.set_word_spacing(aw)
+        current_state.set_character_spacing(ac)
         move_to_next_line_and_show_text(string)
       end
 
       #####################################################
       # Marked Content
       #####################################################
+      #: (Symbol?, untyped) -> void
       def begin_marked_content_with_pl(tag, properties)
         if properties.is_a?(Hash) && properties[:ActualText]
           @actual_text = properties[:ActualText]
@@ -138,6 +156,7 @@ module PDF
         end
       end
 
+      #: () -> void
       def end_marked_content
         @actual_text = nil
         @actual_text_index = nil
@@ -146,8 +165,9 @@ module PDF
       #####################################################
       # XObjects
       #####################################################
+      #: (Symbol?) -> void
       def invoke_xobject(label)
-        @state.invoke_xobject(label) do |xobj|
+        current_state.invoke_xobject(label) do |xobj|
           case xobj
           when PDF::Reader::FormXObject then
             xobj.walk(self)
@@ -157,39 +177,60 @@ module PDF
 
       private
 
+      # Page#walk calls page= before any operators, so these are only nil when the receiver is
+      # used without a page
+      #
+      #: () -> PDF::Reader::PageState
+      def current_state
+        state = @state
+        raise ArgumentError, "page= must be called before processing operators" if state.nil?
+
+        state
+      end
+
+      #: () -> PDF::Reader::Page
+      def current_page
+        page = @page
+        raise ArgumentError, "page= must be called before processing operators" if page.nil?
+
+        page
+      end
+
       #: (String) -> void
       def internal_show_text(string)
         PDF::Reader::Error.validate_type_as_malformed(string, "string", String)
-        if @state.current_font.nil?
+        state = current_state
+        font = state.current_font
+        if font.nil?
           raise PDF::Reader::MalformedPDFError, "current font is invalid"
         end
-        glyphs = @state.current_font.unpack(string)
+        glyphs = font.unpack(string)
         glyphs.each_with_index do |glyph_code, index|
           # paint the current glyph
-          bl = @state.trm_transform_point(Point::ZERO_ZERO)
+          bl = state.trm_transform_point(Point::ZERO_ZERO)
           text_origin = apply_rotation(bl)
 
-          utf8_chars = @state.current_font.to_utf8(glyph_code)
+          utf8_chars = font.to_utf8(glyph_code)
 
           # apply to glyph displacment for the current glyph so the next
           # glyph will appear in the correct position
           # a font with a negative glyph width is malformed, and a negative width would make a
           # TextRun that ends before it starts. Treat the glyph as zero width
-          glyph_width = [@state.current_font.glyph_width_in_text_space(glyph_code), 0].max
+          glyph_width = [font.glyph_width_in_text_space(glyph_code), 0].max
           # a negative scaling mirrors the glyphs, but run widths must stay positive like
           # font_size. Generators pair -100 Tz with a flipped CTM or font size to draw normal text
-          th = @state.horizontal_scaling.abs
-          scaled_glyph_width = glyph_width * @state.font_size * th
+          th = state.horizontal_scaling.abs
+          scaled_glyph_width = glyph_width * state.font_size * th
 
           # ActualText replaces all the glyphs in a BDC/EMC span (PDF 32000-1 §14.9.4)
           if @actual_text
             utf8_chars = PDF::Reader::EncodingUtils.string_to_utf8(@actual_text)
           end
           add_run(TextRun.new(
-            text_origin.x, text_origin.y, scaled_glyph_width, @state.font_size, utf8_chars,
-            @state.text_rendering_mode
+            text_origin.x, text_origin.y, scaled_glyph_width, state.font_size, utf8_chars,
+            state.text_rendering_mode
           ))
-          @state.process_glyph_displacement(glyph_width, 0, word_space?(glyph_code))
+          state.process_glyph_displacement(glyph_width, 0, word_space?(font, glyph_code))
         end
       end
 
@@ -224,18 +265,19 @@ module PDF
       # Type0. In the future we could make this more correct by handling single
       # byte glyphs in Type0
       #
-      #: (Integer) -> bool
-      def word_space?(glyph_code)
-        glyph_code == SPACE_CODE && @state.current_font.subtype != :Type0
+      #: (PDF::Reader::Font, Integer) -> bool
+      def word_space?(font, glyph_code)
+        glyph_code == SPACE_CODE && font.subtype != :Type0
       end
 
       #: (Point) -> Point
       def apply_rotation(pt)
-        if @page.rotate == 90
+        page = current_page
+        if page.rotate == 90
           Point.new(pt.y, pt.x * -1)
-        elsif @page.rotate == 180
+        elsif page.rotate == 180
           Point.new(pt.x * -1, pt.y * -1)
-        elsif @page.rotate == 270
+        elsif page.rotate == 270
           Point.new(pt.y * -1, pt.x)
         else
           pt
