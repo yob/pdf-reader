@@ -118,6 +118,8 @@ to UTF-8 before it is passed back from PDF::Reader.
 
 Strings that contain binary data (like font blobs) will be marked as such.
 
+Unless otherwise mentioned, methods that accept input strings expect UTF-8 values.
+
 # Former API
 
 Version 1.0.0 of PDF::Reader introduced a new page-based API that provides
