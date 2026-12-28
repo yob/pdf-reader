@@ -64,9 +64,12 @@ class PDF::Reader
 
       # Restore the state to the previous value on the stack.
       #
+      # Some PDFs have more Q operators than q operators. Viewers ignore the extra ones, so we
+      # keep the page's own state at the bottom of the stack
+      #
       #: () -> untyped
       def restore_graphics_state
-        @stack.pop
+        @stack.pop if @stack.size > 1
       end
 
       #####################################################

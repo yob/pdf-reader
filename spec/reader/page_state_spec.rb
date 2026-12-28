@@ -53,6 +53,19 @@ describe PDF::Reader::PageState do
         }.to change(state, :stack_depth).from(2).to(1)
       end
     end
+
+    context "with more restores than saves" do
+      let!(:state)  {PDF::Reader::PageState.new(page) }
+
+      it "keeps the page's graphics state" do
+        state.set_word_spacing(2)
+        state.restore_graphics_state
+        state.set_character_spacing(1)
+
+        expect(state.stack_depth).to eq(1)
+        expect(state.clone_state).to include(word_spacing: 2, char_spacing: 1)
+      end
+    end
   end
 
   describe "#concatenate_matrix" do
