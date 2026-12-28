@@ -270,8 +270,7 @@ class PDF::Reader
     end
 
     # PDF 32000-1:2008 section 9.7.5: a Type0 font's Encoding is an embedded CMap stream or
-    # the name of a predefined CMap. We don't ship the predefined CMaps yet, so we read their
-    # codes like Identity-H's (#735)
+    # the name of a predefined CMap
     #
     #: (Hash[Symbol, untyped]) -> PDF::Reader::CMap
     def build_cmap(obj)
@@ -280,7 +279,7 @@ class PDF::Reader
         PDF::Reader::CMap.new(encoding.unfiltered_data)
       else
         @identity_cmap = encoding == :"Identity-H" || encoding == :"Identity-V"
-        PDF::Reader::CMap.identity
+        PDF::Reader::CMap.predefined(encoding.is_a?(Symbol) ? encoding : nil)
       end
     end
 
@@ -403,17 +402,27 @@ class PDF::Reader
       end
     end
 
+    # Some CMaps say which character each code draws, like the predefined Unicode ones.
     # Identity-H and Identity-V codes are CIDs, but we've always read them as codepoints. We
     # can't tell what any other CMap's codes mean yet, so they extract as boxes (#735)
     #
     #: (Integer) -> String
     def type0_code_to_utf8(code)
-      codepoint = PDF::Reader::Encoding::UNKNOWN_CHAR
-      if @identity_cmap && !PDF::Reader::Encoding::CONTROL_CHARS.include?(code) &&
-          !code.between?(0xD800, 0xDFFF)
-        codepoint = code
+      cmap = @cmap
+      codepoints = cmap ? cmap.decode(code) : []
+      codepoints = [code] if codepoints.empty? && @identity_cmap
+      if codepoints.empty? || codepoints.any? { |codepoint| unprintable?(codepoint) }
+        codepoints = [PDF::Reader::Encoding::UNKNOWN_CHAR]
       end
-      [codepoint].pack("U*").force_encoding("UTF-8")
+      codepoints.pack("U*").force_encoding("UTF-8")
+    end
+
+    # Control characters and lone UTF-16 surrogates, which can't be encoded as UTF-8
+    #
+    #: (Integer) -> bool
+    def unprintable?(codepoint)
+      PDF::Reader::Encoding::CONTROL_CHARS.include?(codepoint) ||
+        codepoint.between?(0xD800, 0xDFFF)
     end
   end
 end

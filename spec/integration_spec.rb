@@ -1752,10 +1752,10 @@ describe PDF::Reader, "integration specs" do
   context "PDF with Type0 fonts that use UniJIS-UCS2-H and UniGB-UTF16-H with no ToUnicode" do
     let(:filename) { pdf_spec_file("type0_font_with_predefined_unicode_cmap") }
 
-    it "extracts the CJK text as one box per character" do
+    it "extracts the CJK text" do
       PDF::Reader.open(filename) do |reader|
         lines = reader.page(1).text.lines.map(&:strip).reject(&:empty?)
-        expect(lines.last(2)).to eq(["▯▯▯", "▯▯"])
+        expect(lines.last(2)).to eq(["請求書", "发票"])
       end
     end
   end
