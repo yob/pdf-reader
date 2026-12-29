@@ -275,7 +275,7 @@ class PDF::Reader
     def build_cmap(obj)
       encoding = @ohash.deref(obj[:Encoding])
       if encoding.is_a?(PDF::Reader::Stream)
-        PDF::Reader::CMap.new(encoding.unfiltered_data)
+        PDF::Reader::CMap.from_string(encoding.unfiltered_data)
       else
         PDF::Reader::CMap.predefined(encoding.is_a?(Symbol) ? encoding : nil)
       end
@@ -301,7 +301,7 @@ class PDF::Reader
         begin
           stream = @ohash.deref_stream(obj[:ToUnicode])
           if stream
-            @tounicode = PDF::Reader::CMap.new(stream.unfiltered_data)
+            @tounicode = PDF::Reader::CMap.from_string(stream.unfiltered_data)
           end
         rescue PDF::Reader::MalformedPDFError => e
           # If ToUnicode exists but isn't a stream, lets pretend it didn't exist. We
