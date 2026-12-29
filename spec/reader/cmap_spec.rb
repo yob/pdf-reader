@@ -509,11 +509,24 @@ describe PDF::Reader::CMap do
       end
     end
 
-    context "with a predefined legacy CMap we can't decode, like GB-EUC-H" do
-      let(:map) { PDF::Reader::CMap.predefined(:"GB-EUC-H") }
+    context "with GBK2K-H, a predefined CMap that uses GB18030 codes" do
+      let(:map) { PDF::Reader::CMap.predefined(:"GBK2K-H") }
 
-      it "doesn't decode codes, as we don't ship its mappings" do
-        expect(map.decode(0xB7A2)).to eq([]) # 发 in GB2312
+      it "decodes 1 and 2 byte codes as GB18030" do
+        expect(map.decode(0x41)).to eq([0x41]) # A
+        expect(map.decode(0xB7A2)).to eq([0x53D1]) # 发
+      end
+
+      it "doesn't decode 4 byte codes, as there are too many to transcode up front" do
+        expect(map.decode(0x81308130)).to eq([])
+      end
+    end
+
+    context "with a predefined legacy CMap we can't decode, like CNS-EUC-H" do
+      let(:map) { PDF::Reader::CMap.predefined(:"CNS-EUC-H") }
+
+      it "doesn't decode codes, as Ruby can't transcode EUC-TW" do
+        expect(map.decode(0xE0F5)).to eq([]) # 發 in EUC-TW
       end
     end
 
@@ -573,11 +586,19 @@ describe PDF::Reader::CMap do
       end
     end
 
-    context "with a predefined legacy CMap we can't decode, like GB-EUC-H" do
-      let(:map) { PDF::Reader::CMap.predefined(:"GB-EUC-H") }
+    context "with GBK2K-H, a predefined CMap that uses GB18030 codes" do
+      let(:map) { PDF::Reader::CMap.predefined(:"GBK2K-H") }
+
+      it "reads 1, 2 and 4 byte codes" do
+        expect(map.unpack("\x41\xB7\xA2\x81\x30\x81\x30".b)).to eq([0x41, 0xB7A2, 0x81308130])
+      end
+    end
+
+    context "with a predefined legacy CMap we can't decode, like CNS-EUC-H" do
+      let(:map) { PDF::Reader::CMap.predefined(:"CNS-EUC-H") }
 
       it "reads 2 byte codes" do
-        expect(map.unpack("\xB7\xA2\x41\x42".b)).to eq([0xB7A2, 0x4142])
+        expect(map.unpack("\xE0\xF5\x41\x42".b)).to eq([0xE0F5, 0x4142])
       end
     end
 

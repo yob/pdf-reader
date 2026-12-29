@@ -46,6 +46,14 @@ class PDF::Reader
     # enough for now, but one day we may vendor Adobe's predefined CMaps instead.
     ENCODINGS = {
       "90ms-RKSJ" => ["Windows-31J", [%w{00 80}, %w{8140 9FFC}, %w{A0 DF}, %w{E040 FCFC}]],
+      "EUC" => ["EUC-JP", [%w{00 80}, %w{8EA0 8EDF}, %w{A1A1 FEFE}]],
+      "GB-EUC" => ["GB2312", [%w{00 80}, %w{A1A1 FEFE}]],
+      "GBK-EUC" => ["GBK", [%w{00 80}, %w{8140 FEFE}]],
+      "GBK2K" => ["GB18030", [%w{00 7F}, %w{81308130 FE39FE39}, %w{8140 FEFE}]],
+      "ETenms-B5" => ["CP950", [%w{00 80}, %w{A140 FEFE}]],
+      "HKscs-B5" => ["Big5-HKSCS", [%w{00 80}, %w{8740 FEFE}]],
+      "KSC-EUC" => ["EUC-KR", [%w{00 80}, %w{A1A1 FEFE}]],
+      "KSCms-UHC" => ["CP949", [%w{00 80}, %w{8141 FEFE}]],
     } #: Hash[String, [String, Array[[String, String]]]]
 
     # Transcoding every code in a CMap from ENCODINGS takes a noticeable fraction of a second,
@@ -74,13 +82,16 @@ class PDF::Reader
     end
 
     # A CMap that decodes every code in the codespace ranges that the Ruby encoding can
-    # transcode
+    # transcode. GBK2K's 4 byte range has over a million codes, too many to transcode up front,
+    # so codes in ranges longer than 2 bytes split correctly but decode to nothing.
     #
     #: (String, Array[[String, String]]) -> PDF::Reader::CMap
     def self.transcoded(encoding, codespaces)
       cmap = CMap.new
       codespaces.each do |first, last|
         cmap.add_codespace([first].pack("H*"), [last].pack("H*"))
+        next if first.size > 4
+
         codes_in_range(first, last).each do |code|
           begin
             chars = [code].pack("H*").force_encoding(encoding).encode("UTF-8")
