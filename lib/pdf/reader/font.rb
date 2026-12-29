@@ -402,9 +402,8 @@ class PDF::Reader
       end
     end
 
-    # Some CMaps say which character each code draws, like the predefined Unicode ones.
-    # Identity-H and Identity-V codes are CIDs, but we've always read them as codepoints. We
-    # can't tell what any other CMap's codes mean yet, so they extract as boxes (#735)
+    # Convert one Type0 code to UTF8 using the font's CMap. Identity-H and Identity-V codes
+    # are read as codepoints, and codes we can't map become a box.
     #
     #: (Integer) -> String
     def type0_code_to_utf8(code)

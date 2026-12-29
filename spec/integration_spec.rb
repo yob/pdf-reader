@@ -1729,6 +1729,18 @@ describe PDF::Reader, "integration specs" do
   context "PDF with a Type0 font whose embedded CMap maps codes to different CIDs" do
     let(:filename) { pdf_spec_file("type0_font_with_embedded_cmap_cids") }
 
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        lines = reader.page(1).text.lines.map(&:strip).reject(&:empty?)
+        expect(lines).to eq([
+          "This Type0 font has an embedded CMap that maps codes 0x20 to 0x7E to CIDs 231 to 325,",
+          "the half-width Latin glyphs. Its W array makes them half width, so the line below",
+          "should be spaced like monospaced text, without wide gaps between the letters.",
+          "Half width letters",
+        ])
+      end
+    end
+
     it "uses the widths of the CIDs" do
       PDF::Reader.open(filename) do |reader|
         run = reader.page(1).runs.last
