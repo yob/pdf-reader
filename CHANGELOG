@@ -1,3 +1,7 @@
+v2.19.0 (XXX)
+- Reduce the risk of denial of service from malicious PDFs that exhaust memory or CPU
+  - https://github.com/yob/pdf-reader/pull/751 (GHSA-9g9p-xjf7-3f3r)
+
 v2.18.0 (27th December 2026)
 - Support UTF-8 text strings from PDF 2.0 in info, outlines, form fields, page labels and annotations (https://github.com/yob/pdf-reader/pull/682)
 - Reduce the risk of denial of service from malicious PDFs that exhaust memory or CPU
