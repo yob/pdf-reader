@@ -72,16 +72,18 @@ class PDF::Reader
 
     EMPTY_CODEPOINTS = [].freeze #: Array[Integer]
 
+    TWO_BYTE_CODES = "1 begincodespacerange <0000> <FFFF> endcodespacerange " #: String
+
     # Identity-H and Identity-V read 2 byte codes and map each one to the same CID
     # (PDF 32000-1:2008 section 9.7.5.2)
-    IDENTITY_DATA = "1 begincodespacerange <0000> <FFFF> endcodespacerange " \
-      "1 begincidrange <0000> <FFFF> 0 endcidrange" #: String
+    IDENTITY_DATA = TWO_BYTE_CODES + "1 begincidrange <0000> <FFFF> 0 endcidrange " #: String
 
     # The predefined Unicode CMaps, like UniJIS-UCS2-H or UniGB-UTF16-V, use UTF-16BE codes, so
     # each 2 byte code is the character it draws (PDF 32000-1:2008 section 9.7.5.2)
     UNICODE_NAME = /\AUni[A-Za-z0-9]+-(UCS2|UTF16)(-HW)?-[HV]\z/ #: Regexp
 
-    UNICODE_DATA = IDENTITY_DATA + " 1 beginbfrange <0000> <FFFF> <0000> endbfrange" #: String
+    # Decodes each 2 byte code as the codepoint with the same value
+    CODES_AS_UNICODE = "1 beginbfrange <0000> <FFFF> <0000> endbfrange" #: String
 
     #: () -> PDF::Reader::CMap
     def self.identity
@@ -89,16 +91,20 @@ class PDF::Reader
     end
 
     # A predefined CMap, by name. We don't ship their code to CID mappings yet, so they all
-    # read 2 byte codes like Identity-H, and only the Unicode ones say which character each
-    # code draws (#735)
+    # read 2 byte codes, only Identity-H and Identity-V map them to CIDs, and only the Unicode
+    # ones say which character each code draws (#735)
     #
     #: (Symbol | nil) -> PDF::Reader::CMap
     def self.predefined(name)
-      if name.to_s =~ UNICODE_NAME || name == :"Identity-H" || name == :"Identity-V"
+      if name == :"Identity-H" || name == :"Identity-V"
         # Identity-H and Identity-V codes are CIDs, but we've always read them as codepoints
-        new(UNICODE_DATA)
-      else
+        new(IDENTITY_DATA + CODES_AS_UNICODE)
+      elsif name.to_s =~ UNICODE_NAME
+        new(TWO_BYTE_CODES + CODES_AS_UNICODE)
+      elsif name.nil?
         identity
+      else
+        new(TWO_BYTE_CODES)
       end
     end
 
