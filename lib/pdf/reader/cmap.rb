@@ -29,43 +29,41 @@
 
 class PDF::Reader
 
-  # wraps a string containing a PDF CMap and provides convenience methods for
-  # extracting various useful information.
+  # Wraps a string containing a PDF CMap and interprets it with a small
+  # PostScript-style operand stack machine, providing methods to unpack
+  # character codes, map codes to CIDs, and decode codes to Unicode
+  # codepoints (PDF 32000-1:2008 sections 9.7.5 and 9.10.3).
   #
   class CMap # :nodoc:
 
+    # PostScript and CMap operators recognized by the operand stack machine.
+    # Each maps a keyword token to the action executed when that token is read.
     CMAP_KEYWORDS = {
-      "begincodespacerange" => :noop,
-      "endcodespacerange" => :noop,
-      "beginbfchar" => :noop,
-      "endbfchar" => :noop,
-      "beginbfrange" => :noop,
-      "endbfrange" => :noop,
-      "begincidchar" => :noop,
-      "endcidchar" => :noop,
-      "begincidrange" => :noop,
-      "endcidrange" => :noop,
-      "begin" => :noop,
-      "begincmap" => :noop,
-      "def" => :noop
-    } #: Hash[String, Symbol]
-
-    # The keywords that start and end each kind of section. Each end keyword says how to read
-    # the entries before it, whichever section they started in, as we always did for bfchar.
-    SECTIONS = {
-      "beginbfchar" => :char,
-      "beginbfrange" => :range,
-      "begincodespacerange" => :codespacerange,
-      "begincidchar" => :cidchar,
-      "begincidrange" => :cidrange,
-    } #: Hash[String, Symbol]
-
-    SECTION_ENDS = {
-      "endbfchar" => :char,
-      "endbfrange" => :range,
-      "endcodespacerange" => :codespacerange,
-      "endcidchar" => :cidchar,
-      "endcidrange" => :cidrange,
+      "begincodespacerange" => :begin_section,
+      "endcodespacerange"   => :end_codespacerange,
+      "beginbfchar"         => :begin_section,
+      "endbfchar"           => :end_bfchar,
+      "beginbfrange"        => :begin_section,
+      "endbfrange"          => :end_bfrange,
+      "begincidchar"        => :begin_section,
+      "endcidchar"          => :end_cidchar,
+      "begincidrange"       => :begin_section,
+      "endcidrange"         => :end_cidrange,
+      "beginnotdefchar"     => :begin_section,
+      "endnotdefchar"       => :clear_stack,
+      "beginnotdefrange"    => :begin_section,
+      "endnotdefrange"      => :clear_stack,
+      "begincmap"           => :clear_stack,
+      "endcmap"             => :clear_stack,
+      "begin"               => :pop_one,
+      "end"                 => :noop,
+      "def"                 => :pop_two,
+      "pop"                 => :pop_one,
+      "usecmap"             => :pop_one,
+      "dict"                => :noop,
+      "dup"                 => :dup_top,
+      "findresource"        => :pop_one,
+      "defineresource"      => :pop_two,
     } #: Hash[String, Symbol]
 
     # Indicates the start of a UTF-16 surrogate pair, see
@@ -206,50 +204,73 @@ class PDF::Reader
       first, last = @codespaces.fetch(0)
       return nil unless first.all?(&:zero?) && last.all? { |byte| byte == 0xFF }
 
-      { 1 => "C*", 2 => "n*" }[first.size]
+      if first.size == 1
+        "C*"
+      elsif first.size == 2
+        "n*"
+      end
     end
 
-    #: (String, ?Symbol) -> void
-    def process_data(data, initial_mode = :none)
+    # Interpret CMap data with a small PostScript-style operand stack machine
+    # (PDF 32000-1:2008 sections 9.7.5 and 9.10.3). Non-operator tokens are
+    # pushed onto the operand stack; recognized operators pop their operands
+    # and act on them, while unknown operators are ignored safely.
+    #
+    #: (String) -> void
+    def process_data(data)
       parser = build_parser(data)
-      mode = initial_mode
-      instructions = []
+      stack = [] #: Array[untyped]
 
-      while token = parser.parse_token
-        if token.is_a?(String) && SECTIONS.key?(token)
-          mode = SECTIONS.fetch(token)
-        elsif token.is_a?(String) && SECTION_ENDS.key?(token)
-          process_section(SECTION_ENDS.fetch(token), instructions)
-          instructions = []
-          mode = :none
-        elsif !(entry = section_entry(mode, token)).nil?
-          instructions << entry
+      until (token = parser.parse_token).nil?
+        if token.is_a?(Token)
+          execute_operator(token, stack)
+        else
+          stack << token
         end
       end
     end
 
-    # The token to keep for the current section, or nil to skip it. bfchar and bfrange
-    # entries are strings and arrays, the others are strings and integers.
-    #
-    #: (Symbol, untyped) -> untyped
-    def section_entry(mode, token)
-      case mode
-      when :char then token.to_s if token.is_a?(String) || token.is_a?(Array)
-      when :range then token if token.is_a?(String) || token.is_a?(Array)
-      when :none then nil
-      else token if token.is_a?(String) || token.is_a?(Integer)
+    #: (PDF::Reader::Token, Array[untyped]) -> void
+    def execute_operator(token, stack)
+      action = CMAP_KEYWORDS[token]
+      return if action.nil?
+
+      case action
+      when :begin_section, :clear_stack then stack.clear
+      when :pop_one then stack.pop
+      when :pop_two then stack.pop(2)
+      when :dup_top then stack << stack.last unless stack.empty?
+      when :end_bfchar, :end_bfrange, :end_codespacerange, :end_cidchar, :end_cidrange
+        execute_end_operator(action, stack)
       end
     end
 
     #: (Symbol, Array[untyped]) -> void
-    def process_section(section, instructions)
-      case section
-      when :char then process_bfchar_instructions(instructions)
-      when :range then process_bfrange_instructions(instructions)
-      when :codespacerange then process_codespace_instructions(instructions)
-      when :cidchar then process_cidchar_instructions(instructions)
-      when :cidrange then process_cidrange_instructions(instructions)
+    def execute_end_operator(action, stack)
+      operands = stack.dup
+      stack.clear
+      case action
+      when :end_bfchar then process_bfchar_instructions(bf_operands(operands))
+      when :end_bfrange then process_bfrange_instructions(bf_operands(operands))
+      when :end_codespacerange then process_codespace_instructions(cid_operands(operands))
+      when :end_cidchar then process_cidchar_instructions(cid_operands(operands))
+      when :end_cidrange then process_cidrange_instructions(cid_operands(operands))
       end
+    end
+
+    # Keep only string and array operands for bfchar / bfrange sections so stray
+    # numeric tokens or unknown barewords are ignored.
+    #
+    #: (Array[untyped]) -> Array[Array[untyped] | String]
+    def bf_operands(operands)
+      operands.select { |op| op.is_a?(String) || op.is_a?(Array) }
+    end
+
+    # Keep only string and integer operands for codespacerange / cidchar / cidrange.
+    #
+    #: (Array[untyped]) -> Array[String | Integer]
+    def cid_operands(operands)
+      operands.select { |op| op.is_a?(String) || op.is_a?(Integer) }
     end
 
     #: (Array[untyped]) -> void
@@ -332,7 +353,7 @@ class PDF::Reader
       str.unpack("n").first.to_i
     end
 
-    #: (Array[String]) -> void
+    #: (Array[Array[untyped] | String]) -> void
     def process_bfchar_instructions(instructions)
       instructions.each_slice(2) do |one, two|
         find    = source_code(one.to_s)
@@ -343,7 +364,7 @@ class PDF::Reader
       end
     end
 
-    #: (Array[Array[String] | String]) -> void
+    #: (Array[Array[untyped] | String]) -> void
     def process_bfrange_instructions(instructions)
       instructions.each_slice(3) do |start, finish, to|
         if start.kind_of?(String) && finish.kind_of?(String) && to.kind_of?(String)
@@ -370,7 +391,7 @@ class PDF::Reader
       @ranges << [start_code, end_code, dst]
     end
 
-    #: (String, String, Array[String]) -> void
+    #: (String, String, Array[untyped]) -> void
     def bfrange_type_two(start_code, end_code, dst)
       start_code = source_code(start_code)
       end_code   = source_code(end_code)
@@ -383,6 +404,7 @@ class PDF::Reader
       dst.each_with_index do |dst_char, idx|
         code = start_code + idx
         break if code > end_code
+        next unless dst_char.is_a?(String)
 
         @map[code] = str_to_int(dst_char)
       end
