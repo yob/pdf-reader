@@ -632,6 +632,9 @@ data/type0_font_with_gbk_euc_h_cmap.pdf:
 data/type0_font_with_hkscs_b5_h_cmap.pdf:
   :bytes: 1387
   :md5: 1e3e047ae788caa9e73136abd6d04e21
+data/type0_font_with_identity_h_cjk_cids.pdf:
+  :bytes: 1465
+  :md5: c4fb71b3d347c5aefa18c0465c28ed21
 data/type0_font_with_ksc_euc_h_cmap.pdf:
   :bytes: 1406
   :md5: ba3862db360bcfd129f4a75425534f0c

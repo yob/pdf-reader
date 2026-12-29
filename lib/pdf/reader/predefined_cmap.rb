@@ -58,15 +58,20 @@ class PDF::Reader
       "KSCms-UHC" => ["CP949", [%w{00 80}, %w{8141 FEFE}]],
     } #: Hash[String, [String, Array[[String, String]]]]
 
+    # Adobe's CJK character collections. Identity-H and Identity-V codes in a font that uses
+    # one are CIDs in it, which we can't map to Unicode without vendoring Adobe's data.
+    CJK_COLLECTIONS = %w{Adobe-Japan1 Adobe-GB1 Adobe-CNS1 Adobe-Korea1} #: Array[String]
+
     # Transcoding every code in a CMap from ENCODINGS takes a noticeable fraction of a second,
     # so each one is built once per process. They're finished, so they can't be changed.
     @transcoded = {} #: Hash[String, PDF::Reader::CMap]
 
     # The predefined CMap with this name. A Type0 font with no Encoding gets Identity's code
-    # to CID mapping, without decoding codes as Unicode.
+    # to CID mapping, without decoding codes as Unicode. collection is the font's character
+    # collection, like "Adobe-Japan1".
     #
-    #: (Symbol | nil) -> PDF::Reader::CMap
-    def self.for(name)
+    #: (Symbol | nil, ?String?) -> PDF::Reader::CMap
+    def self.for(name, collection = nil)
       base = name.to_s.sub(/-[HV]\z/, "")
       if (encoded = ENCODINGS[base])
         return @transcoded[base] ||= transcoded(encoded[0], encoded[1])
@@ -79,8 +84,9 @@ class PDF::Reader
       cmap = CMap.new
       cmap.add_codespace("\x00\x00".b, "\xFF\xFF".b)
       cmap.add_cidrange(0x0000, 0xFFFF, 0) if name.nil? || identity
-      if identity || name.to_s =~ UNICODE_NAME
-        # Identity-H and Identity-V codes are CIDs, but we've always read them as codepoints
+      # Identity-H and Identity-V codes are CIDs, but unless they're in a CJK collection, where
+      # they're clearly not codepoints and decode to boxes, we've always read them as codepoints
+      if (identity && !CJK_COLLECTIONS.include?(collection)) || name.to_s =~ UNICODE_NAME
         cmap.add_bfrange(0x0000, 0xFFFF, [0])
       end
       cmap.finish
