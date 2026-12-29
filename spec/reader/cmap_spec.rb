@@ -409,6 +409,30 @@ describe PDF::Reader::CMap do
         expect(map.decode(nil)).to eq([])
       end
     end
+
+    context "with Identity-H" do
+      let(:map) { PDF::Reader::CMap.predefined(:"Identity-H") }
+
+      it "decodes each 2 byte code as the codepoint with the same value" do
+        expect(map.decode(0x3042)).to eq([0x3042])
+      end
+    end
+
+    context "with a predefined Unicode CMap like UniJIS-UCS2-H" do
+      let(:map) { PDF::Reader::CMap.predefined(:"UniJIS-UCS2-H") }
+
+      it "decodes each 2 byte code as the codepoint with the same value" do
+        expect(map.decode(0x8ACB)).to eq([0x8ACB]) # 請
+      end
+    end
+
+    context "with a predefined legacy CMap like 90ms-RKSJ-H" do
+      let(:map) { PDF::Reader::CMap.predefined(:"90ms-RKSJ-H") }
+
+      it "doesn't decode codes, as we don't ship its mappings" do
+        expect(map.decode(0x90BF)).to eq([]) # 請 in Shift-JIS
+      end
+    end
   end
 
   describe "#unpack" do
@@ -437,6 +461,22 @@ describe PDF::Reader::CMap do
 
       it "reads 2 byte codes and drops a trailing odd byte" do
         expect(map.unpack("\x00\x41\x30\x42\x7F".b)).to eq([0x41, 0x3042])
+      end
+    end
+
+    context "with a predefined Unicode CMap like UniJIS-UCS2-H" do
+      let(:map) { PDF::Reader::CMap.predefined(:"UniJIS-UCS2-H") }
+
+      it "reads 2 byte codes" do
+        expect(map.unpack("\x8A\xCB\x41\x42".b)).to eq([0x8ACB, 0x4142])
+      end
+    end
+
+    context "with a predefined legacy CMap like 90ms-RKSJ-H" do
+      let(:map) { PDF::Reader::CMap.predefined(:"90ms-RKSJ-H") }
+
+      it "reads 2 byte codes" do
+        expect(map.unpack("\x90\xBF\x41\x42".b)).to eq([0x90BF, 0x4142])
       end
     end
 
@@ -479,6 +519,39 @@ describe PDF::Reader::CMap do
       it "returns nil for codes the CMap doesn't map" do
         expect(map.cid(0x1F)).to be_nil
         expect(map.cid(0x7F)).to be_nil
+      end
+    end
+
+    context "with Identity-H" do
+      let(:map) { PDF::Reader::CMap.predefined(:"Identity-H") }
+
+      it "maps each code to the same CID" do
+        expect(map.cid(0x3042)).to eq(0x3042)
+      end
+    end
+
+    context "with no predefined CMap name, as for a Type0 font with no Encoding" do
+      let(:map) { PDF::Reader::CMap.predefined(nil) }
+
+      it "maps each code to the same CID" do
+        expect(map.cid(0x3042)).to eq(0x3042)
+      end
+    end
+
+    context "with a predefined Unicode CMap like UniJIS-UCS2-H" do
+      let(:map) { PDF::Reader::CMap.predefined(:"UniJIS-UCS2-H") }
+
+      it "returns nil, as UTF-16 codes aren't CIDs" do
+        expect(map.cid(0x8ACB)).to be_nil
+      end
+    end
+
+    context "with a predefined legacy CMap like 90ms-RKSJ-H" do
+      let(:map) { PDF::Reader::CMap.predefined(:"90ms-RKSJ-H") }
+
+      it "returns nil, as we don't ship its mappings" do
+        # Read as a CID, 0x4865 ("He") would be 蓺 in Adobe-Japan1
+        expect(map.cid(0x4865)).to be_nil
       end
     end
   end
