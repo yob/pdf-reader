@@ -41,9 +41,31 @@ class PDF::Reader
       "endbfchar" => :noop,
       "beginbfrange" => :noop,
       "endbfrange" => :noop,
+      "begincidchar" => :noop,
+      "endcidchar" => :noop,
+      "begincidrange" => :noop,
+      "endcidrange" => :noop,
       "begin" => :noop,
       "begincmap" => :noop,
       "def" => :noop
+    } #: Hash[String, Symbol]
+
+    # The keywords that start and end each kind of section. Each end keyword says how to read
+    # the entries before it, whichever section they started in, as we always did for bfchar.
+    SECTIONS = {
+      "beginbfchar" => :char,
+      "beginbfrange" => :range,
+      "begincodespacerange" => :codespacerange,
+      "begincidchar" => :cidchar,
+      "begincidrange" => :cidrange,
+    } #: Hash[String, Symbol]
+
+    SECTION_ENDS = {
+      "endbfchar" => :char,
+      "endbfrange" => :range,
+      "endcodespacerange" => :codespacerange,
+      "endcidchar" => :cidchar,
+      "endcidrange" => :cidrange,
     } #: Hash[String, Symbol]
 
     # Indicates the start of a UTF-16 surrogate pair, see
@@ -51,6 +73,31 @@ class PDF::Reader
     HIGH_SURROGATE_RANGE = (0xD800..0xDBFF) #: Range[Integer]
 
     EMPTY_CODEPOINTS = [].freeze #: Array[Integer]
+
+    # Identity-H and Identity-V read 2 byte codes and map each one to the same CID
+    # (PDF 32000-1:2008 section 9.7.5.2)
+    IDENTITY_DATA = "1 begincodespacerange <0000> <FFFF> endcodespacerange " \
+      "1 begincidrange <0000> <FFFF> 0 endcidrange" #: String
+
+    # The predefined Unicode CMaps, like UniJIS-UCS2-H or UniGB-UTF16-V, use UTF-16BE codes, so
+    # each 2 byte code is the character it draws (PDF 32000-1:2008 section 9.7.5.2)
+    UNICODE_NAME = /\AUni[A-Za-z0-9]+-(UCS2|UTF16)(-HW)?-[HV]\z/ #: Regexp
+
+    UNICODE_DATA = IDENTITY_DATA + " 1 beginbfrange <0000> <FFFF> <0000> endbfrange" #: String
+
+    #: () -> PDF::Reader::CMap
+    def self.identity
+      new(IDENTITY_DATA)
+    end
+
+    # A predefined CMap, by name. We don't ship their code to CID mappings yet, so they all
+    # read 2 byte codes like Identity-H, and only the Unicode ones say which character each
+    # code draws (#735)
+    #
+    #: (Symbol | nil) -> PDF::Reader::CMap
+    def self.predefined(name)
+      name.to_s =~ UNICODE_NAME ? new(UNICODE_DATA) : identity
+    end
 
     #: (String) -> void
     def initialize(data)
@@ -64,7 +111,13 @@ class PDF::Reader
       # narrow one. This mirrors PDF::Reader::CidWidths.
       @ranges = [] #: Array[[Integer, Integer, Array[Integer]]]
       @range_cache = {} #: Hash[Integer, Array[Integer]]
+      # The bytes of the first and last code in each codespace range
+      @codespaces = [] #: Array[[Array[Integer], Array[Integer]]]
+      # cidrange sections are stored like bfrange ones, as [start_code, end_code, start_cid]
+      @cids = {} #: Hash[Integer, Integer]
+      @cid_ranges = [] #: Array[[Integer, Integer, Integer]]
       process_data(data)
+      @unpack_format = fast_unpack_format #: String?
     end
 
     #: () -> Integer
@@ -86,7 +139,75 @@ class PDF::Reader
       @range_cache[code] ||= decode_from_ranges(code)
     end
 
+    # Split a string into character codes using the codespace ranges (PDF 32000-1:2008
+    # section 9.7.6.2): each code is the shortest run of bytes that falls in a range. Bytes
+    # that don't start a valid code are read as a code of the shortest range's length. A CMap
+    # with no codespace ranges reads 1 byte codes, as we always did for embedded CMaps.
+    #
+    #: (String) -> Array[Integer]
+    def unpack(str)
+      format = @unpack_format
+      return TypeCheck.cast_to_int_array!(str.unpack(format)) if format
+
+      bytes = str.bytes
+      return bytes if @codespaces.empty?
+
+      shortest = @codespaces.map { |first, _| first.size }.min.to_i
+      codes = []
+      pos = 0
+      while pos + shortest <= bytes.size
+        length = code_length(bytes, pos) || shortest
+        codes << (pos...(pos + length)).inject(0) { |code, i| (code << 8) | bytes.fetch(i) }
+        pos += length
+      end
+      codes
+    end
+
+    # The CID for a character code, or nil when the CMap doesn't map it
+    #
+    #: (Integer) -> Integer?
+    def cid(code)
+      return @cids[code] if @cids.key?(code)
+
+      @cid_ranges.reverse_each do |start_code, end_code, start_cid|
+        return start_cid + (code - start_code) if code >= start_code && code <= end_code
+      end
+      nil
+    end
+
     private
+
+    # The length of the code that starts at pos, or nil when no codespace range matches.
+    # Each byte is compared with the matching byte of the range, so <8140> <9FFC> doesn't
+    # cover <9020> even though 0x9020 is between 0x8140 and 0x9FFC.
+    #
+    #: (Array[Integer], Integer) -> Integer?
+    def code_length(bytes, pos)
+      (1..4).each do |length|
+        return nil if pos + length > bytes.size
+
+        found = @codespaces.any? { |first, last|
+          first.size == length && (0...length).all? { |i|
+            bytes.fetch(pos + i).between?(first.fetch(i), last.fetch(i))
+          }
+        }
+        return length if found
+      end
+      nil
+    end
+
+    # A CMap with one codespace range that covers every 1 or 2 byte code, like Identity-H,
+    # can split strings with String#unpack, which is far faster than checking each code
+    #
+    #: () -> String?
+    def fast_unpack_format
+      return nil unless @codespaces.size == 1
+
+      first, last = @codespaces.fetch(0)
+      return nil unless first.all?(&:zero?) && last.all? { |byte| byte == 0xFF }
+
+      { 1 => "C*", 2 => "n*" }[first.size]
+    end
 
     #: (String, ?Symbol) -> void
     def process_data(data, initial_mode = :none)
@@ -95,28 +216,74 @@ class PDF::Reader
       instructions = []
 
       while token = parser.parse_token
-        if token.is_a?(String) || token.is_a?(Array)
-          if token == "beginbfchar"
-            mode = :char
-          elsif token == "endbfchar"
-            process_bfchar_instructions(instructions)
-            instructions = []
-            mode = :none
-          elsif token == "beginbfrange"
-            mode = :range
-          elsif token == "endbfrange"
-            process_bfrange_instructions(instructions)
-            instructions = []
-            mode = :none
-          elsif mode == :char
-            instructions << token.to_s
-          elsif mode == :range
-            instructions << token
-          end
+        if token.is_a?(String) && SECTIONS.key?(token)
+          mode = SECTIONS.fetch(token)
+        elsif token.is_a?(String) && SECTION_ENDS.key?(token)
+          process_section(SECTION_ENDS.fetch(token), instructions)
+          instructions = []
+          mode = :none
+        elsif !(entry = section_entry(mode, token)).nil?
+          instructions << entry
         end
       end
     end
 
+    # The token to keep for the current section, or nil to skip it. bfchar and bfrange
+    # entries are strings and arrays, the others are strings and integers.
+    #
+    #: (Symbol, untyped) -> untyped
+    def section_entry(mode, token)
+      case mode
+      when :char then token.to_s if token.is_a?(String) || token.is_a?(Array)
+      when :range then token if token.is_a?(String) || token.is_a?(Array)
+      when :none then nil
+      else token if token.is_a?(String) || token.is_a?(Integer)
+      end
+    end
+
+    #: (Symbol, Array[untyped]) -> void
+    def process_section(section, instructions)
+      case section
+      when :char then process_bfchar_instructions(instructions)
+      when :range then process_bfrange_instructions(instructions)
+      when :codespacerange then process_codespace_instructions(instructions)
+      when :cidchar then process_cidchar_instructions(instructions)
+      when :cidrange then process_cidrange_instructions(instructions)
+      end
+    end
+
+    #: (Array[untyped]) -> void
+    def process_codespace_instructions(instructions)
+      instructions.each_slice(2) do |first, last|
+        next unless first.is_a?(String) && last.is_a?(String)
+        next if first.bytesize != last.bytesize || !first.bytesize.between?(1, 4)
+
+        @codespaces << [first.bytes, last.bytes]
+      end
+    end
+
+    #: (Array[untyped]) -> void
+    def process_cidchar_instructions(instructions)
+      instructions.each_slice(2) do |code, cid|
+        next unless code.is_a?(String) && cid.is_a?(Integer)
+
+        @cids[bytes_to_code(code)] = cid
+      end
+    end
+
+    #: (Array[untyped]) -> void
+    def process_cidrange_instructions(instructions)
+      instructions.each_slice(3) do |first, last, cid|
+        next unless first.is_a?(String) && last.is_a?(String) && cid.is_a?(Integer)
+
+        @cid_ranges << [bytes_to_code(first), bytes_to_code(last), cid]
+      end
+    end
+
+    #: (String) -> Integer
+    def bytes_to_code(str)
+      str.bytes.inject(0) { |code, byte| (code << 8) | byte }
+    end
 
     #: (String) -> PDF::Reader::Parser
     def build_parser(instructions)
