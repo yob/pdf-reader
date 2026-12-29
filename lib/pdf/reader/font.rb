@@ -88,7 +88,6 @@ class PDF::Reader
       @ohash = ohash
       @tounicode = nil #: PDF::Reader::CMap | nil
       @cmap = nil #: PDF::Reader::CMap | nil
-      @identity_cmap = false #: bool
       @descendantfonts = [] #: Array[PDF::Reader::Font]
       @widths = [] #: Array[Numeric]
       @first_char = nil #: Integer?
@@ -122,8 +121,8 @@ class PDF::Reader
         else
           to_utf8_via_cmap(params, @tounicode)
         end
-      elsif @cmap
-        type0_to_utf8(params)
+      elsif (cmap = @cmap)
+        type0_to_utf8(params, cmap)
       else
         to_utf8_via_encoding(params)
       end
@@ -278,7 +277,6 @@ class PDF::Reader
       if encoding.is_a?(PDF::Reader::Stream)
         PDF::Reader::CMap.new(encoding.unfiltered_data)
       else
-        @identity_cmap = encoding == :"Identity-H" || encoding == :"Identity-V"
         PDF::Reader::CMap.predefined(encoding.is_a?(Symbol) ? encoding : nil)
       end
     end
@@ -390,26 +388,24 @@ class PDF::Reader
 
     # Convert a Type0 font's codes to UTF8 text when it has no ToUnicode
     #
-    #: (Integer | String | Array[Integer | String]) -> String
-    def type0_to_utf8(params)
+    #: (Integer | String | Array[Integer | String], PDF::Reader::CMap) -> String
+    def type0_to_utf8(params, cmap)
       case params
       when Integer
-        type0_code_to_utf8(params)
+        type0_code_to_utf8(params, cmap)
       when String
-        unpack(params).map { |code| type0_code_to_utf8(code) }.join
+        cmap.unpack(params).map { |code| type0_code_to_utf8(code, cmap) }.join
       when Array
-        params.map { |param| type0_to_utf8(param) }.join
+        params.map { |param| type0_to_utf8(param, cmap) }.join
       end
     end
 
-    # Convert one Type0 code to UTF8 using the font's CMap. Identity-H and Identity-V codes
-    # are read as codepoints, and codes we can't map become a box.
+    # Convert one Type0 code to UTF8 using the font's CMap. Codes the CMap can't map become
+    # a box.
     #
-    #: (Integer) -> String
-    def type0_code_to_utf8(code)
-      cmap = @cmap
-      codepoints = cmap ? cmap.decode(code) : []
-      codepoints = [code] if codepoints.empty? && @identity_cmap
+    #: (Integer, PDF::Reader::CMap) -> String
+    def type0_code_to_utf8(code, cmap)
+      codepoints = cmap.decode(code)
       if codepoints.empty? || codepoints.any? { |codepoint| unprintable?(codepoint) }
         codepoints = [PDF::Reader::Encoding::UNKNOWN_CHAR]
       end
