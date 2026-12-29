@@ -6,7 +6,7 @@ describe PDF::Reader::CMap do
   describe "#initialize" do
     context "initialized with malformed cmap data" do
       let(:map) do
-        PDF::Reader::CMap.new(<<-CMAP)
+        PDF::Reader::CMap.from_string(<<-CMAP)
           /CIDInit /ProcSet findresource begin
           12 dict begin
           begincmap
@@ -27,11 +27,67 @@ describe PDF::Reader::CMap do
     end
   end
 
+  describe "the add methods" do
+    let(:map) do
+      PDF::Reader::CMap.new.tap do |cmap|
+        cmap.add_codespace("\x00".b, "\x80".b)
+        cmap.add_codespace("\x81\x40".b, "\x9F\xFC".b)
+        cmap.add_bfchar(0x8140, [0x3000])
+        cmap.add_bfrange(0x41, 0x5A, [0x41])
+        cmap.add_cidchar(0x41, 1000)
+        cmap.add_cidrange(0x8140, 0x9FFC, 633)
+      end
+    end
+
+    it "build a CMap that unpacks, decodes and maps codes to CIDs" do
+      expect(map.unpack("\x41\x81\x40\x42".b)).to eq([0x41, 0x8140, 0x42])
+      expect(map.decode(0x8140)).to eq([0x3000])
+      expect(map.decode(0x42)).to eq([0x42])
+      expect(map.cid(0x41)).to eq(1000)
+      expect(map.cid(0x8141)).to eq(634)
+    end
+
+    it "give the same results once the CMap is finished" do
+      unpacked = map.unpack("\x41\x81\x40\x42".b)
+      decoded = [map.decode(0x8140), map.decode(0x42)]
+      map.finish
+      expect(map.unpack("\x41\x81\x40\x42".b)).to eq(unpacked)
+      expect([map.decode(0x8140), map.decode(0x42)]).to eq(decoded)
+    end
+
+    it "can't change a finished CMap" do
+      map.finish
+      expect(map).to be_finished
+      expect { map.add_bfchar(0x42, [0x43]) }.to raise_error(ArgumentError)
+      expect(map.decode(0x42)).to eq([0x42])
+    end
+
+    it "decodes codes added after an earlier decode, until the CMap is finished" do
+      expect(map.decode(0x5B)).to eq([])
+      map.add_bfrange(0x5B, 0x5B, [0x5B])
+      expect(map.decode(0x5B)).to eq([0x5B])
+    end
+
+    it "ignores codespace ranges whose codes differ in length, or are over 4 bytes" do
+      cmap = PDF::Reader::CMap.new
+      cmap.add_codespace("\x00".b, "\xFF\xFF".b)
+      cmap.add_codespace("\x00\x00\x00\x00\x00".b, "\xFF\xFF\xFF\xFF\xFF".b)
+      expect(cmap.unpack("\x00\x41".b)).to eq([0x00, 0x41])
+    end
+
+    it "ignores backwards and empty bfranges" do
+      cmap = PDF::Reader::CMap.new
+      cmap.add_bfrange(0x05, 0x01, [0x41])
+      cmap.add_bfrange(0x01, 0x05, [])
+      expect(cmap.size).to eq(0)
+    end
+  end
+
   describe "#decode" do
     context "cmap with bfchar" do
       let(:map) do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_bfchar.txt"
-        PDF::Reader::CMap.new(File.binread(filename))
+        PDF::Reader::CMap.from_string(File.binread(filename))
       end
 
       it "correctly loads character mapping" do
@@ -45,7 +101,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfchar that converts a charatcer to a unicode codepoint" do
       let(:map) do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_bfchar.txt"
-        PDF::Reader::CMap.new(File.binread(filename))
+        PDF::Reader::CMap.from_string(File.binread(filename))
       end
 
       it "correctly loads character mapping" do
@@ -58,7 +114,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfchar and bfrange" do
       let(:map) do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_bfrange.txt"
-        PDF::Reader::CMap.new(File.binread(filename))
+        PDF::Reader::CMap.from_string(File.binread(filename))
       end
 
       it "correctly loads character mapping" do
@@ -72,7 +128,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfrange and some indentation" do
       let(:map) do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_bfrange_two.txt"
-        PDF::Reader::CMap.new(File.binread(filename))
+        PDF::Reader::CMap.from_string(File.binread(filename))
       end
 
       it "correctly loads character mapping" do
@@ -84,7 +140,7 @@ describe PDF::Reader::CMap do
     context "cmap with array version of bfrange" do
       let(:map) do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_bfrange_three.txt"
-        PDF::Reader::CMap.new(File.binread(filename))
+        PDF::Reader::CMap.from_string(File.binread(filename))
       end
 
       it "correctly loads character mapping" do
@@ -99,7 +155,7 @@ describe PDF::Reader::CMap do
     context "when endbfrange is not on a dedicated line" do
       let(:map) do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_bfrange_four.txt"
-        PDF::Reader::CMap.new(File.binread(filename))
+        PDF::Reader::CMap.from_string(File.binread(filename))
       end
 
       it "correctly loads a cmap" do
@@ -113,7 +169,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfchar and ligatures" do
       let(:map) do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_ligatures.txt"
-        PDF::Reader::CMap.new(File.binread(filename))
+        PDF::Reader::CMap.from_string(File.binread(filename))
       end
 
       it "correctly loads character mapping" do
@@ -126,7 +182,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfchar and surrogate pairs" do
       let(:map) do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_surrogate_pairs.txt"
-        PDF::Reader::CMap.new(File.binread(filename))
+        PDF::Reader::CMap.from_string(File.binread(filename))
       end
 
       it "correctly loads character mapping" do
@@ -143,7 +199,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfchar with surrogate pairs and ligatures" do
       let(:map) do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_multiple_surrogate_pairs.txt"
-        PDF::Reader::CMap.new(File.binread(filename))
+        PDF::Reader::CMap.from_string(File.binread(filename))
       end
 
       it "correctly loads character mapping" do
@@ -154,7 +210,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfrange containing > 255 characters" do
       let(:map) do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_large_bfrange.txt"
-        PDF::Reader::CMap.new(File.binread(filename))
+        PDF::Reader::CMap.from_string(File.binread(filename))
       end
 
       it "correctly loads character mapping" do
@@ -168,7 +224,7 @@ describe PDF::Reader::CMap do
       # A single line like this covers U+10000..U+10FFFF. Ranges are stored
       # rather than expanded, so this must stay cheap and resolve on demand.
       let(:map) do
-        PDF::Reader::CMap.new(<<-CMAP)
+        PDF::Reader::CMap.from_string(<<-CMAP)
           begincmap
           1 beginbfrange
           <D800DC00> <DBFFDFFF> <0041>
@@ -189,7 +245,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfchar and surrogate pairs, where the surrogate pair starts with D800" do
       let(:map) do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_surrogate_pairs_on_boundary.txt"
-        PDF::Reader::CMap.new(File.binread(filename))
+        PDF::Reader::CMap.from_string(File.binread(filename))
       end
 
       it "correctly loads character mapping" do
@@ -203,7 +259,7 @@ describe PDF::Reader::CMap do
 
     context "cmap with bfrange and surrogate pairs, where the surrogate pair starts with D800" do
       let(:map) do
-        PDF::Reader::CMap.new(<<-CMAP)
+        PDF::Reader::CMap.from_string(<<-CMAP)
           /CIDInit /ProcSet findresource begin
           12 dict begin
           begincmap
@@ -226,7 +282,7 @@ describe PDF::Reader::CMap do
 
     context "cmap with 2-byte source codes in the D800 to DBFF range" do
       let(:map) do
-        PDF::Reader::CMap.new(<<-CMAP)
+        PDF::Reader::CMap.from_string(<<-CMAP)
           begincmap
           1 beginbfchar
           <D800> <4E00>
@@ -248,7 +304,7 @@ describe PDF::Reader::CMap do
     context "cmap with bfchar and a surrogate codepoint that's missing its pair" do
       let(:map) do
         filename = File.dirname(__FILE__) + "/../data/cmap_with_invalid_surrogate_pair.txt"
-        PDF::Reader::CMap.new(File.binread(filename))
+        PDF::Reader::CMap.from_string(File.binread(filename))
       end
 
       it "correctly loads character mapping" do
@@ -261,7 +317,7 @@ describe PDF::Reader::CMap do
 
     context "bfrange type one with a two codepoint destination" do
       let(:map) do
-        PDF::Reader::CMap.new(<<-CMAP)
+        PDF::Reader::CMap.from_string(<<-CMAP)
           /CIDInit /ProcSet findresource begin
           12 dict begin
           begincmap
@@ -283,7 +339,7 @@ describe PDF::Reader::CMap do
 
     context "bfrange type one with a three codepoint destination" do
       let(:map) do
-        PDF::Reader::CMap.new(<<-CMAP)
+        PDF::Reader::CMap.from_string(<<-CMAP)
           /CIDInit /ProcSet findresource begin
           12 dict begin
           begincmap
@@ -304,7 +360,7 @@ describe PDF::Reader::CMap do
 
     context "bfrange type one with a nil start code" do
       let(:map) do
-        PDF::Reader::CMap.new(<<-CMAP)
+        PDF::Reader::CMap.from_string(<<-CMAP)
           /CIDInit /ProcSet findresource begin
           12 dict begin
           begincmap
@@ -325,7 +381,7 @@ describe PDF::Reader::CMap do
 
     context "bfrange type one with a nil end code" do
       let(:map) do
-        PDF::Reader::CMap.new(<<-CMAP)
+        PDF::Reader::CMap.from_string(<<-CMAP)
           /CIDInit /ProcSet findresource begin
           12 dict begin
           begincmap
@@ -346,7 +402,7 @@ describe PDF::Reader::CMap do
 
     context "bfrange type two where the array is shorter than the range" do
       let(:map) do
-        PDF::Reader::CMap.new(<<-CMAP)
+        PDF::Reader::CMap.from_string(<<-CMAP)
           /CIDInit /ProcSet findresource begin
           12 dict begin
           begincmap
@@ -371,7 +427,7 @@ describe PDF::Reader::CMap do
 
     context "cmap with PostScript def keywords inside dictionary blocks" do
       let(:map) do
-        PDF::Reader::CMap.new(<<-CMAP)
+        PDF::Reader::CMap.from_string(<<-CMAP)
           /CIDInit /ProcSet findresource begin
           12 dict begin
           begincmap
@@ -398,7 +454,7 @@ describe PDF::Reader::CMap do
     end
 
     context "initialized with an empty string" do
-      let(:map) { PDF::Reader::CMap.new("") }
+      let(:map) { PDF::Reader::CMap.from_string("") }
 
       it "inits without error but has no mappings and decode returns empty arrays" do
         expect(map.size).to eq(0)
@@ -433,12 +489,22 @@ describe PDF::Reader::CMap do
         expect(map.decode(0x90BF)).to eq([]) # 請 in Shift-JIS
       end
     end
+
+    context "with CMap data passed to CMap.new, which is deprecated" do
+      let(:data) { "1 beginbfchar <01> <0041> endbfchar" }
+
+      it "warns and still decodes the data" do
+        map = nil
+        expect { map = PDF::Reader::CMap.new(data) }.to output(/deprecated/).to_stderr
+        expect(map.decode(0x01)).to eq([0x41])
+      end
+    end
   end
 
   describe "#unpack" do
     context "with 1 and 2 byte codespace ranges" do
       let(:map) do
-        PDF::Reader::CMap.new(<<-CMAP)
+        PDF::Reader::CMap.from_string(<<-CMAP)
           2 begincodespacerange
           <00> <80>
           <8140> <9FFC>
@@ -457,7 +523,7 @@ describe PDF::Reader::CMap do
     end
 
     context "with the identity CMap" do
-      let(:map) { PDF::Reader::CMap.identity }
+      let(:map) { PDF::Reader::CMap.predefined(nil) }
 
       it "reads 2 byte codes and drops a trailing odd byte" do
         expect(map.unpack("\x00\x41\x30\x42\x7F".b)).to eq([0x41, 0x3042])
@@ -481,7 +547,7 @@ describe PDF::Reader::CMap do
     end
 
     context "with no codespace ranges" do
-      let(:map) { PDF::Reader::CMap.new("") }
+      let(:map) { PDF::Reader::CMap.from_string("") }
 
       it "reads 1 byte codes" do
         expect(map.unpack("\x00\x41".b)).to eq([0x00, 0x41])
@@ -492,7 +558,7 @@ describe PDF::Reader::CMap do
   describe "#cid" do
     context "with cidrange and cidchar sections" do
       let(:map) do
-        PDF::Reader::CMap.new(<<-CMAP)
+        PDF::Reader::CMap.from_string(<<-CMAP)
           1 begincodespacerange
           <0000> <FFFF>
           endcodespacerange
