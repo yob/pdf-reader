@@ -1,0 +1,50 @@
+%PDF-1.4
+1 0 obj
+<</Type/Catalog/Pages 2 0 R>>
+endobj
+2 0 obj
+<</Type/Pages/Kids[3 0 R]/Count 1>>
+endobj
+3 0 obj
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R/F2 8 0 R>>>>>>
+endobj
+4 0 obj
+<</Length 406>>
+stream
+BT /F2 12 Tf 60 780 Td 16 TL
+(This Type0 font uses the predefined CMap H with no ToUnicode.) '
+(Its codes are 2 byte JIS X 0208 codes, which are EUC-JP codes with the high) '
+(bit of each byte cleared. The line below should extract as the full width word) '
+(Invoice and a Japanese word, the same characters a viewer shows.) '
+ET
+BT /F1 14 Tf 60 700 Td <2349236e2376236f2369236323652127404135613d71> Tj ET
+endstream
+endobj
+5 0 obj
+<</Type/Font/Subtype/Type0/BaseFont/HeiseiMin-W3/Encoding/H/DescendantFonts[6 0 R]>>
+endobj
+6 0 obj
+<</Type/Font/Subtype/CIDFontType0/BaseFont/HeiseiMin-W3/CIDSystemInfo<</Registry(Adobe)/Ordering(Japan1)/Supplement 2>>/FontDescriptor 7 0 R/DW 1000>>
+endobj
+7 0 obj
+<</Type/FontDescriptor/FontName/HeiseiMin-W3/Flags 4/FontBBox[0 -120 1000 880]/ItalicAngle 0/Ascent 880/Descent -120/CapHeight 700/StemV 80>>
+endobj
+8 0 obj
+<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000054 00000 n 
+0000000105 00000 n 
+0000000226 00000 n 
+0000000680 00000 n 
+0000000780 00000 n 
+0000000946 00000 n 
+0000001103 00000 n 
+trailer
+<</Size 9/Root 1 0 R>>
+startxref
+1191
+%%EOF

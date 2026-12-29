@@ -46,10 +46,12 @@ class PDF::Reader
     # enough for now, but one day we may vendor Adobe's predefined CMaps instead.
     ENCODINGS = {
       "90ms-RKSJ" => ["Windows-31J", [%w{00 80}, %w{8140 9FFC}, %w{A0 DF}, %w{E040 FCFC}]],
+      "90msp-RKSJ" => ["Windows-31J", [%w{00 80}, %w{8140 9FFC}, %w{A0 DF}, %w{E040 FCFC}]],
       "EUC" => ["EUC-JP", [%w{00 80}, %w{8EA0 8EDF}, %w{A1A1 FEFE}]],
       "GB-EUC" => ["GB2312", [%w{00 80}, %w{A1A1 FEFE}]],
       "GBK-EUC" => ["GBK", [%w{00 80}, %w{8140 FEFE}]],
       "GBK2K" => ["GB18030", [%w{00 7F}, %w{81308130 FE39FE39}, %w{8140 FEFE}]],
+      "ETen-B5" => ["CP950", [%w{00 80}, %w{A140 FEFE}]],
       "ETenms-B5" => ["CP950", [%w{00 80}, %w{A140 FEFE}]],
       "HKscs-B5" => ["Big5-HKSCS", [%w{00 80}, %w{8740 FEFE}]],
       "KSC-EUC" => ["EUC-KR", [%w{00 80}, %w{A1A1 FEFE}]],
@@ -68,6 +70,9 @@ class PDF::Reader
       base = name.to_s.sub(/-[HV]\z/, "")
       if (encoded = ENCODINGS[base])
         return @transcoded[base] ||= transcoded(encoded[0], encoded[1])
+      elsif name == :H || name == :V
+        # The plain JIS X 0208 CMaps use EUC-JP codes with the high bit of each byte cleared
+        return @transcoded["H"] ||= transcoded("EUC-JP", [%w{2121 7E7E}], 0x80)
       end
 
       identity = name == :"Identity-H" || name == :"Identity-V"
@@ -83,27 +88,36 @@ class PDF::Reader
 
     # A CMap that decodes every code in the codespace ranges that the Ruby encoding can
     # transcode. GBK2K's 4 byte range has over a million codes, too many to transcode up front,
-    # so codes in ranges longer than 2 bytes split correctly but decode to nothing.
+    # so codes in ranges longer than 2 bytes split correctly but decode to nothing. offset is
+    # added to each byte of a code before transcoding it.
     #
-    #: (String, Array[[String, String]]) -> PDF::Reader::CMap
-    def self.transcoded(encoding, codespaces)
+    #: (String, Array[[String, String]], ?Integer) -> PDF::Reader::CMap
+    def self.transcoded(encoding, codespaces, offset = 0)
       cmap = CMap.new
       codespaces.each do |first, last|
         cmap.add_codespace([first].pack("H*"), [last].pack("H*"))
         next if first.size > 4
 
         codes_in_range(first, last).each do |code|
-          begin
-            chars = [code].pack("H*").force_encoding(encoding).encode("UTF-8")
-            cmap.add_bfchar(code.hex, chars.codepoints)
-          rescue EncodingError
-            next
-          end
+          codepoints = transcode(code, encoding, offset)
+          cmap.add_bfchar(code.hex, codepoints) if codepoints
         end
       end
       cmap.finish
     end
     private_class_method :transcoded
+
+    # The codepoints for a code in hex, after adding offset to each byte, or nil when the
+    # encoding doesn't define it
+    #
+    #: (String, String, Integer) -> Array[Integer]?
+    def self.transcode(code, encoding, offset)
+      bytes = [code].pack("H*").bytes.map { |byte| byte + offset }.pack("C*")
+      bytes.force_encoding(encoding).encode("UTF-8").codepoints
+    rescue EncodingError
+      nil
+    end
+    private_class_method :transcode
 
     # Every code in a codespace range, in hex. Each byte varies separately, so <8140> <9FFC>
     # covers 0x81 to 0x9F followed by 0x40 to 0xFC.
