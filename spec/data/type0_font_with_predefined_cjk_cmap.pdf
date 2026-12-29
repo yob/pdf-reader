@@ -9,24 +9,25 @@ endobj
 <</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R/F2 8 0 R>>>>>>
 endobj
 4 0 obj
-<</Length 296>>
+<</Length 365>>
 stream
 BT /F2 12 Tf 60 780 Td 16 TL
 (This Type0 font uses the predefined CMap 90ms-RKSJ-H with no ToUnicode.) '
-(pdf-reader can't map these codes to Unicode, so the Shift-JIS text) '
-(below should extract as one box per character, not as Latin letters.) '
+(Its codes are Windows-31J: 1 byte for ASCII and 2 bytes for Japanese.) '
+(The line below should extract as the ASCII word Invoice and a Japanese word,) '
+(the same characters a viewer shows.) '
 ET
-BT /F1 14 Tf 60 700 Td <90bf8b818f91> Tj ET
+BT /F1 14 Tf 60 700 Td <496e766f6963653a2090bf8b818f91> Tj ET
 endstream
 endobj
 5 0 obj
-<</Type/Font/Subtype/Type0/BaseFont/MS-Gothic/Encoding/90ms-RKSJ-H/DescendantFonts[6 0 R]>>
+<</Type/Font/Subtype/Type0/BaseFont/HeiseiMin-W3/Encoding/90ms-RKSJ-H/DescendantFonts[6 0 R]>>
 endobj
 6 0 obj
-<</Type/Font/Subtype/CIDFontType2/BaseFont/MS-Gothic/CIDSystemInfo<</Registry(Adobe)/Ordering(Japan1)/Supplement 6>>/FontDescriptor 7 0 R/DW 1000>>
+<</Type/Font/Subtype/CIDFontType0/BaseFont/HeiseiMin-W3/CIDSystemInfo<</Registry(Adobe)/Ordering(Japan1)/Supplement 2>>/FontDescriptor 7 0 R/DW 1000>>
 endobj
 7 0 obj
-<</Type/FontDescriptor/FontName/MS-Gothic/Flags 4/FontBBox[0 -137 1000 859]/ItalicAngle 0/Ascent 859/Descent -137/CapHeight 700/StemV 80>>
+<</Type/FontDescriptor/FontName/HeiseiMin-W3/Flags 4/FontBBox[0 -120 1000 880]/ItalicAngle 0/Ascent 880/Descent -120/CapHeight 700/StemV 80>>
 endobj
 8 0 obj
 <</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>
@@ -38,12 +39,12 @@ xref
 0000000054 00000 n 
 0000000105 00000 n 
 0000000226 00000 n 
-0000000570 00000 n 
-0000000677 00000 n 
-0000000840 00000 n 
-0000000994 00000 n 
+0000000639 00000 n 
+0000000749 00000 n 
+0000000915 00000 n 
+0000001072 00000 n 
 trailer
 <</Size 9/Root 1 0 R>>
 startxref
-1082
+1160
 %%EOF

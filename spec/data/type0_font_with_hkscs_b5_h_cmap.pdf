@@ -9,14 +9,15 @@ endobj
 <</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R/F2 8 0 R>>>>>>
 endobj
 4 0 obj
-<</Length 261>>
+<</Length 357>>
 stream
 BT /F2 12 Tf 60 780 Td 16 TL
 (This Type0 font uses the predefined CMap HKscs-B5-H with no ToUnicode.) '
-(Its codes are Big5-HKSCS, so the Chinese text below should extract) '
-(as the same characters a viewer shows.) '
+(Its codes are Big5-HKSCS: 1 byte for ASCII and 2 bytes for Chinese.) '
+(The line below should extract as the ASCII word Invoice and a Chinese word,) '
+(the same characters a viewer shows.) '
 ET
-BT /F1 14 Tf 60 700 Td <b56fb2bc> Tj ET
+BT /F1 14 Tf 60 700 Td <496e766f6963653a20b56fb2bc> Tj ET
 endstream
 endobj
 5 0 obj
@@ -38,12 +39,12 @@ xref
 0000000054 00000 n 
 0000000105 00000 n 
 0000000226 00000 n 
-0000000535 00000 n 
-0000000643 00000 n 
-0000000806 00000 n 
-0000000962 00000 n 
+0000000631 00000 n 
+0000000739 00000 n 
+0000000902 00000 n 
+0000001058 00000 n 
 trailer
 <</Size 9/Root 1 0 R>>
 startxref
-1050
+1146
 %%EOF

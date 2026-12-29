@@ -9,14 +9,15 @@ endobj
 <</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R/F2 8 0 R>>>>>>
 endobj
 4 0 obj
-<</Length 257>>
+<</Length 354>>
 stream
 BT /F2 12 Tf 60 780 Td 16 TL
 (This Type0 font uses the predefined CMap EUC-H with no ToUnicode.) '
-(Its codes are EUC-JP, so the Japanese text below should extract) '
-(as the same characters a viewer shows.) '
+(Its codes are EUC-JP: 1 byte for ASCII and 2 bytes for Japanese.) '
+(The line below should extract as the ASCII word Invoice and a Japanese word,) '
+(the same characters a viewer shows.) '
 ET
-BT /F1 14 Tf 60 700 Td <c0c1b5e1bdf1> Tj ET
+BT /F1 14 Tf 60 700 Td <496e766f6963653a20c0c1b5e1bdf1> Tj ET
 endstream
 endobj
 5 0 obj
@@ -38,12 +39,12 @@ xref
 0000000054 00000 n 
 0000000105 00000 n 
 0000000226 00000 n 
-0000000531 00000 n 
-0000000635 00000 n 
-0000000801 00000 n 
-0000000958 00000 n 
+0000000628 00000 n 
+0000000732 00000 n 
+0000000898 00000 n 
+0000001055 00000 n 
 trailer
 <</Size 9/Root 1 0 R>>
 startxref
-1046
+1143
 %%EOF
