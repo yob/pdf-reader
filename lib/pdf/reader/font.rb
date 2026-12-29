@@ -406,18 +406,19 @@ class PDF::Reader
     #: (Integer, PDF::Reader::CMap) -> String
     def type0_code_to_utf8(code, cmap)
       codepoints = cmap.decode(code)
-      if codepoints.empty? || codepoints.any? { |codepoint| unprintable?(codepoint) }
-        codepoints = [PDF::Reader::Encoding::UNKNOWN_CHAR]
-      end
-      codepoints.pack("U*").force_encoding("UTF-8")
+      codepoints = [PDF::Reader::Encoding::UNKNOWN_CHAR] if codepoints.empty?
+      codepoints.map { |codepoint|
+        unprintable?(codepoint) ? PDF::Reader::Encoding::UNKNOWN_CHAR : codepoint
+      }.pack("U*").force_encoding("UTF-8")
     end
 
-    # Control characters and lone UTF-16 surrogates, which can't be encoded as UTF-8
+    # Control characters, which Encoding also turns into boxes, and values that aren't
+    # Unicode scalars, which would make the string invalid UTF-8
     #
     #: (Integer) -> bool
     def unprintable?(codepoint)
       PDF::Reader::Encoding::CONTROL_CHARS.include?(codepoint) ||
-        codepoint.between?(0xD800, 0xDFFF)
+        codepoint.between?(0xD800, 0xDFFF) || codepoint > 0x10FFFF
     end
   end
 end
