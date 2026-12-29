@@ -85,6 +85,18 @@ class PDF::Reader
     # Decodes each 2 byte code as the codepoint with the same value
     CODES_AS_UNICODE = "1 beginbfrange <0000> <FFFF> <0000> endbfrange" #: String
 
+    # Predefined CMaps whose codes are a legacy encoding that Ruby can transcode, keyed by name
+    # without -H or -V. Each has the Ruby encoding and the codespace ranges from Adobe's CMap
+    # file, and we generate the CMap's bfchar data by transcoding every code in those ranges.
+    # This is good enough for now, but one day we may vendor Adobe's predefined CMaps instead.
+    ENCODED_CMAPS = {
+      "90ms-RKSJ" => ["Windows-31J", [%w{00 80}, %w{8140 9FFC}, %w{A0 DF}, %w{E040 FCFC}]],
+    } #: Hash[String, [String, Array[[String, String]]]]
+
+    # Generating a CMap from ENCODED_CMAPS takes a noticeable fraction of a second, so each one
+    # is built once per process
+    @encoded_cmaps = {} #: Hash[String, PDF::Reader::CMap]
+
     #: () -> PDF::Reader::CMap
     def self.identity
       new(IDENTITY_DATA)
@@ -103,10 +115,43 @@ class PDF::Reader
         new(TWO_BYTE_CODES + CODES_AS_UNICODE)
       elsif name.nil?
         identity
+      elsif (encoded = ENCODED_CMAPS[base = name.to_s.sub(/-[HV]\z/, "")])
+        @encoded_cmaps[base] ||= new(transcoded_data(encoded[0], encoded[1]))
       else
         new(TWO_BYTE_CODES)
       end
     end
+
+    # CMap data with the given codespace ranges, and a bfchar entry for every code in them
+    # that the Ruby encoding can transcode
+    #
+    #: (String, Array[[String, String]]) -> String
+    def self.transcoded_data(encoding, codespaces)
+      chars = codespaces.flat_map { |first, last| codes_in_range(first, last) }.map { |hex|
+        begin
+          utf16 = [hex].pack("H*").force_encoding(encoding).encode("UTF-16BE")
+          "<#{hex}> <#{utf16.unpack("H*").first}>"
+        rescue EncodingError
+          nil
+        end
+      }.compact
+      "#{codespaces.size} begincodespacerange " \
+        "#{codespaces.map { |first, last| "<#{first}> <#{last}>" }.join(" ")} endcodespacerange " \
+        "#{chars.size} beginbfchar #{chars.join(" ")} endbfchar"
+    end
+    private_class_method :transcoded_data
+
+    # Every code in a codespace range, in hex. Each byte varies separately, so <8140> <9FFC>
+    # covers 0x81 to 0x9F followed by 0x40 to 0xFC.
+    #
+    #: (String, String) -> Array[String]
+    def self.codes_in_range(first, last)
+      highs = [last].pack("H*").bytes
+      [first].pack("H*").bytes.each_with_index.inject([""]) { |prefixes, (low, i)|
+        prefixes.product((low..highs.fetch(i)).map { |byte| format("%02X", byte) }).map(&:join)
+      }
+    end
+    private_class_method :codes_in_range
 
     #: (String) -> void
     def initialize(data)

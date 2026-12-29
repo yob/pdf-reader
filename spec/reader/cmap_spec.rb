@@ -426,11 +426,33 @@ describe PDF::Reader::CMap do
       end
     end
 
-    context "with a predefined legacy CMap like 90ms-RKSJ-H" do
+    context "with 90ms-RKSJ-H, a predefined CMap that uses Shift-JIS codes" do
       let(:map) { PDF::Reader::CMap.predefined(:"90ms-RKSJ-H") }
 
+      it "decodes 1 and 2 byte codes as Shift-JIS" do
+        expect(map.decode(0x41)).to eq([0x41]) # A
+        expect(map.decode(0xA6)).to eq([0xFF66]) # ｦ, a half width katakana
+        expect(map.decode(0x90BF)).to eq([0x8ACB]) # 請
+      end
+
+      it "returns an empty array for codes Shift-JIS doesn't define" do
+        expect(map.decode(0xFD)).to eq([])
+      end
+    end
+
+    context "with 90ms-RKSJ-V" do
+      let(:map) { PDF::Reader::CMap.predefined(:"90ms-RKSJ-V") }
+
+      it "decodes codes like 90ms-RKSJ-H" do
+        expect(map.decode(0x90BF)).to eq([0x8ACB]) # 請
+      end
+    end
+
+    context "with a predefined legacy CMap we can't decode, like GB-EUC-H" do
+      let(:map) { PDF::Reader::CMap.predefined(:"GB-EUC-H") }
+
       it "doesn't decode codes, as we don't ship its mappings" do
-        expect(map.decode(0x90BF)).to eq([]) # 請 in Shift-JIS
+        expect(map.decode(0xB7A2)).to eq([]) # 发 in GB2312
       end
     end
   end
@@ -472,11 +494,19 @@ describe PDF::Reader::CMap do
       end
     end
 
-    context "with a predefined legacy CMap like 90ms-RKSJ-H" do
+    context "with 90ms-RKSJ-H, a predefined CMap that uses Shift-JIS codes" do
       let(:map) { PDF::Reader::CMap.predefined(:"90ms-RKSJ-H") }
 
+      it "reads 1 byte codes for ASCII and half width katakana, and 2 byte codes for kanji" do
+        expect(map.unpack("\x41\x90\xBF\xA6\x42".b)).to eq([0x41, 0x90BF, 0xA6, 0x42])
+      end
+    end
+
+    context "with a predefined legacy CMap we can't decode, like GB-EUC-H" do
+      let(:map) { PDF::Reader::CMap.predefined(:"GB-EUC-H") }
+
       it "reads 2 byte codes" do
-        expect(map.unpack("\x90\xBF\x41\x42".b)).to eq([0x90BF, 0x4142])
+        expect(map.unpack("\xB7\xA2\x41\x42".b)).to eq([0xB7A2, 0x4142])
       end
     end
 
