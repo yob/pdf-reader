@@ -600,41 +600,41 @@ data/type1-arial.pdf:
   :bytes: 1014
   :md5: eb48405005f1265219c4c8759eafee32
 data/type0_font_with_predefined_cjk_cmap.pdf:
-  :bytes: 1323
-  :md5: 107e75a891ae9dd67a9122de3796d7d2
+  :bytes: 1401
+  :md5: b512ccf8d476a291b045b6874a4f42cf
 data/type0_font_with_predefined_unicode_cmap.pdf:
   :bytes: 1900
   :md5: 61a612e810c1fb51614cce1f3e162359
 data/type0_font_with_etenms_b5_h_cmap.pdf:
-  :bytes: 1288
-  :md5: 6a05be579dfea1ea418698c1f9d25fcc
+  :bytes: 1384
+  :md5: 1f19ad526d5c32b2a61f96aadcbdda6e
 data/type0_font_with_euc_h_cmap.pdf:
-  :bytes: 1287
-  :md5: 77bbf10abe9c492aee5d92b4298b9b67
+  :bytes: 1384
+  :md5: 191aa341fd4deaac81c4d346d7c11b6a
 data/type0_font_with_gb_euc_h_cmap.pdf:
-  :bytes: 1285
-  :md5: ee63362b5fbc2b559afadc9f88917559
+  :bytes: 1381
+  :md5: 8d89cbeb0b758df8e3116f033f631c05
 data/type0_font_with_gbk2k_h_cmap.pdf:
-  :bytes: 1284
-  :md5: 3a57d87c7732f2e5d799b3b7d8e90ba2
+  :bytes: 1380
+  :md5: 86bab34d3a1050b1324546035c9d2123
 data/type0_font_with_gbk_euc_h_cmap.pdf:
-  :bytes: 1284
-  :md5: dfd2e5f266f37ee567b4cd807dcdce4f
+  :bytes: 1380
+  :md5: c12a54cbfcea3df8fe648c65f4546ea7
 data/type0_font_with_hkscs_b5_h_cmap.pdf:
-  :bytes: 1291
-  :md5: 4f9c512ad543006102a4ad54b5c52ec8
+  :bytes: 1387
+  :md5: 1e3e047ae788caa9e73136abd6d04e21
 data/type0_font_with_ksc_euc_h_cmap.pdf:
-  :bytes: 1311
-  :md5: 08894d6fc1d4d9e9f4536e0c3f2f299b
+  :bytes: 1406
+  :md5: ba3862db360bcfd129f4a75425534f0c
 data/type0_font_with_kscms_uhc_h_cmap.pdf:
-  :bytes: 1318
-  :md5: 562ed9966cc18a1f31ef8c81819c888f
+  :bytes: 1413
+  :md5: 5699ccf430f6c6a1f2856f92dc640471
 data/type0_font_with_90pv_rksj_h_cmap.pdf:
-  :bytes: 1304
-  :md5: a633ab160ff61db3e502dba5834b0bf4
+  :bytes: 1401
+  :md5: 3b7c4f01f996fa663d4abc5e482c8410
 data/type0_font_with_cns_euc_h_cmap.pdf:
-  :bytes: 1285
-  :md5: 651fc83f13da4b7908c3dfb81c11a8a4
+  :bytes: 1381
+  :md5: 9c418aaa3ea42401297942d1ea6a4428
 data/type0_font_with_embedded_cmap_cids.pdf:
   :bytes: 2318
   :md5: 87155ca669afc649a61a7dd35ed62385

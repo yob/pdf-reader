@@ -1754,9 +1754,11 @@ describe PDF::Reader, "integration specs" do
   context "PDF with a Type0 font that uses 90ms-RKSJ-H with no ToUnicode" do
     let(:filename) { pdf_spec_file("type0_font_with_predefined_cjk_cmap") }
 
-    it "extracts the CJK text as one box per character" do
+    # The codes are 1 byte for ASCII and 2 bytes for CJK, but we read every code as 2 bytes
+    # and can't decode them, so we get a box per 2 bytes. A viewer shows "Invoice: 請求書"
+    it "extracts the ASCII and CJK text as boxes" do
       PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).text.lines.last).to eq("▯▯▯")
+        expect(reader.page(1).text.lines.last).to eq("▯▯▯▯▯▯▯")
       end
     end
   end
@@ -1775,9 +1777,11 @@ describe PDF::Reader, "integration specs" do
   context "PDF with a Type0 font that uses EUC-H with no ToUnicode" do
     let(:filename) { pdf_spec_file("type0_font_with_euc_h_cmap") }
 
-    it "extracts the CJK text as one box per character" do
+    # The codes are 1 byte for ASCII and 2 bytes for CJK, but we read every code as 2 bytes
+    # and can't decode them, so we get a box per 2 bytes. A viewer shows "Invoice: 請求書"
+    it "extracts the ASCII and CJK text as boxes" do
       PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).text.lines.last).to eq("▯▯▯")
+        expect(reader.page(1).text.lines.last).to eq("▯▯▯▯▯▯▯")
       end
     end
   end
@@ -1785,9 +1789,11 @@ describe PDF::Reader, "integration specs" do
   context "PDF with a Type0 font that uses GB-EUC-H with no ToUnicode" do
     let(:filename) { pdf_spec_file("type0_font_with_gb_euc_h_cmap") }
 
-    it "extracts the CJK text as one box per character" do
+    # The codes are 1 byte for ASCII and 2 bytes for CJK, but we read every code as 2 bytes
+    # and can't decode them, so we get a box per 2 bytes. A viewer shows "Invoice: 发票"
+    it "extracts the ASCII and CJK text as boxes" do
       PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).text.lines.last).to eq("▯▯")
+        expect(reader.page(1).text.lines.last).to eq("▯▯▯▯▯▯")
       end
     end
   end
@@ -1795,9 +1801,11 @@ describe PDF::Reader, "integration specs" do
   context "PDF with a Type0 font that uses GBK-EUC-H with no ToUnicode" do
     let(:filename) { pdf_spec_file("type0_font_with_gbk_euc_h_cmap") }
 
-    it "extracts the CJK text as one box per character" do
+    # The codes are 1 byte for ASCII and 2 bytes for CJK, but we read every code as 2 bytes
+    # and can't decode them, so we get a box per 2 bytes. A viewer shows "Invoice: 發票"
+    it "extracts the ASCII and CJK text as boxes" do
       PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).text.lines.last).to eq("▯▯")
+        expect(reader.page(1).text.lines.last).to eq("▯▯▯▯▯▯")
       end
     end
   end
@@ -1805,9 +1813,11 @@ describe PDF::Reader, "integration specs" do
   context "PDF with a Type0 font that uses GBK2K-H with no ToUnicode" do
     let(:filename) { pdf_spec_file("type0_font_with_gbk2k_h_cmap") }
 
-    it "extracts the CJK text as one box per character" do
+    # The codes are 1 byte for ASCII and 2 bytes for CJK, but we read every code as 2 bytes
+    # and can't decode them, so we get a box per 2 bytes. A viewer shows "Invoice: 发票"
+    it "extracts the ASCII and CJK text as boxes" do
       PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).text.lines.last).to eq("▯▯")
+        expect(reader.page(1).text.lines.last).to eq("▯▯▯▯▯▯")
       end
     end
   end
@@ -1815,9 +1825,11 @@ describe PDF::Reader, "integration specs" do
   context "PDF with a Type0 font that uses ETenms-B5-H with no ToUnicode" do
     let(:filename) { pdf_spec_file("type0_font_with_etenms_b5_h_cmap") }
 
-    it "extracts the CJK text as one box per character" do
+    # The codes are 1 byte for ASCII and 2 bytes for CJK, but we read every code as 2 bytes
+    # and can't decode them, so we get a box per 2 bytes. A viewer shows "Invoice: 發票"
+    it "extracts the ASCII and CJK text as boxes" do
       PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).text.lines.last).to eq("▯▯")
+        expect(reader.page(1).text.lines.last).to eq("▯▯▯▯▯▯")
       end
     end
   end
@@ -1825,9 +1837,11 @@ describe PDF::Reader, "integration specs" do
   context "PDF with a Type0 font that uses HKscs-B5-H with no ToUnicode" do
     let(:filename) { pdf_spec_file("type0_font_with_hkscs_b5_h_cmap") }
 
-    it "extracts the CJK text as one box per character" do
+    # The codes are 1 byte for ASCII and 2 bytes for CJK, but we read every code as 2 bytes
+    # and can't decode them, so we get a box per 2 bytes. A viewer shows "Invoice: 發票"
+    it "extracts the ASCII and CJK text as boxes" do
       PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).text.lines.last).to eq("▯▯")
+        expect(reader.page(1).text.lines.last).to eq("▯▯▯▯▯▯")
       end
     end
   end
@@ -1835,9 +1849,11 @@ describe PDF::Reader, "integration specs" do
   context "PDF with a Type0 font that uses KSC-EUC-H with no ToUnicode" do
     let(:filename) { pdf_spec_file("type0_font_with_ksc_euc_h_cmap") }
 
-    it "extracts the CJK text as one box per character" do
+    # The codes are 1 byte for ASCII and 2 bytes for CJK, but we read every code as 2 bytes
+    # and can't decode them, so we get a box per 2 bytes. A viewer shows "Invoice: 청구서"
+    it "extracts the ASCII and CJK text as boxes" do
       PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).text.lines.last).to eq("▯▯▯")
+        expect(reader.page(1).text.lines.last).to eq("▯▯▯▯▯▯▯")
       end
     end
   end
@@ -1845,9 +1861,11 @@ describe PDF::Reader, "integration specs" do
   context "PDF with a Type0 font that uses KSCms-UHC-H with no ToUnicode" do
     let(:filename) { pdf_spec_file("type0_font_with_kscms_uhc_h_cmap") }
 
-    it "extracts the CJK text as one box per character" do
+    # The codes are 1 byte for ASCII and 2 bytes for CJK, but we read every code as 2 bytes
+    # and can't decode them, so we get a box per 2 bytes. A viewer shows "Invoice: 똠방각하"
+    it "extracts the ASCII and CJK text as boxes" do
       PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).text.lines.last).to eq("▯▯▯▯")
+        expect(reader.page(1).text.lines.last).to eq("▯▯▯▯▯▯▯▯")
       end
     end
   end
@@ -1855,9 +1873,11 @@ describe PDF::Reader, "integration specs" do
   context "PDF with a Type0 font that uses 90pv-RKSJ-H with no ToUnicode" do
     let(:filename) { pdf_spec_file("type0_font_with_90pv_rksj_h_cmap") }
 
-    it "extracts the CJK text as one box per character" do
+    # The codes are 1 byte for ASCII and 2 bytes for CJK, but we read every code as 2 bytes
+    # and can't decode them, so we get a box per 2 bytes. A viewer shows "Invoice: 請求書"
+    it "extracts the ASCII and CJK text as boxes" do
       PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).text.lines.last).to eq("▯▯▯")
+        expect(reader.page(1).text.lines.last).to eq("▯▯▯▯▯▯▯")
       end
     end
   end
@@ -1865,9 +1885,11 @@ describe PDF::Reader, "integration specs" do
   context "PDF with a Type0 font that uses CNS-EUC-H with no ToUnicode" do
     let(:filename) { pdf_spec_file("type0_font_with_cns_euc_h_cmap") }
 
-    it "extracts the CJK text as one box per character" do
+    # The codes are 1 byte for ASCII and 2 bytes for CJK, but we read every code as 2 bytes
+    # and can't decode them, so we get a box per 2 bytes. A viewer shows "Invoice: 發票"
+    it "extracts the ASCII and CJK text as boxes" do
       PDF::Reader.open(filename) do |reader|
-        expect(reader.page(1).text.lines.last).to eq("▯▯")
+        expect(reader.page(1).text.lines.last).to eq("▯▯▯▯▯▯")
       end
     end
   end
