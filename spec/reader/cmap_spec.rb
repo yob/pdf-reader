@@ -367,4 +367,70 @@ describe PDF::Reader::CMap do
       end
     end
   end
+
+  describe "#unpack" do
+    context "with 1 and 2 byte codespace ranges" do
+      let(:map) do
+        PDF::Reader::CMap.new(<<-CMAP)
+          2 begincodespacerange
+          <00> <80>
+          <8140> <9FFC>
+          endcodespacerange
+        CMAP
+      end
+
+      it "reads each code with the length of the range it falls in" do
+        expect(map.unpack("\x41\x81\x40\x42".b)).to eq([0x41, 0x8140, 0x42])
+      end
+
+      it "compares each byte with the range, not the whole code" do
+        # 0x9020 is between 0x8140 and 0x9FFC, but its second byte is below 0x40
+        expect(map.unpack("\x90\x20".b)).to eq([0x90, 0x20])
+      end
+    end
+
+    context "with the identity CMap" do
+      it "reads 2 byte codes and drops a trailing odd byte" do
+        expect(PDF::Reader::CMap.identity.unpack("\x00\x41\x30\x42\x7F".b)).to eq([0x41, 0x3042])
+      end
+    end
+
+    context "with no codespace ranges" do
+      it "reads 1 byte codes" do
+        expect(PDF::Reader::CMap.new("").unpack("\x00\x41".b)).to eq([0x00, 0x41])
+      end
+    end
+  end
+
+  describe "#cid" do
+    let(:map) do
+      PDF::Reader::CMap.new(<<-CMAP)
+        1 begincodespacerange
+        <0000> <FFFF>
+        endcodespacerange
+        2 begincidrange
+        <0020> <007E> 231
+        <8140> <FFFF> 633
+        endcidrange
+        1 begincidchar
+        <0041> 1000
+        endcidchar
+      CMAP
+    end
+
+    it "maps codes in a cidrange" do
+      expect(map.cid(0x20)).to eq(231)
+      expect(map.cid(0x7E)).to eq(325)
+      expect(map.cid(0xFFFF)).to eq(633 + 0xFFFF - 0x8140)
+    end
+
+    it "prefers a cidchar over a cidrange" do
+      expect(map.cid(0x41)).to eq(1000)
+    end
+
+    it "returns nil for codes the CMap doesn't map" do
+      expect(map.cid(0x1F)).to be_nil
+      expect(map.cid(0x7F)).to be_nil
+    end
+  end
 end
