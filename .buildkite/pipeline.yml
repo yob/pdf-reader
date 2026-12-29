@@ -24,7 +24,7 @@ steps:
       RUBY_VERSION: "3.4"
 
   - command: "auto/run-specs"
-    label: "rspec ({{matrix}})"
+    label: "rspec ({{matrix.ruby}}, jit: {{matrix.jit}})"
     key: specs-legacy
     depends_on:
       - quality
@@ -32,22 +32,32 @@ steps:
       - strict-typing
     env:
       DOCKER_IMAGE: "ruby"
-      RUBY_VERSION: "{{matrix}}"
+      RUBY_VERSION: "{{matrix.ruby}}"
+      RUBY_JIT: "{{matrix.jit}}"
       BUNDLE_GEMFILE: "/work/Gemfile-legacy"
     matrix:
-      - "2.1"
-      - "2.2"
-      - "2.3"
-      - "2.4"
-      - "2.5"
-      - "2.6"
-      - "2.7"
-      - "3.0"
-      - "3.1"
-      - "3.2"
+      setup:
+        ruby:
+          - "2.1"
+          - "2.2"
+          - "2.3"
+          - "2.4"
+          - "2.5"
+          - "2.6"
+          - "2.7"
+          - "3.0"
+          - "3.1"
+          - "3.2"
+        jit:
+          - "none"
+      adjustments:
+        # The ruby images are built with YJIT from 3.2
+        - with:
+            ruby: "3.2"
+            jit: "yjit"
 
   - command: "auto/run-specs"
-    label: "rspec ({{matrix}})"
+    label: "rspec ({{matrix.ruby}}, jit: {{matrix.jit}})"
     key: specs
     depends_on:
       - quality
@@ -55,12 +65,35 @@ steps:
       - strict-typing
     env:
       DOCKER_IMAGE: "ruby"
-      RUBY_VERSION: "{{matrix}}"
+      RUBY_VERSION: "{{matrix.ruby}}"
+      RUBY_JIT: "{{matrix.jit}}"
     matrix:
-      - "3.3"
-      - "3.4"
-      - "4.0"
-      - "4.1"
+      setup:
+        ruby:
+          - "3.3"
+          - "3.4"
+          - "4.0"
+          - "4.1"
+        jit:
+          - "none"
+          - "yjit"
+          - "zjit"
+      adjustments:
+        # The ruby images are built with ZJIT from 4.0
+        - with:
+            ruby: "3.3"
+            jit: "zjit"
+          skip: true
+        - with:
+            ruby: "3.4"
+            jit: "zjit"
+          skip: true
+        # Ruby 4.1.0 breaks block params passed as &:sym
+        # (https://bugs.ruby-lang.org/issues/22889)
+        - with:
+            ruby: "4.1"
+            jit: "zjit"
+          soft_fail: true
 
   - command: "auto/run-specs"
     label: "rspec (jruby-{{matrix}})"

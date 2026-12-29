@@ -9,6 +9,15 @@ ruby_version="${RUBY_VERSION:-3.4}"
 docker_volume_name="pdf-reader-gem-cache-${docker_image}${ruby_version}"
 gemfile="${BUNDLE_GEMFILE:=/work/Gemfile}"
 
+# Only set the JIT's variable when we want it: ruby 3.2 enables YJIT when
+# RUBY_YJIT_ENABLE is set to anything, even 0
+case "${RUBY_JIT:-none}" in
+  none) jit_env="" ;;
+  yjit) jit_env="-e RUBY_YJIT_ENABLE=1" ;;
+  zjit) jit_env="-e RUBY_ZJIT_ENABLE=1" ;;
+  *) echo "Unknown RUBY_JIT: ${RUBY_JIT}" >&2; exit 1 ;;
+esac
+
 if [ $docker_image = "truffleruby" ]; then
   docker build -f Dockerfile.truffleruby --build-arg RUBY_VERSION=${ruby_version} -t truffleruby:${ruby_version} --load .
 fi
@@ -22,6 +31,7 @@ docker run \
   --entrypoint /work/auto/bundle-exec \
   --rm \
   -e BUNDLE_GEMFILE=${gemfile} \
+  ${jit_env} \
   -i \
   -t ${docker_image}:${ruby_version} \
   "${@-bash}"
