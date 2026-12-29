@@ -21,10 +21,23 @@ class PDF::Reader
         return 0 if code.nil? || code < 0
 
         if descendant_font = @font.descendantfonts.first
-          descendant_font.glyph_width(code).to_f
+          descendant_font.glyph_width(cid_for(code)).to_f
         else
           0
         end
+      end
+
+      private
+
+      # PDF 32000-1:2008 section 9.7.6.2: the Type0 font's CMap maps each character code to a
+      # CID, which picks the glyph and its width in the descendant CIDFont. Codes the CMap
+      # doesn't map use CID 0, the .notdef glyph (section 9.7.6.3).
+      #: (Integer) -> Integer
+      def cid_for(code)
+        cmap = @font.cmap
+        return code if cmap.nil?
+
+        cmap.cid(code) || 0
       end
     end
   end

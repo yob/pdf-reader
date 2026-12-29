@@ -635,6 +635,9 @@ data/type0_font_with_90pv_rksj_h_cmap.pdf:
 data/type0_font_with_cns_euc_h_cmap.pdf:
   :bytes: 1285
   :md5: 651fc83f13da4b7908c3dfb81c11a8a4
+data/type0_font_with_embedded_cmap_cids.pdf:
+  :bytes: 2318
+  :md5: 87155ca669afc649a61a7dd35ed62385
 data/type3_font.pdf:
   :bytes: 2203
   :md5: ef2a3eb57d5996c4a33681e1aec98f2c

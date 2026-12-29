@@ -94,7 +94,12 @@ class PDF::Reader
     #
     #: (Symbol | nil) -> PDF::Reader::CMap
     def self.predefined(name)
-      name.to_s =~ UNICODE_NAME ? new(UNICODE_DATA) : identity
+      if name.to_s =~ UNICODE_NAME || name == :"Identity-H" || name == :"Identity-V"
+        # Identity-H and Identity-V codes are CIDs, but we've always read them as codepoints
+        new(UNICODE_DATA)
+      else
+        identity
+      end
     end
 
     #: (String) -> void

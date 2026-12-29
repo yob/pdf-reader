@@ -11,7 +11,7 @@ describe PDF::Reader::WidthCalculator::TypeZero do
   describe "#glyph_width" do
     context "when font#descendantfonts is defined" do
       let!(:descendants) { [double(:glyph_width    => 50)] }
-      let!(:font)        { double(:descendantfonts => descendants) }
+      let!(:font)        { double(:descendantfonts => descendants, :cmap => nil) }
       subject            { PDF::Reader::WidthCalculator::TypeZero.new(font)}
 
       it "delegates the width calculation to the first descendant font" do

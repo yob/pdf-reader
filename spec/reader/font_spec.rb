@@ -75,6 +75,26 @@ describe PDF::Reader::Font do
       end
 
     end
+
+    context "with a Type0 font that uses Identity-H and no ToUnicode" do
+      let(:font) { PDF::Reader::Font.new(object_hash, Subtype: :Type0, Encoding: :"Identity-H") }
+
+      it "reads each 2 byte code as a codepoint, from a string or an integer" do
+        expect(font.to_utf8("\x30\x42\x00\x41".b)).to eq("あA")
+        expect(font.to_utf8(0x3042)).to eq("あ")
+      end
+    end
+
+    context "with a Type0 font that has an embedded CMap and no ToUnicode" do
+      let(:cmap) do
+        PDF::Reader::Stream.new({}, "1 begincodespacerange <00> <FF> endcodespacerange")
+      end
+      let(:font) { PDF::Reader::Font.new(object_hash, Subtype: :Type0, Encoding: cmap) }
+
+      it "returns a box for each code" do
+        expect(font.to_utf8("ab")).to eq("▯▯")
+      end
+    end
   end
   describe "unpack()" do
     context "with a WinAnsi encoded font" do
