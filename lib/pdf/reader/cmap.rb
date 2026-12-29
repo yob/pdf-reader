@@ -46,11 +46,12 @@ class PDF::Reader
     end
 
     # A finished predefined CMap, by the name a Type0 font gives as its Encoding. A font with
-    # no Encoding passes nil.
+    # no Encoding passes nil. collection is the font's character collection, like
+    # "Adobe-Japan1", which says what Identity-H and Identity-V codes mean.
     #
-    #: (Symbol | nil) -> PDF::Reader::CMap
-    def self.predefined(name)
-      PredefinedCMap.for(name)
+    #: (Symbol | nil, ?String?) -> PDF::Reader::CMap
+    def self.predefined(name, collection = nil)
+      PredefinedCMap.for(name, collection)
     end
 
     # Passing CMap data is deprecated. Use CMap.from_string instead.

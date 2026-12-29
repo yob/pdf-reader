@@ -1751,6 +1751,17 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with a Type0 font that uses Identity-H with Adobe-Japan1 CIDs and no ToUnicode" do
+    let(:filename) { pdf_spec_file("type0_font_with_identity_h_cjk_cids") }
+
+    # A viewer shows "Invoice: 請求書", but we can't map Adobe-Japan1 CIDs to Unicode yet
+    it "extracts the text as one box per character" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text.lines.last).to eq("▯▯▯▯▯▯▯▯▯▯▯▯")
+      end
+    end
+  end
+
   context "PDF with a Type0 font that uses 90ms-RKSJ-H with no ToUnicode" do
     let(:filename) { pdf_spec_file("type0_font_with_predefined_cjk_cmap") }
 
@@ -3150,6 +3161,32 @@ describe PDF::Reader, "integration specs" do
 
   context "PDF with accented letters drawn in a different font to the rest of the word" do
     let(:filename) { pdf_spec_file("osx_print_unicode") }
+
+    # Its CJK fonts use Identity-H with Adobe CJK CIDs and no ToUnicode. We can't map those
+    # CIDs to Unicode without Adobe's data, so they extract as boxes rather than wrong letters.
+    it "extracts the Chinese text in its Adobe-GB1 font as boxes" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(2).text).to match(/ZHANG Ziyi \(actress\) +▯▯ +▯▯▯$/)
+      end
+    end
+
+    it "extracts the Japanese text in its Adobe-Japan1 font as boxes" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(4).text).to match(/MORI Ogai \(author\) +▯▯ +▯▯▯$/)
+      end
+    end
+
+    it "extracts the Korean text in its Adobe-Korea1 font as boxes" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(4).text).to match(/AHN Sung-Gi \(actor\) +▯▯▯▯ +▯▯▯$/)
+      end
+    end
+
+    it "extracts the Chinese text in its Adobe-CNS1 font as boxes" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(5).text).to match(/Hsu Chi \(actress\) +▯▯ +▯▯$/)
+      end
+    end
 
     it "extracts each word without spaces around the accented letters" do
       PDF::Reader.open(filename) do |reader|
