@@ -1852,6 +1852,36 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with a Type0 font that uses 90msp-RKSJ-H with no ToUnicode" do
+    let(:filename) { pdf_spec_file("type0_font_with_90msp_rksj_h_cmap") }
+
+    it "extracts the ASCII and CJK text" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text.lines.last).to eq("Invoice: 請求書")
+      end
+    end
+  end
+
+  context "PDF with a Type0 font that uses ETen-B5-H with no ToUnicode" do
+    let(:filename) { pdf_spec_file("type0_font_with_eten_b5_h_cmap") }
+
+    it "extracts the ASCII and CJK text" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text.lines.last).to eq("Invoice: 發票")
+      end
+    end
+  end
+
+  context "PDF with a Type0 font that uses H with no ToUnicode" do
+    let(:filename) { pdf_spec_file("type0_font_with_h_cmap") }
+
+    it "extracts the full width and CJK text" do
+      PDF::Reader.open(filename) do |reader|
+        expect(reader.page(1).text.lines.last).to eq("Ｉｎｖｏｉｃｅ：請求書")
+      end
+    end
+  end
+
   context "PDF with a Type0 font that uses 90pv-RKSJ-H with no ToUnicode" do
     let(:filename) { pdf_spec_file("type0_font_with_90pv_rksj_h_cmap") }
 

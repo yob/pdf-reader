@@ -596,6 +596,15 @@ data/truetype-arial.pdf:
 data/truetype_symbolic_mac_roman.pdf:
   :bytes: 14669
   :md5: ce6ba311886de96a4ea61162107c6684
+data/type0_font_with_90msp_rksj_h_cmap.pdf:
+  :bytes: 1403
+  :md5: 78fe995b2ea4fad5d23ae04bf838a49a
+data/type0_font_with_eten_b5_h_cmap.pdf:
+  :bytes: 1379
+  :md5: afb55ed93f74da8fffbfdd92a54a1d31
+data/type0_font_with_h_cmap.pdf:
+  :bytes: 1432
+  :md5: a2b8941457d24ce21277cfbb5f53bb0a
 data/type1-arial.pdf:
   :bytes: 1014
   :md5: eb48405005f1265219c4c8759eafee32
