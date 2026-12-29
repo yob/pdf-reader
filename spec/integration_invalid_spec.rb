@@ -551,6 +551,21 @@ describe PDF::Reader, "integration specs with invalid PDF files" do
     end
   end
 
+  context "nested_arrays_too_deep.pdf" do
+    let(:filename) { pdf_spec_file("nested_arrays_too_deep") }
+
+    # arrays nested 2,500 deep used to raise SystemStackError (GHSA-9g9p-xjf7-3f3r)
+    it "raises MalformedPDFError" do
+      expect {
+        PDF::Reader.new(filename).info
+      }.to raise_error(PDF::Reader::MalformedPDFError, /nested more than 100 deep/)
+    end
+
+    it "still extracts the page text" do
+      expect(PDF::Reader.new(filename).page(1).text).to include("nested 2,500 deep")
+    end
+  end
+
   # a very basic sanity check that we can open this file and extract interesting data
   def parse_pdf(filename)
     PDF::Reader.open(filename) do |reader|

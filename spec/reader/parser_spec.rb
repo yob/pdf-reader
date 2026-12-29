@@ -231,6 +231,29 @@ describe PDF::Reader::Parser do
     end
   end
 
+  context "with arrays and dictionaries nested 100 deep" do
+    it "parses the object" do
+      str = "<< /A [" * 50 + "1" + "] >>" * 50
+      expect(parse_string(str).parse_token).to be_a(Hash)
+    end
+  end
+
+  context "with arrays and dictionaries nested 101 deep" do
+    it "raises an exception" do
+      str = "[" + "<< /A [" * 50 + "1" + "] >>" * 50 + "]"
+      expect {
+        parse_string(str).parse_token
+      }.to raise_error(PDF::Reader::MalformedPDFError, /nested more than 100 deep/)
+    end
+  end
+
+  context "with sibling arrays that are each nested 100 deep" do
+    it "parses the object" do
+      str = "[" + ("[" * 99 + "1" + "]" * 99 + " ") * 3 + "]"
+      expect(parse_string(str).parse_token.size).to eql(3)
+    end
+  end
+
   context "operators are set and relaxed dictionaries is true" do
     it "parses dictionary containing PostScript operators" do
       str = "<< /Registry (Adobe) def /Ordering (UCS) def /Supplement 0 def >>"
