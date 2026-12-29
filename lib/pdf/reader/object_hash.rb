@@ -35,6 +35,11 @@ class PDF::Reader
     # the methods pdf-reader calls on an IO. Parsing a PDF needs random access to the file
     IO_METHODS = [:read, :seek, :pos, :getbyte, :rewind].freeze #: Array[Symbol]
 
+    # deref! recurses through nested objects and the indirect objects they refer to, so a
+    # long chain of references would exhaust the stack. Real files nest a few dozen levels
+    # at most, for example in fonts and nested form XObjects.
+    MAX_DEREF_DEPTH = 256 #: Integer
+
     #: type securityHandler = (
     #|   PDF::Reader::NullSecurityHandler |
     #|   PDF::Reader::AesV2SecurityHandler |
@@ -344,7 +349,7 @@ class PDF::Reader
     #
     #: (untyped) -> untyped
     def deref!(key)
-      deref_internal!(key, {})
+      deref_internal!(key, {}, 0)
     end
 
     #: (untyped) -> Array[untyped]?
@@ -516,7 +521,7 @@ class PDF::Reader
       root  = fetch(trailer[:Root])
       @page_references ||= begin
                              pages_root = deref_hash(root[:Pages]) || {}
-                             get_page_objects(pages_root)
+                             get_page_objects(pages_root, [], 1)
                            end
     end
 
@@ -673,9 +678,10 @@ class PDF::Reader
 
     # Private implementation of deref!, which exists to ensure the `seen` argument
     # isn't publicly available. It's used to avoid endless loops in the recursion, and
-    # doesn't need to be part of the public API.
+    # doesn't need to be part of the public API. `depth` counts how far the recursion
+    # has gone, so it can stop at MAX_DEREF_DEPTH.
     #
-    #: (untyped, Hash[Integer, untyped]) -> (
+    #: (untyped, Hash[Integer, untyped], Integer) -> (
     #|   PDF::Reader::Reference |
     #|   PDF::Reader::Token |
     #|   PDF::Reader::Stream |
@@ -686,28 +692,31 @@ class PDF::Reader
     #|   Hash[untyped, untyped] |
     #|   nil
     #| )
-    def deref_internal!(key, seen)
+    def deref_internal!(key, seen, depth)
       seen_key = key.is_a?(PDF::Reader::Reference) ? key : key.object_id
 
       return seen[seen_key] if seen.key?(seen_key)
+      if depth > MAX_DEREF_DEPTH
+        raise MalformedPDFError, "objects nested more than #{MAX_DEREF_DEPTH} deep"
+      end
 
       case object = deref(key)
       when Hash
         seen[seen_key] ||= {}
         object.each do |k, value|
-          seen[seen_key][k] = deref_internal!(value, seen)
+          seen[seen_key][k] = deref_internal!(value, seen, depth + 1)
         end
         seen[seen_key]
       when PDF::Reader::Stream
         seen[seen_key] ||= PDF::Reader::Stream.new({}, object.data, object.max_bytes)
         object.hash.each do |k,value|
-          seen[seen_key].hash[k] = deref_internal!(value, seen)
+          seen[seen_key].hash[k] = deref_internal!(value, seen, depth + 1)
         end
         seen[seen_key]
       when Array
         seen[seen_key] ||= []
         object.each do |value|
-          seen[seen_key] << deref_internal!(value, seen)
+          seen[seen_key] << deref_internal!(value, seen, depth + 1)
         end
         seen[seen_key]
       else
@@ -786,15 +795,18 @@ class PDF::Reader
     # returns an array of object references for all pages in this object store. The ordering of
     # the Array is significant and matches the page ordering of the document
     #
-    # ancestors holds the Pages nodes above obj, so we can detect a node that is its own descendant
+    # ancestors holds the Pages nodes above obj, so we can detect a node that is its own descendant.
+    # depth counts the levels, including direct objects, so a deep tree can't exhaust the stack
     #
-    #: (PDF::Reader::Reference | Hash[Symbol, untyped], ?Array[PDF::Reader::Reference]) -> (
-    #|   Array[PDF::Reader::Reference | Hash[Symbol, untyped] ]
-    #| )
-    def get_page_objects(obj, ancestors = [])
+    #: (
+    #|   PDF::Reader::Reference | Hash[Symbol, untyped], Array[PDF::Reader::Reference], Integer
+    #| ) -> Array[PDF::Reader::Reference | Hash[Symbol, untyped] ]
+    def get_page_objects(obj, ancestors, depth)
       derefed_obj = deref_hash(obj)
 
-      if derefed_obj.nil?
+      if depth > MAX_TREE_DEPTH
+        raise MalformedPDFError, "page tree nested more than #{MAX_TREE_DEPTH} deep"
+      elsif derefed_obj.nil?
         raise MalformedPDFError, "Expected Page or Pages object, got nil"
       elsif derefed_obj[:Type] == :Page
         [obj]
@@ -805,7 +817,7 @@ class PDF::Reader
         end
         kids = deref_array(derefed_obj[:Kids]) || []
         kids.map { |kid|
-          get_page_objects(kid, ancestors)
+          get_page_objects(kid, ancestors, depth + 1)
         }.flatten
       else
         raise MalformedPDFError, "Expected Page or Pages object"

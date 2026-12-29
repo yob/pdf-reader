@@ -98,6 +98,11 @@ module PDF
   #
   class Reader
 
+    # Page trees, name trees, number trees, form fields and outlines are walked recursively, so a
+    # crafted file with a long chain of nested nodes would exhaust the stack. Real files nest a
+    # few levels at most.
+    MAX_TREE_DEPTH = 256 #: Integer
+
     # lowlevel hash-like access to all objects in the underlying PDF
     #: PDF::Reader::ObjectHash
     attr_reader :objects
@@ -181,7 +186,7 @@ module PDF
     def outlines
       @outlines ||= begin
         outline = @objects.deref_hash(root[:Outlines]) || {}
-        outline_items(outline[:First], Set.new)
+        outline_items(outline[:First], Set.new, 1)
       end
     end
 
@@ -343,10 +348,14 @@ module PDF
 
     # Build the items in one level of the outline, starting at first and following each item's
     # Next. seen holds the items already built, so a malformed outline that loops back on itself
-    # can't recurse forever
+    # can't recurse forever, and depth counts the levels so a deep one can't exhaust the stack
     #
-    #: (untyped, Set[untyped]) -> Array[PDF::Reader::OutlineItem]
-    def outline_items(first, seen)
+    #: (untyped, Set[untyped], Integer) -> Array[PDF::Reader::OutlineItem]
+    def outline_items(first, seen, depth)
+      if first && depth > MAX_TREE_DEPTH
+        raise MalformedPDFError, "outline nested more than #{MAX_TREE_DEPTH} deep"
+      end
+
       items = [] #: Array[PDF::Reader::OutlineItem]
       ref = first
       while ref && !seen.include?(ref)
@@ -354,7 +363,7 @@ module PDF
         item = @objects.deref_hash(ref) || {}
         title = @objects.deref(item[:Title])
         title = title.is_a?(String) ? EncodingUtils.string_to_utf8(title) : ""
-        children = outline_items(item[:First], seen)
+        children = outline_items(item[:First], seen, depth + 1)
         items << OutlineItem.new(title, @destinations.destination_for(item), children)
         ref = item[:Next]
       end

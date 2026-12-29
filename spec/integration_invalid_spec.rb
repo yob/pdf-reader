@@ -566,6 +566,100 @@ describe PDF::Reader, "integration specs with invalid PDF files" do
     end
   end
 
+  context "deref_chain_too_deep.pdf" do
+    let(:filename) { pdf_spec_file("deref_chain_too_deep") }
+
+    # following a font's long chain of references used to raise SystemStackError
+    # (GHSA-9g9p-xjf7-3f3r)
+    it "raises MalformedPDFError" do
+      expect {
+        PDF::Reader.new(filename).page(1).text
+      }.to raise_error(PDF::Reader::MalformedPDFError, /nested more than 256 deep/)
+    end
+  end
+
+  context "name_tree_too_deep.pdf" do
+    let(:filename) { pdf_spec_file("name_tree_too_deep") }
+
+    # a name tree nested 10,000 levels deep used to raise SystemStackError
+    it "raises MalformedPDFError" do
+      expect {
+        PDF::Reader.new(filename).named_destinations
+      }.to raise_error(PDF::Reader::MalformedPDFError, /name tree nested more than 256 deep/)
+    end
+
+    it "still extracts the page text" do
+      expect(PDF::Reader.new(filename).page(1).text).to include("10,000")
+    end
+  end
+
+  context "number_tree_too_deep.pdf" do
+    let(:filename) { pdf_spec_file("number_tree_too_deep") }
+
+    # a page labels number tree nested 10,000 levels deep used to raise SystemStackError
+    it "raises MalformedPDFError" do
+      expect {
+        PDF::Reader.new(filename).page(1).label
+      }.to raise_error(PDF::Reader::MalformedPDFError, /number tree nested more than 256 deep/)
+    end
+
+    it "still extracts the page text" do
+      expect(PDF::Reader.new(filename).page(1).text).to include("10,000")
+    end
+  end
+
+  context "form_fields_too_deep.pdf" do
+    let(:filename) { pdf_spec_file("form_fields_too_deep") }
+
+    # form fields nested 10,000 levels deep used to raise SystemStackError
+    it "raises MalformedPDFError" do
+      expect {
+        PDF::Reader.new(filename).form_fields
+      }.to raise_error(PDF::Reader::MalformedPDFError, /form fields nested more than 256 deep/)
+    end
+
+    it "still extracts the page text" do
+      expect(PDF::Reader.new(filename).page(1).text).to include("10,000")
+    end
+  end
+
+  context "outline_too_deep.pdf" do
+    let(:filename) { pdf_spec_file("outline_too_deep") }
+
+    # an outline nested 10,000 levels deep used to raise SystemStackError
+    it "raises MalformedPDFError" do
+      expect {
+        PDF::Reader.new(filename).outlines
+      }.to raise_error(PDF::Reader::MalformedPDFError, /outline nested more than 256 deep/)
+    end
+
+    it "still extracts the page text" do
+      expect(PDF::Reader.new(filename).page(1).text).to include("10,000")
+    end
+  end
+
+  context "page_tree_too_deep.pdf" do
+    let(:filename) { pdf_spec_file("page_tree_too_deep") }
+
+    # a page tree nested 10,000 levels deep used to raise SystemStackError
+    it "raises MalformedPDFError" do
+      expect {
+        PDF::Reader.new(filename).pages
+      }.to raise_error(PDF::Reader::MalformedPDFError, /page tree nested more than 256 deep/)
+    end
+  end
+
+  context "page_parent_chain_too_deep.pdf" do
+    let(:filename) { pdf_spec_file("page_parent_chain_too_deep") }
+
+    # a chain of page Parents nested 10,000 levels deep used to raise SystemStackError
+    it "raises MalformedPDFError" do
+      expect {
+        PDF::Reader.new(filename).page(1).text
+      }.to raise_error(PDF::Reader::MalformedPDFError, /page tree nested more than 256 deep/)
+    end
+  end
+
   # a very basic sanity check that we can open this file and extract interesting data
   def parse_pdf(filename)
     PDF::Reader.open(filename) do |reader|
