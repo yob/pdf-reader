@@ -660,6 +660,20 @@ describe PDF::Reader, "integration specs with invalid PDF files" do
     end
   end
 
+  context "actual_text_long_span.pdf" do
+    let(:filename) { pdf_spec_file("actual_text_long_span") }
+
+    # 20,000 characters of ActualText over 20,000 glyphs used to convert the whole text to UTF-8
+    # for every glyph, which took minutes (GHSA-j3vj-6cw8-73vq)
+    it "extracts the ActualText quickly" do
+      Timeout::timeout(3) do
+        text = PDF::Reader.new(filename).page(1).text
+        expect(text).to include("This page has two marked-content spans of 20,000 glyphs.")
+        expect(text).to include("a" * 20_000)
+      end
+    end
+  end
+
   # a very basic sanity check that we can open this file and extract interesting data
   def parse_pdf(filename)
     PDF::Reader.open(filename) do |reader|

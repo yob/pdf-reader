@@ -162,6 +162,14 @@ describe PDF::Reader::PageTextReceiver do
       expect(runs.map(&:text)).to eql(["\t"])
       expect(runs.first.width).to be_within(0.01).of(2.78)
     end
+
+    it "uses the glyphs when ActualText isn't a string" do
+      receiver.begin_marked_content_with_pl(:Span, { ActualText: 42 })
+      receiver.show_text("AB")
+      receiver.end_marked_content
+
+      expect(runs.map(&:text)).to eql(["A", "B"])
+    end
   end
 
 end
