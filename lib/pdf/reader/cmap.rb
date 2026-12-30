@@ -53,7 +53,9 @@ class PDF::Reader
     # Collection is the font's character collection, like "Adobe-Japan1", which says what
     # Identity-H and Identity-V codes mean.
     #
-    #: (Symbol | nil, ?String?) -> PDF::Reader::CMap
+    # Returns nil when name isn't a predefined CMap.
+    #
+    #: (Symbol | nil, ?String?) -> PDF::Reader::CMap?
     def self.predefined(name, collection = nil)
       PredefinedCMap.for(name, collection)
     end
