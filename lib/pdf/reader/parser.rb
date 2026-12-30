@@ -36,10 +36,14 @@ class PDF::Reader
     TOKEN_STRATEGY = proc { |parser, token| Token.new(token) } #: Proc
     INTERNED_TOKENS = {} #: Hash[String, PDF::Reader::Token]
 
+    # Arrays and dictionaries are parsed recursively, so a crafted file with thousands of
+    # nested brackets would exhaust the stack. Real files rarely nest more than a few levels.
+    MAX_NESTING_DEPTH = 100 #: Integer
+
     STRATEGIES = {
       "/"  => proc { |parser, token| parser.send(:pdf_name) },
-      "<<" => proc { |parser, token| parser.send(:dictionary) },
-      "["  => proc { |parser, token| parser.send(:array) },
+      "<<" => proc { |parser, token, depth| parser.send(:dictionary, depth + 1) },
+      "["  => proc { |parser, token, depth| parser.send(:array, depth + 1) },
       "("  => proc { |parser, token| parser.send(:string) },
       "<"  => proc { |parser, token| parser.send(:hex_string) },
 
@@ -84,7 +88,9 @@ class PDF::Reader
     # Reads the next token from the underlying buffer and convets it to an appropriate
     # object
     #
-    #: () -> (
+    # depth - how many arrays and dictionaries enclose the token
+    #
+    #: (?Integer) -> (
     #|   PDF::Reader::Reference |
     #|   PDF::Reader::Token |
     #|   Numeric |
@@ -94,14 +100,14 @@ class PDF::Reader
     #|   Hash[untyped, untyped] |
     #|   nil
     #| )
-    def parse_token
+    def parse_token(depth = 0)
       token = @buffer.token
 
       if token.nil?
         nil
       elsif token.is_a?(String) && STRATEGIES.has_key?(token)
         proc = STRATEGIES[token]
-        proc.call(self, token) if proc
+        proc.call(self, token, depth) if proc
       elsif token.is_a? PDF::Reader::Reference
         token
       elsif @operators.has_key? token
@@ -182,12 +188,13 @@ class PDF::Reader
 
     ################################################################################
     # reads a PDF dict from the buffer and converts it to a Ruby Hash.
-    #: () -> Hash[Symbol, untyped]
-    def dictionary
+    #: (Integer) -> Hash[Symbol, untyped]
+    def dictionary(depth)
+      check_nesting_depth(depth)
       dict = {}
 
       loop do
-        key = parse_token
+        key = parse_token(depth)
         break if key.kind_of?(Token) and key == ">>"
 
         # Skip operator tokens (e.g. PostScript "def") that appear inside
@@ -197,7 +204,7 @@ class PDF::Reader
         raise MalformedPDFError, "unterminated dict" if @buffer.empty?
         PDF::Reader::Error.validate_type_as_malformed(key, "Dictionary key", Symbol)
 
-        value = parse_token
+        value = parse_token(depth)
         value.kind_of?(Token) and Error.str_assert_not(value, ">>")
         dict[key] = value
       end
@@ -226,18 +233,27 @@ class PDF::Reader
     end
     ################################################################################
     # reads a PDF array from the buffer and converts it to a Ruby Array.
-    #: () -> Array[untyped]
-    def array
+    #: (Integer) -> Array[untyped]
+    def array(depth)
+      check_nesting_depth(depth)
       a = []
 
       loop do
-        item = parse_token
+        item = parse_token(depth)
         break if item.kind_of?(Token) and item == "]"
         raise MalformedPDFError, "unterminated array" if @buffer.empty?
         a << item
       end
 
       a
+    end
+    ################################################################################
+    # depth - how many levels deep the array or dictionary being parsed is, counting itself
+    #: (Integer) -> void
+    def check_nesting_depth(depth)
+      if depth > MAX_NESTING_DEPTH
+        raise MalformedPDFError, "arrays or dictionaries nested more than #{MAX_NESTING_DEPTH} deep"
+      end
     end
     ################################################################################
     # Reads a PDF hex string from the buffer and converts it to a Ruby String

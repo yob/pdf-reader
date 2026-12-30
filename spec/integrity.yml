@@ -323,6 +323,9 @@ data/invalid/missing_pages_dict.pdf:
 data/invalid/negative-xref-offset.pdf:
   :bytes: 6147
   :md5: f6be07ae5b4d7e9157914dd9d6b29c7f
+data/invalid/nested_arrays_too_deep.pdf:
+  :bytes: 5774
+  :md5: a7d70c425ab60a27cdd93b3c0a91d22a
 data/invalid/no_eof.pdf:
   :bytes: 9652
   :md5: a641e07a03b3cce7d6f43f5fe7f8695b
