@@ -79,9 +79,9 @@ describe PDF::Reader::Font do
     context "with a Type0 font that uses Identity-H and no ToUnicode" do
       let(:font) { PDF::Reader::Font.new(object_hash, Subtype: :Type0, Encoding: :"Identity-H") }
 
-      it "reads each 2 byte code as a codepoint, from a string or an integer" do
-        expect(font.to_utf8("\x30\x42\x00\x41".b)).to eq("あA")
-        expect(font.to_utf8(0x3042)).to eq("あ")
+      it "returns a box for each 2 byte code, from a string or an integer" do
+        expect(font.to_utf8("\x30\x42\x00\x41".b)).to eq("▯▯")
+        expect(font.to_utf8(0x3042)).to eq("▯")
       end
     end
 

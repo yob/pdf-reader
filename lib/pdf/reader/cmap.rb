@@ -43,21 +43,18 @@ class PDF::Reader
       CMapParser.parse(data)
     end
 
-    # Load a predefined CMap by name and (optionally) collection. Modern PDFs mostly use Identity-H
-    # or Identity-V, which "map" the character code to the same codepoint in Unicode. However older
+    # Load a predefined CMap by name. Modern PDFs mostly use Identity-H or Identity-V, which map
+    # each character code to the same CID, and give a ToUnicode CMap for text. However older
     # files produced before Unicode and UTF8 became common often use predefined CMaps that align
     # with older encodings like Shift-JIS or EUC-JP. A font can specify an encoding from a
     # predefined list (like `90pv-RKSJ-H`) and readers should lookup the known CMap for that name.
     # Often used for files with asian CJK text.
     #
-    # Collection is the font's character collection, like "Adobe-Japan1", which says what
-    # Identity-H and Identity-V codes mean.
-    #
     # Returns nil when name isn't a predefined CMap.
     #
-    #: (Symbol | nil, ?String?) -> PDF::Reader::CMap?
-    def self.predefined(name, collection = nil)
-      PredefinedCMap.for(name, collection)
+    #: (Symbol | nil) -> PDF::Reader::CMap?
+    def self.predefined(name)
+      PredefinedCMap.for(name)
     end
 
     # Passing CMap data is deprecated. Use CMap.from_string instead.
