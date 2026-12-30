@@ -70,7 +70,29 @@ class PDF::Reader
       "HKscs-B5"   => ["Big5-HKSCS", [%w{00 80}, %w{8740 FEFE}]],
       "KSC-EUC"    => ["EUC-KR", [%w{00 80}, %w{A1A1 FEFE}]],
       "KSCms-UHC"  => ["CP949", [%w{00 80}, %w{8141 FEFE}]],
+      # HW only changes which CIDs the 1 byte codes use, not the codes or their characters
+      "KSCms-UHC-HW" => ["CP949", [%w{00 80}, %w{8141 FEFE}]],
     } #: Hash[String, [String, Array[[String, String]]]]
+
+    # The other predefined CMaps in PDF 32000-1:2008 table 118, which Ruby has no encoding for.
+    # We can split their strings into codes, but can't map the codes to CIDs or Unicode, so each
+    # code extracts as one box.
+    #
+    # Each has the codespace ranges from Adobe's CMap file in hex
+    CODESPACES = {
+      "GBpc-EUC"  => [%w{00 80}, %w{A1A1 FCFE}, %w{FD FF}],
+      "GBKp-EUC"  => [%w{00 80}, %w{8140 FEFE}],
+      "B5pc"      => [%w{00 80}, %w{A140 FCFE}, %w{FD FF}],
+      "CNS-EUC"   => [
+        %w{00 80}, %w{8EA1A1A1 8EA1FEFE}, %w{8EA2A1A1 8EA2FEFE}, %w{8EA3A1A1 8EA3FEFE},
+        %w{A1A1 FEFE},
+      ],
+      "83pv-RKSJ" => [%w{00 80}, %w{8140 9FFC}, %w{A0 DF}, %w{E040 FCFC}, %w{FD FF}],
+      "90pv-RKSJ" => [%w{00 80}, %w{8140 9FFC}, %w{A0 DF}, %w{E040 FCFC}, %w{FD FF}],
+      "Add-RKSJ"  => [%w{00 80}, %w{8140 9FFC}, %w{A0 DF}, %w{E040 FCFC}],
+      "Ext-RKSJ"  => [%w{00 80}, %w{8140 9FFC}, %w{A0 DF}, %w{E040 FCFC}],
+      "KSCpc-EUC" => [%w{00 84}, %w{A141 FDFE}, %w{FE FF}],
+    } #: Hash[String, Array[[String, String]]]
 
     # Adobe's CJK character collections. CID keyed Type0 fonts have a CIDSystemInfo entry
     # that identifies the CID table to use. In the future we'll need these to lookup CIDs for
@@ -89,28 +111,57 @@ class PDF::Reader
     #
     # collection is the font's character collection, like "Adobe-Japan1".
     #
-    #: (Symbol | nil, ?String?) -> PDF::Reader::CMap
+    # Returns nil when name isn't a predefined CMap.
+    #
+    #: (Symbol | nil, ?String?) -> PDF::Reader::CMap?
     def self.for(name, collection = nil)
       base = name.to_s.sub(/-[HV]\z/, "")
       if (encoded = ENCODINGS[base])
-        return @cached[base] ||= transcoded(encoded[0], encoded[1])
+        @cached[base] ||= transcoded(encoded[0], encoded[1])
       elsif name == :H || name == :V
         # The plain JIS X 0208 CMaps use EUC-JP codes with the high bit of each byte cleared
-        return @cached["H"] ||= transcoded("EUC-JP", [%w{2121 7E7E}], 0x80)
+        @cached["H"] ||= transcoded("EUC-JP", [%w{2121 7E7E}], 0x80)
+      elsif name == :"Identity-H" || name == :"Identity-V"
+        # Identity-H and Identity-V codes are CIDs, but unless they're in a CJK collection, where
+        # they're clearly not codepoints and decode to boxes, we've always read them as codepoints
+        two_byte(cids: true, unicode: !CJK_COLLECTIONS.include?(collection))
+      elsif name.nil?
+        two_byte(cids: true, unicode: false)
+      elsif name.to_s =~ UNICODE_NAME
+        two_byte(cids: false, unicode: true)
+      elsif (codespaces = CODESPACES[base])
+        unpack_only(codespaces)
+      else
+        # Not a predefined CMap, so we don't know its codes
+        nil
       end
+    end
 
-      identity = name == :"Identity-H" || name == :"Identity-V"
+    # Constructs a CMap that can split strings into codes using the codespace ranges, but can't
+    # map them to CIDs or Unicode
+    #
+    #: (Array[[String, String]]) -> PDF::Reader::CMap
+    def self.unpack_only(codespaces)
       cmap = CMap.new
-      cmap.add_codespace("\x00\x00".b, "\xFF\xFF".b)
-      cmap.add_cidrange(0x0000, 0xFFFF, 0) if name.nil? || identity
-
-      # Identity-H and Identity-V codes are CIDs, but unless they're in a CJK collection, where
-      # they're clearly not codepoints and decode to boxes, we've always read them as codepoints
-      if (identity && !CJK_COLLECTIONS.include?(collection)) || name.to_s =~ UNICODE_NAME
-        cmap.add_bfrange(0x0000, 0xFFFF, [0])
+      codespaces.each do |first, last|
+        cmap.add_codespace([first].pack("H*"), [last].pack("H*"))
       end
       cmap.finish
     end
+    private_class_method :unpack_only
+
+    # Constructs a CMap with every two byte code as its codespace. With cids, each code maps to
+    # the CID with the same value, and with unicode, to the codepoint with the same value.
+    #
+    #: (cids: bool, unicode: bool) -> PDF::Reader::CMap
+    def self.two_byte(cids:, unicode:)
+      cmap = CMap.new
+      cmap.add_codespace("\x00\x00".b, "\xFF\xFF".b)
+      cmap.add_cidrange(0x0000, 0xFFFF, 0) if cids
+      cmap.add_bfrange(0x0000, 0xFFFF, [0]) if unicode
+      cmap.finish
+    end
+    private_class_method :two_byte
 
     # Constructs a CMap that can decode every code in the codespace ranges that the named Ruby
     # encoding supports. The generated CMap cannot map character codes to CIDs.

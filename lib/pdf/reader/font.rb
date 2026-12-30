@@ -271,7 +271,7 @@ class PDF::Reader
     # PDF 32000-1:2008 section 9.7.5: a Type0 font's Encoding is an embedded CMap stream or
     # the name of a predefined CMap
     #
-    #: (Hash[Symbol, untyped]) -> PDF::Reader::CMap
+    #: (Hash[Symbol, untyped]) -> PDF::Reader::CMap?
     def build_cmap(obj)
       encoding = @ohash.deref(obj[:Encoding])
       if encoding.is_a?(PDF::Reader::Stream)

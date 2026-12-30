@@ -522,6 +522,15 @@ describe PDF::Reader::CMap do
       end
     end
 
+    context "with KSCms-UHC-HW-H, a predefined CMap that uses Unified Hangul Code codes" do
+      let(:map) { PDF::Reader::CMap.predefined(:"KSCms-UHC-HW-H") }
+
+      it "decodes 1 and 2 byte codes as CP949" do
+        expect(map.decode(0x41)).to eq([0x41]) # A
+        expect(map.decode(0xC7D1)).to eq([0xD55C]) # 한
+      end
+    end
+
     context "with a predefined legacy CMap we can't decode, like CNS-EUC-H" do
       let(:map) { PDF::Reader::CMap.predefined(:"CNS-EUC-H") }
 
@@ -597,8 +606,8 @@ describe PDF::Reader::CMap do
     context "with a predefined legacy CMap we can't decode, like CNS-EUC-H" do
       let(:map) { PDF::Reader::CMap.predefined(:"CNS-EUC-H") }
 
-      it "reads 2 byte codes" do
-        expect(map.unpack("\xE0\xF5\x41\x42".b)).to eq([0xE0F5, 0x4142])
+      it "reads 1, 2 and 4 byte codes from Adobe's codespace ranges" do
+        expect(map.unpack("\xE0\xF5\x41\x8E\xA2\xA1\xA1".b)).to eq([0xE0F5, 0x41, 0x8EA2A1A1])
       end
     end
 
@@ -675,6 +684,12 @@ describe PDF::Reader::CMap do
         # Read as a CID, 0x4865 ("He") would be 蓺 in Adobe-Japan1
         expect(map.cid(0x4865)).to be_nil
       end
+    end
+  end
+
+  describe ".predefined" do
+    it "returns nil for a name that isn't a predefined CMap, as we can't know its codes" do
+      expect(PDF::Reader::CMap.predefined(:"Foo-H")).to be_nil
     end
   end
 end
