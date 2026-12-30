@@ -51,6 +51,7 @@ module PDF
         @characters = [] #: Array[PDF::Reader::TextRun]
         @actual_text = nil #: String?
         @actual_text_index = nil #: Integer?
+        @actual_text_blank = false #: bool
         @options = nil #: untyped
       end
 
@@ -150,8 +151,13 @@ module PDF
       #####################################################
       #: (Symbol?, untyped) -> void
       def begin_marked_content_with_pl(tag, properties)
-        if properties.is_a?(Hash) && properties[:ActualText]
-          @actual_text = properties[:ActualText]
+        actual_text = properties[:ActualText] if properties.is_a?(Hash)
+        if actual_text.is_a?(String)
+          # convert and check the text once per span. Doing it for each glyph made the work the
+          # length of the text times the number of glyphs, so a tiny compressed file could take
+          # minutes
+          @actual_text = PDF::Reader::EncodingUtils.string_to_utf8(actual_text)
+          @actual_text_blank = @actual_text.strip.empty?
           @actual_text_index = nil
         end
       end
@@ -210,8 +216,6 @@ module PDF
           bl = state.trm_transform_point(Point::ZERO_ZERO)
           text_origin = apply_rotation(bl)
 
-          utf8_chars = font.to_utf8(code)
-
           # apply to glyph displacment for the current glyph so the next
           # glyph will appear in the correct position
           # a font with a negative glyph width is malformed, and a negative width would make a
@@ -223,9 +227,7 @@ module PDF
           scaled_glyph_width = glyph_width * state.font_size * th
 
           # ActualText replaces all the glyphs in a BDC/EMC span (PDF 32000-1 §14.9.4)
-          if @actual_text
-            utf8_chars = PDF::Reader::EncodingUtils.string_to_utf8(@actual_text)
-          end
+          utf8_chars = @actual_text || font.to_utf8(code)
           add_run(TextRun.new(
             text_origin.x, text_origin.y, scaled_glyph_width, state.font_size, utf8_chars,
             state.text_rendering_mode
@@ -242,7 +244,7 @@ module PDF
       def add_run(run)
         if (index = @actual_text_index)
           base = @characters.fetch(index)
-          if same_line?(base, run) && run.endx > base.endx && !base.text.strip.empty?
+          if same_line?(base, run) && run.endx > base.endx && !@actual_text_blank
             @characters[index] = TextRun.new(
               base.x, base.y, run.endx - base.x, base.font_size, base.text, base.rendering_mode
             )

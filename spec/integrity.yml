@@ -218,6 +218,9 @@ data/inline_image.pdf:
 data/inline_image_single_line_content_stream.pdf:
   :bytes: 130786
   :md5: '096fb28baf29a716066768cb31182b73'
+data/invalid/actual_text_long_span.pdf:
+  :bytes: 938
+  :md5: 300a3dc3aee9b2540949011be6e89925
 data/invalid/broken_string.pdf:
   :bytes: 929
   :md5: f717634f2e419e496e1e93a0cb5b7d18
