@@ -295,26 +295,14 @@ class PDF::Reader
     # PDF 32000-1:2008 section 9.7.5: a Type0 font's Encoding is an embedded CMap stream or
     # the name of a predefined CMap
     #
-    #: (Hash[Symbol, untyped]) -> PDF::Reader::CMap
+    #: (Hash[Symbol, untyped]) -> PDF::Reader::CMap?
     def build_cmap(obj)
       encoding = @ohash.deref(obj[:Encoding])
       if encoding.is_a?(PDF::Reader::Stream)
         PDF::Reader::CMap.from_string(encoding.unfiltered_data)
       else
-        PDF::Reader::CMap.predefined(encoding.is_a?(Symbol) ? encoding : nil, collection(obj))
+        PDF::Reader::CMap.predefined(encoding.is_a?(Symbol) ? encoding : nil)
       end
-    end
-
-    # The character collection of a Type0 font's descendant, like "Adobe-Japan1", from its
-    # CIDSystemInfo (PDF 32000-1:2008 section 9.7.3)
-    #
-    #: (Hash[Symbol, untyped]) -> String?
-    def collection(obj)
-      descendant = @ohash.deref_hash(Array(@ohash.deref(obj[:DescendantFonts])).first) || {}
-      info = @ohash.deref_hash(descendant[:CIDSystemInfo]) || {}
-      registry = @ohash.deref(info[:Registry])
-      ordering = @ohash.deref(info[:Ordering])
-      "#{registry}-#{ordering}" if registry.is_a?(String) && ordering.is_a?(String)
     end
 
     #: (Hash[Symbol, untyped]) -> void

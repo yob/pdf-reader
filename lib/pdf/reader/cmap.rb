@@ -29,29 +29,32 @@
 
 class PDF::Reader
 
-  # The tables of a PDF CMap: how to split strings into character codes, and how to map each
-  # code to Unicode codepoints and to a CID (PDF 32000-1:2008 sections 9.7.5 and 9.10.3).
-  # from_string and predefined build finished CMaps with CMapParser and PredefinedCMap, which
-  # call the add_ methods, then finish.
+  # In PDFs CMaps describe how to: split strings into character codes, map each code to Unicode
+  # codepoints, and map each code to a CID (PDF 32000-1:2008 sections 9.7.5 and 9.10.3).
   #
   class CMap # :nodoc:
 
     EMPTY_CODEPOINTS = [].freeze #: Array[Integer]
 
-    # A finished CMap from CMap data, like a ToUnicode stream or an embedded Type0 Encoding
+    # Load a CMap from the string format stored in PDFs
     #
     #: (String) -> PDF::Reader::CMap
     def self.from_string(data)
       CMapParser.parse(data)
     end
 
-    # A finished predefined CMap, by the name a Type0 font gives as its Encoding. A font with
-    # no Encoding passes nil. collection is the font's character collection, like
-    # "Adobe-Japan1", which says what Identity-H and Identity-V codes mean.
+    # Load a predefined CMap by name. Modern PDFs mostly use Identity-H or Identity-V, which map
+    # each character code to the same CID, and give a ToUnicode CMap for text. However older
+    # files produced before Unicode and UTF8 became common often use predefined CMaps that align
+    # with older encodings like Shift-JIS or EUC-JP. A font can specify an encoding from a
+    # predefined list (like `90pv-RKSJ-H`) and readers should lookup the known CMap for that name.
+    # Often used for files with asian CJK text.
     #
-    #: (Symbol | nil, ?String?) -> PDF::Reader::CMap
-    def self.predefined(name, collection = nil)
-      PredefinedCMap.for(name, collection)
+    # Returns nil when name isn't a predefined CMap.
+    #
+    #: (Symbol | nil) -> PDF::Reader::CMap?
+    def self.predefined(name)
+      PredefinedCMap.for(name)
     end
 
     # Passing CMap data is deprecated. Use CMap.from_string instead.
@@ -60,10 +63,6 @@ class PDF::Reader
     def initialize(data = nil)
       @codespaces = [] #: Array[[Array[Integer], Array[Integer]]]
       @map = {} #: Hash[Integer, Array[Integer]]
-      # bfrange sections are stored as [start_code, end_code, destination_codepoints] triples
-      # rather than expanded into @map. A hostile range like <D800DC00> <DBFFDFFF> <0041> spans
-      # over a million codes, so expanding it would let a tiny CMap exhaust memory and CPU.
-      # This mirrors PDF::Reader::CidWidths.
       @ranges = [] #: Array[[Integer, Integer, Array[Integer]]]
       @cids = {} #: Hash[Integer, Integer]
       @cid_ranges = [] #: Array[[Integer, Integer, Integer]]
@@ -80,6 +79,8 @@ class PDF::Reader
     # Add a codespace range, given the bytes of its first and last code. Ranges whose codes
     # differ in length, or are longer than 4 bytes, are ignored.
     #
+    # This defines the valid ranges of character codes this CMap describes.
+    #
     #: (String, String) -> void
     def add_codespace(first, last)
       check_unfinished
@@ -88,7 +89,7 @@ class PDF::Reader
       @codespaces << [first.bytes, last.bytes]
     end
 
-    # Decode code as these codepoints
+    # Decode code as these Unicode codepoints
     #
     #: (Integer, Array[Integer]) -> void
     def add_bfchar(code, codepoints)
@@ -123,8 +124,7 @@ class PDF::Reader
       @cid_ranges << [start_code, end_code, start_cid]
     end
 
-    # Stop the add_ methods changing this CMap, so lookups can be cached. The builders finish
-    # the CMaps they return.
+    # Stop the add_ methods changing this CMap, so lookups can be cached.
     #
     #: () -> self
     def finish
@@ -160,9 +160,13 @@ class PDF::Reader
     end
 
     # Split a string into character codes using the codespace ranges (PDF 32000-1:2008
-    # section 9.7.6.2): each code is the shortest run of bytes that falls in a range. Bytes
-    # that don't start a valid code are read as a code of the shortest range's length. A CMap
-    # with no codespace ranges reads 1 byte codes, as we always did for embedded CMaps.
+    # section 9.7.6.2): each code is the shortest run of bytes that falls in a range.
+    #
+    # This is particularly useful for CMaps where the bytesize of character codes can vary,
+    # making String#unpack unsafe to use.
+    #
+    # A CMap with no codespace ranges reads 1 byte codes, to match historical behaviour of
+    # this class.
     #
     #: (String) -> Array[Integer]
     def unpack(str)
@@ -183,7 +187,7 @@ class PDF::Reader
       codes
     end
 
-    # The CID for a character code, or nil when the CMap doesn't map it
+    # Lookup the CID for a character code, or nil when the CMap doesn't map it
     #
     #: (Integer) -> Integer?
     def cid(code)
