@@ -458,6 +458,8 @@ module PDF
           []
         elsif seen.include?(origin.hash)
           raise PDF::Reader::MalformedPDFError.new("loop found in ancestor path")
+        elsif seen.size > MAX_TREE_DEPTH
+          raise MalformedPDFError, "page tree nested more than #{MAX_TREE_DEPTH} deep"
         else
           obj = objects.deref_hash(origin)
           if obj.nil?

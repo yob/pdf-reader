@@ -35,7 +35,7 @@ module PDF
         return if root[:PageLabels].nil?
 
         ranges = {} #: Hash[Integer, Hash[Symbol, untyped]]
-        each_number_tree_entry(root[:PageLabels], Set.new) do |index, value|
+        each_number_tree_entry(root[:PageLabels], Set.new, 1) do |index, value|
           dict = @objects.deref_hash(value)
           ranges[index] = dict if index.is_a?(Integer) && index >= 0 && dict
         end
@@ -92,16 +92,20 @@ module PDF
       end
 
       # Yield each key and value in a number tree (PDF 32000-1:2008 section 7.9.7). seen holds the
-      # nodes already visited, so a malformed tree that loops back on itself can't recurse forever
+      # nodes already visited, so a malformed tree that loops back on itself can't recurse forever,
+      # and depth counts the levels so a deep tree can't exhaust the stack
       #
-      #: (untyped, Set[untyped]) { (untyped, untyped) -> void } -> void
-      def each_number_tree_entry(node, seen, &block)
+      #: (untyped, Set[untyped], Integer) { (untyped, untyped) -> void } -> void
+      def each_number_tree_entry(node, seen, depth, &block)
         return if node.nil? || seen.include?(node)
+        if depth > MAX_TREE_DEPTH
+          raise MalformedPDFError, "number tree nested more than #{MAX_TREE_DEPTH} deep"
+        end
 
         seen << node if node.is_a?(PDF::Reader::Reference)
         dict = @objects.deref_hash(node) || {}
         (@objects.deref_array(dict[:Kids]) || []).each do |kid|
-          each_number_tree_entry(kid, seen, &block)
+          each_number_tree_entry(kid, seen, depth + 1, &block)
         end
         (@objects.deref_array(dict[:Nums]) || []).each_slice(2) do |key, value|
           yield @objects.deref(key), value

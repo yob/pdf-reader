@@ -30,7 +30,7 @@ module PDF
         result = [] #: Array[PDF::Reader::FormField]
         seen = Set.new #: Set[untyped]
         (@objects.deref_array(form[:Fields]) || []).each do |ref|
-          collect_form_fields(ref, nil, {}, seen, result)
+          collect_form_fields(ref, nil, {}, seen, result, 1)
         end
         result
       end
@@ -38,14 +38,19 @@ module PDF
       private
 
       # Add the field at ref to result, or the fields under it when it's a group. seen holds the
-      # fields already visited, so a malformed form that loops back on itself can't recurse forever
+      # fields already visited, so a malformed form that loops back on itself can't recurse forever,
+      # and depth counts the levels so a deep form can't exhaust the stack
       #
       #: (
-      #|   untyped, String?, Hash[Symbol, untyped], Set[untyped], Array[PDF::Reader::FormField]
+      #|   untyped, String?, Hash[Symbol, untyped], Set[untyped], Array[PDF::Reader::FormField],
+      #|   Integer
       #| ) -> void
-      def collect_form_fields(ref, parent_name, inherited, seen, result)
+      def collect_form_fields(ref, parent_name, inherited, seen, result, depth)
         field = @objects.deref_hash(ref)
         return if field.nil? || seen.include?(ref)
+        if depth > MAX_TREE_DEPTH
+          raise MalformedPDFError, "form fields nested more than #{MAX_TREE_DEPTH} deep"
+        end
 
         seen << ref
         name = field_name(field, parent_name)
@@ -56,7 +61,7 @@ module PDF
         if fields.empty?
           result << build_form_field(name.to_s, field, attrs, kids.empty? ? [ref] : kids)
         else
-          fields.each { |kid| collect_form_fields(kid, name, attrs, seen, result) }
+          fields.each { |kid| collect_form_fields(kid, name, attrs, seen, result, depth + 1) }
         end
       end
 

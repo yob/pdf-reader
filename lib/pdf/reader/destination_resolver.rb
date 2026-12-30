@@ -33,7 +33,7 @@ module PDF
           end
           # PDF 1.2 and later keep them in a name tree
           names = @objects.deref_hash(root[:Names]) || {}
-          each_name_tree_entry(names[:Dests], Set.new) do |name, value|
+          each_name_tree_entry(names[:Dests], Set.new, 1) do |name, value|
             name = EncodingUtils.string_to_utf8(name) if name.is_a?(String)
             dest = build_destination(value)
             result[name.to_s] = dest if dest
@@ -65,16 +65,20 @@ module PDF
       private
 
       # Yield each key and value in a name tree (PDF 32000-1:2008 section 7.9.6). seen holds the
-      # nodes already visited, so a malformed tree that loops back on itself can't recurse forever
+      # nodes already visited, so a malformed tree that loops back on itself can't recurse forever,
+      # and depth counts the levels so a deep tree can't exhaust the stack
       #
-      #: (untyped, Set[untyped]) { (untyped, untyped) -> void } -> void
-      def each_name_tree_entry(node, seen, &block)
+      #: (untyped, Set[untyped], Integer) { (untyped, untyped) -> void } -> void
+      def each_name_tree_entry(node, seen, depth, &block)
         return if node.nil? || seen.include?(node)
+        if depth > MAX_TREE_DEPTH
+          raise MalformedPDFError, "name tree nested more than #{MAX_TREE_DEPTH} deep"
+        end
 
         seen << node if node.is_a?(PDF::Reader::Reference)
         dict = @objects.deref_hash(node) || {}
         (@objects.deref_array(dict[:Kids]) || []).each do |kid|
-          each_name_tree_entry(kid, seen, &block)
+          each_name_tree_entry(kid, seen, depth + 1, &block)
         end
         (@objects.deref_array(dict[:Names]) || []).each_slice(2) do |name, value|
           yield @objects.deref(name), value

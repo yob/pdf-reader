@@ -230,12 +230,18 @@ data/invalid/content_stream_refers_to_invalid_font.pdf:
 data/invalid/content_stream_wrong_args.pdf:
   :bytes: 378345
   :md5: 8da6f39e6f1c557c8514f1e124ea137d
+data/invalid/deref_chain_too_deep.pdf:
+  :bytes: 27594
+  :md5: 3e7ee008769c56f3d84c8fc8684d42f8
 data/invalid/flate_bomb_in_xref_stream.pdf:
   :bytes: 3487
   :md5: 03514bde4494d7c0ad922a232f290ac9
 data/invalid/font_with_negative_glyph_width.pdf:
   :bytes: 1447
   :md5: d2b8608a6de0b2d5b4d0fd33472a0cb6
+data/invalid/form_fields_too_deep.pdf:
+  :bytes: 4252
+  :md5: 7f857ae87caf93b4a29a3ca551f35cc0
 data/invalid/form_xobject_draws_itself.pdf:
   :bytes: 946
   :md5: 48dcc029c2fe64ca46ef1d85976c6fc0
@@ -320,6 +326,9 @@ data/invalid/loop-in-page-ancestors.pdf:
 data/invalid/missing_pages_dict.pdf:
   :bytes: 280
   :md5: d2153a115692da4fd5937b1eec842379
+data/invalid/name_tree_too_deep.pdf:
+  :bytes: 3915
+  :md5: 005ddd0cd2314269c0bb690477907219
 data/invalid/negative-xref-offset.pdf:
   :bytes: 6147
   :md5: f6be07ae5b4d7e9157914dd9d6b29c7f
@@ -332,6 +341,9 @@ data/invalid/no_eof.pdf:
 data/invalid/no_trailer.pdf:
   :bytes: 9599
   :md5: f67206cde8a4f97924a2c93d5b8c40ad
+data/invalid/number_tree_too_deep.pdf:
+  :bytes: 3898
+  :md5: 4e4b0cbd50ba32f04a7af9a087172c8b
 data/invalid/object_stream_huge_n.pdf:
   :bytes: 230
   :md5: 673d0f308218206995cd8dfc63d93a0a
@@ -341,12 +353,21 @@ data/invalid/object_stream_length_inside_itself.pdf:
 data/invalid/object_stream_self_reference.pdf:
   :bytes: 356
   :md5: 87f3801ddaf299668891de140646d87c
+data/invalid/outline_too_deep.pdf:
+  :bytes: 4270
+  :md5: 6134ba56cf8564e90b9c717b8b884e4f
 data/invalid/page_layout_tiny_text.pdf:
   :bytes: 14823
   :md5: 03f47f1e5ebba1846404372229b5d249
+data/invalid/page_parent_chain_too_deep.pdf:
+  :bytes: 4380
+  :md5: c2195d041f898b702884780ccc9191a2
 data/invalid/page_reference_is_not_a_dict.pdf:
   :bytes: 108807
   :md5: 7a6da0a240b4c3dea52308502b051cb5
+data/invalid/page_tree_too_deep.pdf:
+  :bytes: 4665
+  :md5: 5f72a5dc86a578f861220615c37ce730
 data/invalid/pages_tree_cycle.pdf:
   :bytes: 517
   :md5: 8e106e4d309a35759e3cbcf2259493b3
