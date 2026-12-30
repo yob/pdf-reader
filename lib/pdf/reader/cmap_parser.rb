@@ -29,9 +29,8 @@
 
 class PDF::Reader
 
-  # Builds a CMap from CMap data, like a ToUnicode stream or an embedded Type0 Encoding, by
-  # interpreting it with a small PostScript-style operand stack machine (PDF 32000-1:2008
-  # sections 9.7.5 and 9.10.3)
+  # Builds a CMap from the string representation commonly found in PDFs, by interpreting it with
+  # a small PostScript-style operand stack machine (PDF 32000-1:2008 sections 9.7.5 and 9.10.3)
   #
   class CMapParser # :nodoc:
 
@@ -69,8 +68,8 @@ class PDF::Reader
     # https://en.wikipedia.org/wiki/Universal_Character_Set_characters
     HIGH_SURROGATE_RANGE = (0xD800..0xDBFF) #: Range[Integer]
 
-    # Parse CMap data and return it as a finished CMap. cmap is only for the deprecated
-    # CMap.new(data), which parses into itself.
+    # Parse CMap data and return it as a finished CMap. The optional cmap argument is only for the
+    # deprecated CMap.new(data), which parses into itself.
     #
     #: (String, ?PDF::Reader::CMap) -> PDF::Reader::CMap
     def self.parse(data, cmap = CMap.new)
@@ -83,9 +82,9 @@ class PDF::Reader
       @cmap = cmap
     end
 
-    # Interpret CMap data with a small PostScript-style operand stack machine
-    # (PDF 32000-1:2008 sections 9.7.5 and 9.10.3). Non-operator tokens are
-    # pushed onto the operand stack; recognized operators pop their operands
+    # Interpret CMap data with a small PostScript-style operand stack machine (PDF 32000-1:2008
+    # sections 9.7.5 and 9.10.3). Non-operator tokens are pushed onto the operand stack; recognized
+    # operators pop their operands
     # and act on them, while unknown operators are ignored safely.
     #
     #: (String) -> void
