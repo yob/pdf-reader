@@ -42,8 +42,8 @@ class PDF::Reader
   # 2. most CMaps do not have CID mapping, other than `Identity-H`/`Identity-V` (because by
   #    definition in these CMaps the character code matches the CID)
   # 3. most CMaps supported by this class have Unicode mappings, because we use them as part of
-  #    text extraction algorithms. We skip them for `Identity-H`/`Identity-V` when the collection
-  #    is an Adobe CJK one, because we can't know the correct mapping without Adobe tables
+  #    text extraction algorithms. `Identity-H`/`Identity-V` don't, because their codes are CIDs
+  #    and we can't know the correct mapping without the font's ToUnicode or Adobe tables
   #
   class PredefinedCMap # :nodoc:
 
@@ -94,38 +94,26 @@ class PDF::Reader
       "KSCpc-EUC" => [%w{00 84}, %w{A141 FDFE}, %w{FE FF}],
     } #: Hash[String, Array[[String, String]]]
 
-    # Adobe's CJK character collections. CID keyed Type0 fonts have a CIDSystemInfo entry
-    # that identifies the CID table to use. In the future we'll need these to lookup CIDs for
-    # predefined CMaps but for now we only use them to ensure we don't tell lies and build
-    # Identity-H/Identity-V predefined CMaps for CJK text that claim to convert to Unicode.
-    CJK_COLLECTIONS = %w{Adobe-Japan1 Adobe-GB1 Adobe-CNS1 Adobe-Korea1} #: Array[String]
-
     # Transcoding every code in a CMap from ENCODINGS takes a noticeable fraction of a second,
     # so each one is built once per process. They're finished, so they can't be changed.
     @cached = {} #: Hash[String, PDF::Reader::CMap]
 
     # Create the predefined CMap for a particular name.
     #
-    # A nil name is supported so a Type0 font with no Encoding gets Identity's code to CID mapping,
-    # without decoding codes as Unicode.
-    #
-    # collection is the font's character collection, like "Adobe-Japan1".
+    # A nil name is supported so a Type0 font with no Encoding gets Identity's code to CID mapping.
     #
     # Returns nil when name isn't a predefined CMap.
     #
-    #: (Symbol | nil, ?String?) -> PDF::Reader::CMap?
-    def self.for(name, collection = nil)
+    #: (Symbol | nil) -> PDF::Reader::CMap?
+    def self.for(name)
       base = name.to_s.sub(/-[HV]\z/, "")
       if (encoded = ENCODINGS[base])
         @cached[base] ||= transcoded(encoded[0], encoded[1])
       elsif name == :H || name == :V
         # The plain JIS X 0208 CMaps use EUC-JP codes with the high bit of each byte cleared
         @cached["H"] ||= transcoded("EUC-JP", [%w{2121 7E7E}], 0x80)
-      elsif name == :"Identity-H" || name == :"Identity-V"
-        # Identity-H and Identity-V codes are CIDs, but unless they're in a CJK collection, where
-        # they're clearly not codepoints and decode to boxes, we've always read them as codepoints
-        two_byte(cids: true, unicode: !CJK_COLLECTIONS.include?(collection))
-      elsif name.nil?
+      elsif name.nil? || name == :"Identity-H" || name == :"Identity-V"
+        # Identity codes are CIDs, which only the font's ToUnicode can map to Unicode
         two_byte(cids: true, unicode: false)
       elsif name.to_s =~ UNICODE_NAME
         two_byte(cids: false, unicode: true)

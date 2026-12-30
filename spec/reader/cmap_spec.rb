@@ -469,8 +469,8 @@ describe PDF::Reader::CMap do
     context "with Identity-H" do
       let(:map) { PDF::Reader::CMap.predefined(:"Identity-H") }
 
-      it "decodes each 2 byte code as the codepoint with the same value" do
-        expect(map.decode(0x3042)).to eq([0x3042])
+      it "doesn't decode codes, as they're CIDs and not codepoints" do
+        expect(map.decode(0x3042)).to eq([])
       end
     end
 
