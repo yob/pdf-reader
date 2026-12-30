@@ -9,6 +9,8 @@ class PDF::Reader
   # Font descriptors are outlined in Section 9.8, PDF 32000-1:2008, pp 281-288
   class FontDescriptor
 
+    TYPE1_ENCODING_ENTRY = %r{\bdup\s+(8#)?(\d+)\s*/([^\s()<>\[\]{}/%]+)\s+put\b}n #: Regexp
+
     #: String
     attr_reader :font_name
 
@@ -88,8 +90,12 @@ class PDF::Reader
       # 3) OpenType:      OpenType Font Program
       # see Section 9.9, PDF 32000-1:2008, pp 288-292
       @font_program_stream = ohash.deref_stream(fd_hash[:FontFile2]) #: PDF::Reader::Stream?
-      #TODO handle FontFile and FontFile3
+      #TODO handle FontFile3
       @ttf_program_stream = nil #: TTFunk::File?
+
+      @ohash = ohash #: PDF::Reader::ObjectHash
+      @type1_program = fd_hash[:FontFile] #: untyped
+      @type1_encoding = nil #: Hash[Integer, Symbol]?
 
       @is_ttf = @font_program_stream ? true : false #: bool
       @glyph_to_pdf_sf = nil #: Numeric?
@@ -114,6 +120,13 @@ class PDF::Reader
       end
     end
 
+    # The built-in encoding of an embedded Type 1 font program, as character codes and the names
+    # of their glyphs. It's empty when there's no such program, or when it uses StandardEncoding.
+    #: () -> Hash[Integer, Symbol]
+    def type1_encoding
+      @type1_encoding ||= parse_type1_encoding(type1_clear_text)
+    end
+
     # PDF states that a glyph is 1000 units wide, true type doesn't enforce
     # any behavior, but uses units/em to define how wide the 'M' is (the widest letter)
     #: () -> Numeric
@@ -127,6 +140,28 @@ class PDF::Reader
     end
 
     private
+
+    # A Type 1 font program starts with unencrypted PostScript, which has the encoding. A program
+    # we can't read only costs us its encoding, so it's not worth failing for.
+    #: () -> String
+    def type1_clear_text
+      stream = @ohash.deref_stream(@type1_program)
+      return "" if stream.nil?
+
+      stream.unfiltered_data.partition("eexec").first
+    rescue MalformedPDFError, UnsupportedFeatureError
+      ""
+    end
+
+    # The entries look like "dup 102 /braceleft put". The code can be octal, like 8#146.
+    #: (String) -> Hash[Integer, Symbol]
+    def parse_type1_encoding(program)
+      entries = program.partition("/Encoding").last.scan(TYPE1_ENCODING_ENTRY)
+      entries.each_with_object({}) { |(octal, digits, name), encoding|
+        code = digits.to_s.to_i(octal ? 8 : 10)
+        encoding[code] = name.to_s.to_sym if code <= 255 && name != ".notdef"
+      }
+    end
 
     #: () -> TTFunk::File
     def ttf_program_stream

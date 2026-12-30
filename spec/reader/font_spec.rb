@@ -47,6 +47,40 @@ describe PDF::Reader::Font do
       end
     end
 
+    context "with an embedded Type1 font" do
+      let(:program) {
+        "/Encoding 256 array\ndup 8#146 /braceleft put\ndup 103 /braceright put\n" \
+          "dup 104 /H17075 put\nreadonly def\ncurrentfile eexec\ndup 105 /minus put"
+      }
+      let(:stream) { PDF::Reader::Stream.new({}, program) }
+      let(:dict) {
+        { Subtype: :Type1, BaseFont: :CMSY10, FontDescriptor: { FontFile: stream } }
+      }
+
+      it "uses the built-in encoding of the font when there's no Encoding" do
+        font = PDF::Reader::Font.new(object_hash, dict)
+        expect(font.to_utf8("fghi")).to eql("{}hi")
+      end
+
+      it "applies the Differences to the built-in encoding of the font" do
+        encoding = { Differences: [103, :minus] }
+        font = PDF::Reader::Font.new(object_hash, dict.merge(Encoding: encoding))
+        expect(font.to_utf8("fg")).to eql("{−")
+      end
+
+      it "ignores the built-in encoding of the font when there's a BaseEncoding" do
+        encoding = { BaseEncoding: :WinAnsiEncoding, Differences: [103, :minus] }
+        font = PDF::Reader::Font.new(object_hash, dict.merge(Encoding: encoding))
+        expect(font.to_utf8("fg")).to eql("f−")
+      end
+
+      it "uses StandardEncoding when the font program can't be read" do
+        broken = PDF::Reader::Stream.new({ Filter: :Unknown }, program)
+        font = PDF::Reader::Font.new(object_hash, dict.merge(FontDescriptor: { FontFile: broken }))
+        expect(font.to_utf8("fg")).to eql("fg")
+      end
+    end
+
     context "with a ToUnicode CMap" do
       let(:font) { PDF::Reader::Font.new(object_hash, {}) }
 

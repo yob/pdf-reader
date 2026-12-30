@@ -1712,6 +1712,17 @@ describe PDF::Reader, "integration specs" do
     end
   end
 
+  context "PDF with an embedded Type1 font that relies on its built-in encoding" do
+    let(:filename) { pdf_spec_file("type1_font_with_built_in_encoding") }
+
+    it "extracts text correctly" do
+      PDF::Reader.open(filename) do |reader|
+        page = reader.page(1)
+        expect(page.text).to eq("x∈{3, −2}")
+      end
+    end
+  end
+
   context "PDF with a Type0 font and Encoding is a CMap called OneByteIdentityH" do
     let(:filename) { pdf_spec_file("one-byte-identity") }
 

@@ -260,12 +260,36 @@ class PDF::Reader
         # ZapfDingbats glyph names (a1 to a191) only mean dingbats in a dingbats font, as in
         # pdf.js. Other fonts can use names like a73 for different characters.
         glyphlist = PDF::Reader::GlyphHash.new(dingbats: !!(@basefont.to_s =~ /Dingbats/i))
-        PDF::Reader::Encoding.new(obj[:Encoding], glyphlist)
+        PDF::Reader::Encoding.new(add_built_in_encoding(obj[:Encoding]), glyphlist)
       elsif obj[:Encoding].nil?
-        default_encoding(@basefont)
+        encoding = default_encoding(@basefont)
+        encoding.differences = built_in_encoding unless built_in_encoding.empty?
+        encoding
       else
         raise MalformedPDFError, "Unexpected type for Encoding (#{obj[:Encoding].class})"
       end
+    end
+
+    # PDF 32000-1:2008 section 9.6.6.1: without a BaseEncoding, the Differences of an embedded
+    # font are from the font's built-in encoding
+    #: (untyped) -> untyped
+    def add_built_in_encoding(encoding)
+      return encoding if !encoding.is_a?(Hash) || encoding.has_key?(:BaseEncoding)
+      return encoding if built_in_encoding.empty?
+
+      differences = @ohash.deref_array(encoding[:Differences]) || []
+      encoding.merge(Differences: built_in_encoding + differences)
+    end
+
+    # The built-in encoding of an embedded Type 1 font, in the format of a Differences array. The
+    # maths fonts of LaTeX rely on it, their code for "{" is the "f" of StandardEncoding. Names
+    # like H17075 only number a glyph, so they can't tell us its character.
+    #: () -> Array[untyped]
+    def built_in_encoding
+      fd = @font_descriptor
+      return [] if fd.nil? || ![:Type1, :MMType1].include?(@subtype)
+
+      fd.type1_encoding.reject { |_, name| name =~ /\A[A-Za-z]{1,2}\d+\z/ }.to_a.flatten(1)
     end
 
     # PDF 32000-1:2008 section 9.7.5: a Type0 font's Encoding is an embedded CMap stream or
