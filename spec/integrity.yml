@@ -113,15 +113,24 @@ data/encrypted_version1_revision2_128bit_rc4_blank_user_password.pdf:
 data/encrypted_version1_revision2_128bit_rc4_no_doc_id.pdf:
   :bytes: 1152
   :md5: 8d2180b1c694dfe729ff8a8f6f77bb08
+data/encrypted_version1_revision2_40bit_rc4_user_pass_accented.pdf:
+  :bytes: 1551
+  :md5: 86477d245268068876309358833392fb
 data/encrypted_version1_revision2_40bit_rc4_user_pass_apples.pdf:
   :bytes: 22529
   :md5: 9ad59fb12b9bc50e1fe73e5be0173bff
 data/encrypted_version2_revision3_128bit_rc4_blank_user_pass.pdf:
   :bytes: 18445
   :md5: 32af1167d842ae937befa4de24bc80b5
+data/encrypted_version2_revision3_128bit_rc4_user_pass_accented.pdf:
+  :bytes: 1552
+  :md5: 13de66d2a8a3c34fb3289b97c154a3dd
 data/encrypted_version2_revision3_128bit_rc4_user_pass_apples.pdf:
   :bytes: 19262
   :md5: 127b2384faf0e7cd13725f130dc5c959
+data/encrypted_version4_revision4_128bit_aes_user_pass_accented.pdf:
+  :bytes: 1693
+  :md5: cb083c6917693568af8ba2247584aceb
 data/encrypted_version4_revision4_128bit_aes_user_pass_apples_enc_metadata.pdf:
   :bytes: 22916
   :md5: d8f24a2d511a8bdeb207444b24e1feae
@@ -134,27 +143,18 @@ data/encrypted_version4_revision4_128bit_rc4_user_pass_apples_enc_metadata.pdf:
 data/encrypted_version4_revision4_128bit_rc4_user_pass_apples_unenc_metadata.pdf:
   :bytes: 22633
   :md5: e0877c01f132e40d451b3c3d8a7acce7
-data/encrypted_version1_revision2_40bit_rc4_user_pass_accented.pdf:
-  :bytes: 1551
-  :md5: 86477d245268068876309358833392fb
-data/encrypted_version2_revision3_128bit_rc4_user_pass_accented.pdf:
-  :bytes: 1552
-  :md5: 13de66d2a8a3c34fb3289b97c154a3dd
-data/encrypted_version4_revision4_128bit_aes_user_pass_accented.pdf:
-  :bytes: 1693
-  :md5: cb083c6917693568af8ba2247584aceb
 data/encrypted_version5_revision5_256bit_aes_user_pass_accented.pdf:
   :bytes: 2007
   :md5: 1c5a851e826635e241f30eeba6247e0b
-data/encrypted_version5_revision6_256bit_aes_user_pass_accented.pdf:
-  :bytes: 2007
-  :md5: 760342d482afffd991261af6e7cd04fe
 data/encrypted_version5_revision5_256bit_aes_user_pass_apples_enc_metadata.pdf:
   :bytes: 148015
   :md5: 6affb89e76bff453a00f0b314aa7f6d6
 data/encrypted_version5_revision5_256bit_aes_user_pass_apples_unenc_metadata.pdf:
   :bytes: 147997
   :md5: 2954f1c67b1510acce653b4effa21f39
+data/encrypted_version5_revision6_256bit_aes_user_pass_accented.pdf:
+  :bytes: 2007
+  :md5: 760342d482afffd991261af6e7cd04fe
 data/encrypted_version5_revision6_256bit_aes_user_pass_apples_enc_metadata.pdf:
   :bytes: 23273
   :md5: afb2de4ebe4bcdfbded287bbbdd7f51b
@@ -167,9 +167,6 @@ data/extended_eof.pdf:
 data/font_sizes.pdf:
   :bytes: 1062
   :md5: c8d4bd87fa2d9b16c9c41501f37905c3
-data/forms.pdf:
-  :bytes: 6436
-  :md5: d7497d4878c35a0d8c2d37f64a68d57c
 data/form_xobject.pdf:
   :bytes: 1294
   :md5: db778dde9c16993194dc50f1222b52ab
@@ -179,6 +176,9 @@ data/form_xobject_more.pdf:
 data/form_xobject_recursive.pdf:
   :bytes: 1454
   :md5: 24cbbe4f91c23b37f9a1ddac81bd3a39
+data/forms.pdf:
+  :bytes: 6436
+  :md5: d7497d4878c35a0d8c2d37f64a68d57c
 data/free_object_1_in_xref.pdf:
   :bytes: 360
   :md5: ff6b05be75527ec88cb2efeec79cf8cc
@@ -571,7 +571,7 @@ data/standard_font_with_no_difference.pdf:
   :md5: 1d59995aefe22d8a8859c1c217dddcc9
 data/stream-with-float-length.pdf:
   :bytes: 859
-  :md5: 0096fd13b7f7c52ece93ba695fc85d4e
+  :md5: '0096fd13b7f7c52ece93ba695fc85d4e'
 data/stream-with-indirect-decode-parms.pdf:
   :bytes: 1095
   :md5: 4122a022fc853e49d9901f48332a88f1
@@ -581,6 +581,9 @@ data/stream-with-indirect-filters.pdf:
 data/stream-with-length-and-filter-in-object-stream.pdf:
   :bytes: 913
   :md5: b47c2ebd734e981b9078c7ab9513052a
+data/structure_tree.pdf:
+  :bytes: 1395
+  :md5: cc30d212168bb78b3bd60697d2fdee5e
 data/sub_superscripts.pdf:
   :bytes: 1322
   :md5: 5776a418449e43bc619fce21dd902d76

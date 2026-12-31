@@ -1,0 +1,85 @@
+%PDF-1.7
+%‚„œ”
+1 0 obj
+<</Type /Catalog
+/MarkInfo <</Marked true>>
+/Lang (en-AU)
+/StructTreeRoot 2 0 R
+/Pages 3 0 R>>
+endobj
+2 0 obj
+<</Type /StructTreeRoot
+/RoleMap <</FigurePlus /Figure>>
+/K 4 0 R
+/ParentTreeNextKey 1>>
+endobj
+3 0 obj
+<</Type /Pages
+/Kids [5 0 R]
+/Count 1>>
+endobj
+4 0 obj
+<</Type /StructElem
+/S /Document
+/Lang (en)
+/RoleMap <</Heading1 /H1>>
+/K [6 0 R 7 0 R 9 0 R]>>
+endobj
+5 0 obj
+<</Type /Page
+/Parent 3 0 R
+/Resources <</ProcSet [/PDF /Text] /Font <</F1 10 0 R>>>>
+/MediaBox [0 0 300 200]
+/Contents 8 0 R
+/StructParents 0>>
+endobj
+6 0 obj
+<</Type /StructElem
+/S /Heading1
+/Alt (fixture for Reader#structure_tree)
+/K [<</Type /MCR /Pg 5 0 R /MCID 0>>]>>
+endobj
+7 0 obj
+<</Type /StructElem
+/S /FigurePlus
+/ActualText (a blue square)
+/K [<</Type /MCR /Pg 5 0 R /MCID 1>>]>>
+endobj
+8 0 obj
+<</Length 149>>
+stream
+/Span <</MCID 0>> BDC
+BT /F1 12 Tf 50 150 Td (Fixture for Reader#structure_tree) Tj ET
+EMC
+/FigurePlus <</MCID 1>> BDC
+0 0 1 rg 50 50 60 60 re f
+EMC
+endstream
+endobj
+9 0 obj
+<</Type /StructElem
+/S /P>>
+endobj
+10 0 obj
+<</Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica>>
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000015 00000 n 
+0000000125 00000 n 
+0000000229 00000 n 
+0000000284 00000 n 
+0000000395 00000 n 
+0000000555 00000 n 
+0000000684 00000 n 
+0000000802 00000 n 
+0000000999 00000 n 
+0000001042 00000 n 
+trailer
+<</Size 11 /Root 1 0 R>>
+startxref
+1111
+%%EOF
