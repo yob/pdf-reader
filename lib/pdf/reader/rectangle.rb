@@ -60,6 +60,16 @@ module PDF
         to_a == other.to_a
       end
 
+      #: (Object) -> bool
+      def eql?(other)
+        other.is_a?(Rectangle) && to_a.eql?(other.to_a)
+      end
+
+      #: () -> Integer
+      def hash
+        [self.class, to_a].hash
+      end
+
       #: () -> Numeric
       def height
         top_right.y - bottom_right.y

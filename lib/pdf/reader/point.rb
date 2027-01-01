@@ -27,6 +27,16 @@ module PDF
         other.respond_to?(:x) && other.respond_to?(:y) && x == other.x && y == other.y
       end
 
+      #: (Object) -> bool
+      def eql?(other)
+        other.is_a?(Point) && x.eql?(other.x) && y.eql?(other.y)
+      end
+
+      #: () -> Integer
+      def hash
+        [self.class, x, y].hash
+      end
+
       # These two points are super common, so make them available as constants to reduce
       # object allocations. Points are immutable, so it's fine to have multiple code paths
       # using the same object

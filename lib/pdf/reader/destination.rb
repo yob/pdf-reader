@@ -52,6 +52,17 @@ module PDF
         !!([page_number, type, x, y] == [other.page_number, other.type, other.x, other.y])
       end
 
+      #: (untyped) -> bool
+      def eql?(other)
+        other.is_a?(Destination) &&
+          [page_number, type, x, y].eql?([other.page_number, other.type, other.x, other.y])
+      end
+
+      #: () -> Integer
+      def hash
+        [self.class, page_number, type, x, y].hash
+      end
+
     end
   end
 end
