@@ -1,8 +1,26 @@
-v2.19.0 (XXX)
+v2.19.0 (1st January 2027)
+- Add Page#paragraphs, which groups a page's text into approximate paragraphs (https://github.com/yob/pdf-reader/pull/524)
+- Extract text from Type0 fonts with no ToUnicode that use a predefined CMap, like 90ms-RKSJ-H, GBK-EUC-H or UniJIS-UCS2-H
+  - https://github.com/yob/pdf-reader/pull/740
+  - https://github.com/yob/pdf-reader/pull/746
+  - https://github.com/yob/pdf-reader/pull/748
+  - https://github.com/yob/pdf-reader/pull/749
+  - https://github.com/yob/pdf-reader/pull/755
+- Return ▯ for text in Type0 fonts with no ToUnicode that we can't map to Unicode, instead of the wrong characters. This includes all Identity-H and Identity-V text with no ToUnicode, which was previously decoded as if each CID was a Unicode codepoint
+  - https://github.com/yob/pdf-reader/pull/737
+  - https://github.com/yob/pdf-reader/pull/750
+  - https://github.com/yob/pdf-reader/pull/756
+- Decrypt files with accented and multi-byte passwords
+  - https://github.com/yob/pdf-reader/pull/720
+  - https://github.com/yob/pdf-reader/pull/721
+- Fix PDF::Reader#metadata for encrypted files that leave their metadata unencrypted (https://github.com/yob/pdf-reader/pull/717)
+- Fix text extraction from pages with more Q than q operators (https://github.com/yob/pdf-reader/pull/733)
 - Reduce the risk of denial of service from malicious PDFs that exhaust memory or CPU
   - https://github.com/yob/pdf-reader/pull/751 (GHSA-9g9p-xjf7-3f3r)
   - https://github.com/yob/pdf-reader/pull/752
   - https://github.com/yob/pdf-reader/pull/753 (GHSA-j3vj-6cw8-73vq)
+- Add ruby 4.1 final to the CI matrix (https://github.com/yob/pdf-reader/pull/719)
+- Run the specs with YJIT and ZJIT in CI (https://github.com/yob/pdf-reader/pull/747)
 
 v2.18.0 (27th December 2026)
 - Support UTF-8 text strings from PDF 2.0 in info, outlines, form fields, page labels and annotations (https://github.com/yob/pdf-reader/pull/682)
