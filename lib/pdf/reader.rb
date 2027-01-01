@@ -103,6 +103,10 @@ module PDF
     # few levels at most.
     MAX_TREE_DEPTH = 256 #: Integer
 
+    # a malformed structure tree can't nest deeper than this, so recursion in
+    # structure_tree can't exhaust the stack
+    MAX_STRUCTURE_DEPTH = 100 #: Integer
+
     # lowlevel hash-like access to all objects in the underlying PDF
     #: PDF::Reader::ObjectHash
     attr_reader :objects
@@ -142,6 +146,7 @@ module PDF
       @page_labels = PageLabelResolver.new(@objects) #: PDF::Reader::PageLabelResolver
       @outlines = nil #: Array[PDF::Reader::OutlineItem] | nil
       @form_fields = nil #: Array[PDF::Reader::FormField] | nil
+      @structure_tree = nil #: Array[PDF::Reader::StructureElement] | nil
     end
 
     # Return a Hash with some basic information about the PDF file
@@ -226,6 +231,24 @@ module PDF
       # an empty string means the language is unknown
       lang = EncodingUtils.string_to_utf8(lang)
       lang.empty? ? nil : lang
+    end
+
+    # Return the structure tree of a tagged PDF: the logical structure, like headings,
+    # paragraphs, lists, tables and figures, that describes the document's content and
+    # reading order. See PDF 32000-1:2008 section 14.7.2.
+    #
+    # Returns an Array of the top level PDF::Reader::StructureElement objects, each
+    # with its type mapped to a standard structure type via the document's role map,
+    # and its nested elements in children. Empty when the PDF has no structure tree.
+    # Linking elements to the text they describe on each page isn't supported yet.
+    #
+    #: () -> Array[PDF::Reader::StructureElement]
+    def structure_tree
+      @structure_tree ||= begin
+        tree_root = @objects.deref_hash(root[:StructTreeRoot]) || {}
+        role_map = @objects.deref_hash(tree_root[:RoleMap]) || {}
+        structure_elements(tree_root[:K], role_map, Set.new, 0)
+      end
     end
 
     # True when this PDF is encrypted. PDF::Reader decrypts it while reading, using the
@@ -370,6 +393,119 @@ module PDF
       items
     end
 
+    # Build the structure elements nested under a K entry. K mixes elements with
+    # marked-content items (MCR and OBJR dicts, or bare MCID integers), which point at
+    # page content instead of holding elements. seen holds element references already
+    # built, so a malformed tree that loops back on itself can't recurse forever
+    #
+    #: (
+    #|   untyped,
+    #|   Hash[Symbol, untyped],
+    #|   Set[untyped],
+    #|   Integer
+    #| ) -> Array[PDF::Reader::StructureElement]
+    def structure_elements(k, role_map, seen, depth)
+      return [] if depth >= MAX_STRUCTURE_DEPTH
+
+      items = @objects.deref(k)
+      items = [items] unless items.is_a?(Array)
+      items.each_with_object([]) do |item, elements|
+        dict = @objects.deref(item)
+        next unless dict.is_a?(Hash) && dict[:Type] != :MCR && dict[:Type] != :OBJR
+
+        ref = item.is_a?(PDF::Reader::Reference) ? item : nil
+        next if ref && !seen.add?(ref)
+
+        elements << build_structure_element(dict, role_map, seen, depth)
+      end
+    end
+
+    #: (
+    #|   Hash[Symbol, untyped],
+    #|   Hash[Symbol, untyped],
+    #|   Set[untyped],
+    #|   Integer
+    #| ) -> PDF::Reader::StructureElement
+    def build_structure_element(dict, role_map, seen, depth)
+      element_roles = @objects.deref(dict[:RoleMap])
+      role_map = role_map.merge(element_roles) if element_roles.is_a?(Hash)
+
+      children = structure_elements(dict[:K], role_map, seen, depth + 1)
+      pagenum = structure_element_page(dict, children)
+
+      StructureElement.new(
+        structure_role(@objects.deref(dict[:S]), role_map),
+        structure_text(dict[:Alt]),
+        structure_text(dict[:ActualText]),
+        structure_text(dict[:Lang]),
+        children,
+        pagenum && pagenum <= page_count ? page(pagenum) : nil
+      )
+    end
+
+    # Resolve an element's S entry to a standard structure type, following the role
+    # map. Malformed files can chain or loop custom types, so follow at most as many
+    # hops as there are role map entries
+    #
+    #: (untyped, Hash[Symbol, untyped]) -> Symbol?
+    def structure_role(name, role_map)
+      hops = 0
+      while hops < role_map.size && role_map[name].is_a?(Symbol)
+        name = role_map[name]
+        hops += 1
+      end
+      name.is_a?(Symbol) ? name : nil
+    end
+
+    # The page number a structure element belongs to: its Pg when it has one, else the
+    # single page shared by the marked-content items and elements nested under it.
+    # nil when the element spans multiple pages or has no marked content
+    #
+    #: (Hash[Symbol, untyped], Array[PDF::Reader::StructureElement]) -> Integer?
+    def structure_element_page(dict, children)
+      numbers = [page_number_for(dict[:Pg])]
+      items = @objects.deref(dict[:K])
+      items = [items] unless items.is_a?(Array)
+      items.each do |item|
+        item_dict = @objects.deref(item)
+        if item_dict.is_a?(Hash) && (item_dict[:Type] == :MCR || item_dict[:Type] == :OBJR)
+          numbers << page_number_for(item_dict[:Pg])
+        end
+      end
+      children.each do |child|
+        child_page = child.page
+        numbers << child_page.number if child_page
+      end
+      numbers = numbers.compact.uniq
+      numbers.length == 1 ? numbers.first : nil
+    end
+
+    # The 1-based page number a Pg entry points to, resolved by matching it against
+    # the page objects the document's page tree lists. nil when it matches no page
+    #
+    #: (untyped) -> Integer?
+    def page_number_for(pg)
+      target = @objects.deref(pg)
+      return unless target.is_a?(Hash)
+
+      index = @objects.page_references.index do |ref|
+        @objects.deref(ref).equal?(target)
+      end
+      index && index + 1
+    end
+
+    # A structure element's text entries are text strings; convert to UTF-8 like the
+    # document Lang, and treat anything else as absent
+    #
+    #: (untyped) -> String?
+    def structure_text(value)
+      value = @objects.deref(value)
+      return unless value.is_a?(String)
+
+      text = EncodingUtils.string_to_utf8(value)
+      text.empty? ? nil : text
+    end
+
   end
 end
 ################################################################################
@@ -414,6 +550,7 @@ require 'pdf/reader/annotation'
 require 'pdf/reader/destination'
 require 'pdf/reader/destination_resolver'
 require 'pdf/reader/outline_item'
+require 'pdf/reader/structure_element'
 require 'pdf/reader/permissions'
 require 'pdf/reader/point'
 require 'pdf/reader/predefined_cmap'

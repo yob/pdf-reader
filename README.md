@@ -58,6 +58,10 @@ puts reader.encrypted?
 puts reader.permissions.copy?
 puts reader.tagged?
 puts reader.language
+
+reader.structure_tree.each do |element|
+  puts "#{element.type} - page #{element.page&.number}"
+end
 ```
 
 PDF::Reader.new accepts an IO stream or a filename. Here's an example with

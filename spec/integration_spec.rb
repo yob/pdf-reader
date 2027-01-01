@@ -1611,6 +1611,52 @@ describe PDF::Reader, "integration specs" do
         expect(page.text).to include("21.09.2023")
       end
     end
+
+    it "exposes the structure tree" do
+      PDF::Reader.open(filename) do |reader|
+        document = reader.structure_tree.first
+
+        expect(document.type).to eq(:Document)
+        expect(document.language).to eq("en")
+        expect(document.children.map(&:type)).to eq([:Div])
+
+        leaf = document.children.first.children.first.children.first
+        expect(leaf.type).to eq(:NonStruct)
+        expect(leaf.page).to be_a(PDF::Reader::Page)
+        expect(leaf.page.number).to eq(1)
+      end
+    end
+  end
+
+  context "PDF with a structure tree" do
+    let(:filename) { pdf_spec_file("structure_tree") }
+
+    it "returns role-mapped elements with alt text, actual text, language and page" do
+      PDF::Reader.open(filename) do |reader|
+        document = reader.structure_tree.first
+
+        expect(document.type).to eq(:Document)
+        expect(document.language).to eq("en")
+        expect(document.page).to be_a(PDF::Reader::Page)
+        expect(document.children.size).to eq(3)
+
+        heading, figure, paragraph = document.children
+
+        expect(heading.type).to eq(:H1)
+        expect(heading.alt_text).to eq("fixture for Reader#structure_tree")
+        expect(heading.page).to be_a(PDF::Reader::Page)
+        expect(heading.page.number).to eq(1)
+
+        expect(figure.type).to eq(:Figure)
+        expect(figure.actual_text).to eq("a blue square")
+        expect(figure.page).to be_a(PDF::Reader::Page)
+        expect(figure.page.number).to eq(1)
+
+        expect(paragraph.type).to eq(:P)
+        expect(paragraph.children).to eq([])
+        expect(paragraph.page).to be_nil
+      end
+    end
   end
 
   context "PDF with ActualText that replaces several glyphs" do
@@ -1652,6 +1698,11 @@ describe PDF::Reader, "integration specs" do
         PDF::Reader.open(filename) do |reader|
           expect(reader.tagged?).to eq(true)
           expect(reader.language).to eq("en")
+
+          document = reader.structure_tree.first
+          expect(document.type).to eq(:Document)
+          expect(document.children.map(&:type)).to eq([:P])
+          expect(document.children.first.page).to be_a(PDF::Reader::Page)
         end
       end
     end
